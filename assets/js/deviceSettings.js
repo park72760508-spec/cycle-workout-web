@@ -248,7 +248,7 @@
     resetScanLists();
     try {
       prepareManualScan();
-      safePostToNative({ type: 'START_SCAN', deviceType: savedTargetType, allowReplace: true });
+      safePostToNative({ type: 'START_SCAN', deviceType: savedTargetType, allowReplace: false });
       safePostToNative({ type: 'REQUEST_KNOWN_DEVICES', deviceType: savedTargetType });
     } catch (e) {
       if (console && console.warn) console.warn('[deviceSettings] 재검색 START_SCAN failed', e);
@@ -259,7 +259,7 @@
 
   /**
    * 모달 열기, "기기 검색 중..." 표시, 앱에 START_SCAN 발송
-   * allowReplace: true → 이미 연결된 상태에서도 검색 가능(새 기기로 변경용)
+   * allowReplace: false → 연결된 기기를 끊지 않고 스캔만 함(교체는 기기 선택 시 CONNECT_DEVICE replaceDevice:true 가 처리)
    */
   function openDeviceScanModal(deviceType) {
     savedTargetType = deviceType;
@@ -288,7 +288,7 @@
     if (rescanWrap) rescanWrap.style.display = 'none';
     try {
       prepareManualScan();
-      safePostToNative({ type: 'START_SCAN', deviceType: deviceType, allowReplace: true });
+      safePostToNative({ type: 'START_SCAN', deviceType: deviceType, allowReplace: false });
       safePostToNative({ type: 'REQUEST_KNOWN_DEVICES', deviceType: deviceType });
     } catch (e) {
       if (console && console.warn) console.warn('[deviceSettings] START_SCAN postMessage failed', e);
