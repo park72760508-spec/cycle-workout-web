@@ -4111,7 +4111,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261129sico5" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261129sico7" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
@@ -7973,7 +7973,7 @@
   </div>
   <div class="enhanced-training-header-right">
   <div class="enhanced-training-connect-wrap" style="position: relative;">
-    <button id="trainingScreenBluetoothConnectBtn" class="mobile-bluetooth-connect-btn" onclick="toggleBluetoothDropdown('trainingScreen')">
+    <button id="trainingScreenBluetoothConnectBtn" class="mobile-bluetooth-connect-btn bt-sensor-only" aria-label="센서 연결" onclick="toggleBluetoothDropdown('trainingScreen')">
       <em class="bt-sensor-icons" role="img" aria-label="센서 연결 상태"><img class="bt-sico" data-sensor="hr" src="assets/img/bpm_i.png" alt="심박계" title="심박계" width="16" height="16"><img class="bt-sico" data-sensor="power" src="assets/img/power_i.png" alt="파워미터" title="파워미터" width="16" height="16"><img class="bt-sico" data-sensor="trainer" src="assets/img/trainer_i.png" alt="스마트로라" title="스마트로라" width="16" height="16"><img class="bt-sico" data-sensor="speed" src="assets/img/s(01).png" alt="속도계" title="속도계" width="16" height="16"></em>
     </button>
     <div id="trainingScreenBluetoothDropdown" class="mobile-bluetooth-dropdown">
@@ -8294,7 +8294,7 @@
       <div id="mobile-main-timer" class="mobile-timer" style="position: absolute; left: 50%; transform: translateX(-50%); font-size: 1.5em; font-weight: bold; font-variant-numeric: tabular-nums; color: #fff;">00:00:00</div>
       <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
         <div class="mobile-bluetooth-connect-wrap" style="position: relative; display: flex; align-items: center;">
-          <button id="mobileBluetoothConnectBtn" class="mobile-bluetooth-connect-btn" onclick="toggleMobileBluetoothDropdown()">
+          <button id="mobileBluetoothConnectBtn" class="mobile-bluetooth-connect-btn bt-sensor-only" aria-label="센서 연결" onclick="toggleMobileBluetoothDropdown()">
             <em class="bt-sensor-icons" role="img" aria-label="센서 연결 상태"><img class="bt-sico" data-sensor="hr" src="assets/img/bpm_i.png" alt="심박계" title="심박계" width="16" height="16"><img class="bt-sico" data-sensor="power" src="assets/img/power_i.png" alt="파워미터" title="파워미터" width="16" height="16"><img class="bt-sico" data-sensor="trainer" src="assets/img/trainer_i.png" alt="스마트로라" title="스마트로라" width="16" height="16"><img class="bt-sico" data-sensor="speed" src="assets/img/s(01).png" alt="속도계" title="속도계" width="16" height="16"></em>
           </button>
           <div id="mobileBluetoothDropdown" class="mobile-bluetooth-dropdown">
@@ -36437,7 +36437,7 @@
       <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
         <!-- 연결 트리 메뉴: [센서 연결] = 개인훈련 모바일 화면의 연결 버튼과 같은 Device Settings 팝업(저장된 기기 상태 창 포함) / [레이스 설정] -->
         <div class="mobile-bluetooth-connect-wrap" style="position: relative; display: flex; align-items: center;">
-          <button id="rrmConnectBtn" class="mobile-bluetooth-connect-btn" onclick="rrmToggleConnectMenu(event)">
+          <button id="rrmConnectBtn" class="mobile-bluetooth-connect-btn bt-sensor-only" aria-label="센서 연결" onclick="rrmToggleConnectMenu(event)">
             <em class="bt-sensor-icons" role="img" aria-label="센서 연결 상태"><img class="bt-sico" data-sensor="hr" src="assets/img/bpm_i.png" alt="심박계" title="심박계" width="16" height="16"><img class="bt-sico" data-sensor="power" src="assets/img/power_i.png" alt="파워미터" title="파워미터" width="16" height="16"><img class="bt-sico" data-sensor="trainer" src="assets/img/trainer_i.png" alt="스마트로라" title="스마트로라" width="16" height="16"><img class="bt-sico" data-sensor="speed" src="assets/img/s(01).png" alt="속도계" title="속도계" width="16" height="16"></em>
           </button>
           <div id="rrmConnectMenu" class="mobile-bluetooth-dropdown">
