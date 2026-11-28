@@ -27931,9 +27931,25 @@ body.bluetooth-individual-screen-active {
 /* 연결 버튼: 연결 문구 대신 센서 아이콘 4개(심박계·파워미터·스마트로라·속도계). 크기는 블루투스 아이콘(16px)과 동일, 연결됨=선명 / 미연결=흐림 */
 .bt-sensor-icons { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
 .bt-sico {
-  /* 아이콘 16px 유지 + 흰색 원 20px(아이콘보다 25% 큼). 원 바깥 2px 은 음수 마진으로 상쇄해 버튼 높이 유지 */
+  /* 아이콘 16px 유지 + 원 20px. 원 바깥 2px 은 음수 마진으로 상쇄해 버튼 높이 유지.
+     미연결: 버튼 색에 녹아드는 반투명 원 + 가는 링 / 연결됨: 밝은 원 + 짙은 아이콘 + 은은한 그림자 (표시등처럼 켜짐/꺼짐) */
   box-sizing: content-box; width: 16px; height: 16px; padding: 2px; margin: -2px 0; flex: 0 0 auto;
-  display: block; object-fit: contain; background: #fff; border-radius: 50%;
+  display: block; object-fit: contain; border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26);
+  opacity: .8;
+  transition: background-color .25s ease, box-shadow .25s ease, opacity .25s ease;
+}
+/* 연결된 센서: 따뜻한 화이트 원(버튼의 연두 계열과 어울리는 #fbfff0) */
+.bt-sico.on {
+  background: #fbfff0; opacity: 1;
+  box-shadow: 0 1px 3px rgba(11, 20, 0, .38), inset 0 0 0 1px rgba(11, 20, 0, .10);
+}
+/* 연두색 버튼(센서 하나라도 연결) 위의 미연결 센서: 어두운 반투명 원 */
+.mobile-bluetooth-connect-btn.has-connection .bt-sico:not(.on) {
+  background: rgba(11, 20, 0, .16);
+  box-shadow: inset 0 0 0 1px rgba(11, 20, 0, .30);
+  opacity: .72;
 }
 .mobile-bluetooth-connect-btn.auto-connecting .bt-sico:not(.on) { animation: stelvio-bt-sico-pulse 1.2s ease-in-out infinite; }
 @keyframes stelvio-bt-sico-pulse { 50% { opacity: .65; } }
