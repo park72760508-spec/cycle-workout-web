@@ -30308,7 +30308,7 @@
   <script src="assets/js/outdoorRide.js?v=20261128pri1"></script>
   <script src="assets/js/claudeWorkoutRecommend.js?v=20261128cm1"></script>
   <script src="assets/js/clubMissionAi.js?v=20261128cm1"></script>
-  <script src="assets/js/rollerRaceMobile.js?v=20261117rs1"></script>
+  <script src="assets/js/rollerRaceMobile.js?v=20261129sico6"></script>
   <!-- OpenRidingScreens.jsx(500KB+)는 브라우저 실시간 Babel 변환 시 코드 생성기가 deoptimize되어
        페이지 로드마다 변환 비용이 컸음 → scripts/compile-jsx.mjs로 사전 컴파일한 일반 스크립트로 로드.
        원본 .jsx 수정 시 반드시 재컴파일: node scripts/compile-jsx.mjs assets/js/openRiding/OpenRidingScreens.jsx
@@ -35380,7 +35380,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261129multi3"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261129keepconn1"></script>
-  <script src="assets/js/app.js?v=20261129sico3"></script>
+  <script src="assets/js/app.js?v=20261129sico6"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   
@@ -36438,8 +36438,7 @@
         <!-- 연결 트리 메뉴: [센서 연결] = 개인훈련 모바일 화면의 연결 버튼과 같은 Device Settings 팝업(저장된 기기 상태 창 포함) / [레이스 설정] -->
         <div class="mobile-bluetooth-connect-wrap" style="position: relative; display: flex; align-items: center;">
           <button id="rrmConnectBtn" class="mobile-bluetooth-connect-btn" onclick="rrmToggleConnectMenu(event)">
-            <img src="assets/img/wifi2.png" alt="연결" class="mobile-bluetooth-icon" style="width: 16px; height: 16px;">
-            <span>연결</span>
+            <em class="bt-sensor-icons" role="img" aria-label="센서 연결 상태"><img class="bt-sico" data-sensor="hr" src="assets/img/bpm_i.png" alt="심박계" title="심박계" width="16" height="16"><img class="bt-sico" data-sensor="power" src="assets/img/power_i.png" alt="파워미터" title="파워미터" width="16" height="16"><img class="bt-sico" data-sensor="trainer" src="assets/img/trainer_i.png" alt="스마트로라" title="스마트로라" width="16" height="16"><img class="bt-sico" data-sensor="speed" src="assets/img/s(01).png" alt="속도계" title="속도계" width="16" height="16"></em>
           </button>
           <div id="rrmConnectMenu" class="mobile-bluetooth-dropdown">
             <div id="rrmSensorItem" class="mobile-bluetooth-dropdown-item" onclick="rrmOpenSensor()">

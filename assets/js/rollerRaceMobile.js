@@ -672,7 +672,7 @@
     if (w.connectedDevices) { if (w.connectedDevices.speed) names.push('속도계'); if (w.connectedDevices.powerMeter) names.push('파워'); if (w.connectedDevices.heartRate) names.push('심박'); if (w.connectedDevices.trainer) names.push('트레이너'); }
     var web = names.length > 0, appOn = S.lastPacketAt && nowMs() - S.lastPacketAt < 8000;
     var sst = $('rrmSensorStatus'); if (sst) { txt = web ? names.join('·') + ' 연결됨' : (appOn ? '속도계 연결됨' : '미연결'); if (sst.textContent !== txt) { sst.textContent = txt; sst.style.color = (web || appOn) ? '#00d4aa' : '#888'; } }
-    var cbn = $('rrmConnectBtn'); if (cbn) cbn.classList.toggle('has-connection', web || !!appOn);
+    var cbn = $('rrmConnectBtn'); if (cbn) cbn.classList.toggle('has-connection', web || !!appOn); if (typeof w.stelvioSyncSensorIcons === 'function') w.stelvioSyncSensorIcons();
     var sum = $('rrmSettingsSummary'); if (sum) { txt = S.mode === 'time' ? '시간 ' + S.targetMin + '분' : '거리 ' + S.targetKm + 'km'; if (sum.textContent !== txt) sum.textContent = txt; }
     // 그래프(1초마다)
     var tn = nowMs();

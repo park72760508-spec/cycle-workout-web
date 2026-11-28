@@ -21952,6 +21952,19 @@ function updateTrainingScreenBluetoothDropdownWithSavedDevices() {
  * 연결 상태 UI 동기화 (하이브리드: 앱/웹 공통, window.connectedDevices 기준)
  * 적용 화면: 모바일 개인훈련 대시보드, 노트북(태블릿) 훈련 화면 — 동일 연결 버튼/목록 반영
  */
+// 연결 버튼의 센서 아이콘 4개(개인훈련·모바일·레이스 휴대폰 화면 공통): 연결된 센서만 밝은 원 + 진한 아이콘
+window.stelvioSyncSensorIcons = function () {
+  var cd = window.connectedDevices || {};
+  var _SICO_IMG = { hr: ['assets/img/bpm_i.png', 'assets/img/bpm_b.png'], power: ['assets/img/power_i.png', 'assets/img/power_b.png'], trainer: ['assets/img/trainer_i.png', 'assets/img/trainer_b_b.png'], speed: ['assets/img/s(01).png', 'assets/img/s(02).png'] };
+  var _sico = { hr: !!cd.heartRate, power: !!cd.powerMeter, trainer: !!cd.trainer, speed: !!cd.speed };
+  document.querySelectorAll('.bt-sensor-icons .bt-sico').forEach(function (el) {
+    var k = el.getAttribute('data-sensor');
+    var on = !!_sico[k];
+    el.classList.toggle('on', on);
+    var src = (_SICO_IMG[k] || {})[on ? 1 : 0];
+    if (src && el.getAttribute('src') !== src) el.setAttribute('src', src);
+  });
+};
 function updateMobileBluetoothConnectionStatus() {
   var hrItem = document.getElementById('mobileBluetoothHRItem');
   var hrStatus = document.getElementById('mobileHeartRateStatus');
@@ -21992,17 +22005,7 @@ function updateMobileBluetoothConnectionStatus() {
     window.ergController.updateConnectionStatus(hasTrainer ? 'connected' : 'disconnected');
   }
 
-  // 연결 버튼의 센서 아이콘 4개: 연결된 센서만 선명하게 (개인 훈련 + 모바일 대시보드 버튼 공통)
-  var _SICO_IMG = { hr: ['assets/img/bpm_i.png', 'assets/img/bpm_b.png'], power: ['assets/img/power_i.png', 'assets/img/power_b.png'], trainer: ['assets/img/trainer_i.png', 'assets/img/trainer_b_b.png'], speed: ['assets/img/s(01).png', 'assets/img/s(02).png'] };
-  var _sico = { hr: hasHr, power: hasPm, trainer: hasTrainer, speed: hasSpeed };
-  document.querySelectorAll('.bt-sensor-icons .bt-sico').forEach(function (el) {
-    var k = el.getAttribute('data-sensor');
-    var on = !!_sico[k];
-    el.classList.toggle('on', on);
-    // 센서 연결 화면과 같은 아이콘: 연결됨=진한(_b) / 미연결=회색(_i)
-    var src = (_SICO_IMG[k] || {})[on ? 1 : 0];
-    if (src && el.getAttribute('src') !== src) el.setAttribute('src', src);
-  });
+  if (typeof window.stelvioSyncSensorIcons === 'function') window.stelvioSyncSensorIcons();
   if (connectBtn) {
     var any = hasHr || hasTrainer || hasPm || hasSpeed;
     connectBtn.classList.toggle('has-connection', !!any);
