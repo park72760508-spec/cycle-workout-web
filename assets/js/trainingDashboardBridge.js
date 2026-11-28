@@ -539,14 +539,16 @@
               var keys = onlyType ? [onlyType] : ['hr', 'power', 'trainer', 'speed']; // onlyType: 기기 1대만 요청(번갈아 시도)
               for (var i = 0; i < keys.length; i++) {
                 var k = keys[i];
-                var id = saved[k];
+                if ((global.connectedDevices || {})[AUTO_CONNECT_TYPE_KEY[k]]) continue; // 이미 연결된 종류는 보내지 않음
+                var pick = global.StelvioDeviceBridgeStorage.pickAutoConnectDevice ? global.StelvioDeviceBridgeStorage.pickAutoConnectDevice(k) : null; // 다중 저장: 시도마다 1대씩 회전
+                var id = pick ? pick.id : saved[k];
                 if (!id) continue;
                 payload.devices[k] = id;
                 if (k === 'trainer') payload.devices.smartrola = id;
                 list.push({
                   deviceType: k,
                   deviceId: id,
-                  deviceName: (names && names[k]) ? names[k] : ''
+                  deviceName: (pick && pick.name) || ((names && names[k]) ? names[k] : '')
                 });
               }
               if (list.length > 0) payload.devicesList = list;
@@ -646,7 +648,10 @@
       if (!saved[k] || c[AUTO_CONNECT_TYPE_KEY[k]]) return;
       // 10분 이후에는 이번 훈련에서 연결됐다가 끊긴 기기만 대기(발열 절감)
       if (!inWin && !(sess && (sess.seen[k] || sess.drop[k]))) return;
-      list.push({ deviceType: k, deviceId: saved[k], deviceName: (names && names[k]) ? names[k] : '' });
+      // 앱은 타입당 첫 기기만 대기 → 전송마다 1대씩 돌려가며 모든 저장 기기가 대기 시간을 갖게 함 (전송 간격 = WATCH_KEEPALIVE_MS)
+      var pick = S.pickAutoConnectDevice ? S.pickAutoConnectDevice(k, 'w') : null;
+      if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k, 'w');
+      list.push({ deviceType: k, deviceId: pick ? pick.id : saved[k], deviceName: (pick && pick.name) || ((names && names[k]) ? names[k] : '') });
     });
     // webKnowsSaved: 웹이 저장 기기를 알고 있으면 앱은 자기 저장소로 목록을 보충하지 않는다(제외한 기기가 되살아나지 않게)
     safePostToNative({ type: 'WATCH_SAVED_DEVICES', devicesList: list, webKnowsSaved: Object.keys(saved).length > 0, sessAgeMs: Date.now() - sess.start, cfg: WATCH_CFG });
@@ -755,6 +760,7 @@
         // 이 기기는 아직 연결 준비가 안 됨(꺼져 있음) → 시도 취소 후 다음 기기
         try { safePostToNative({ type: 'ABORT_AUTO_CONNECT' }); } catch (e) {}
         if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress();
+        try { global.StelvioDeviceBridgeStorage.bumpAutoConnectAttempt(sess.cur); } catch (eB) {} // 연결 못 하고 끝남 → 다음 저장 기기로
         if (curDrop) {
           // 끊긴 기기 재시도 간격: 2 → 5 → 10 → 15초(이후 15초 유지)
           curDrop.nextAt = now + RECONNECT_GAPS_MS[Math.min(curDrop.tries, RECONNECT_GAPS_MS.length - 1)];

@@ -46,46 +46,102 @@
     }
   }
 
+  // 타입별 다중 저장 목록 { type: [{id,name}] }. 기존 단일 맵(STELVIO_SAVED_DEVICES_KEY)은 '대표(가장 최근 저장/연결)' 기기로 유지 → 구 리더 호환
+  var STELVIO_SAVED_DEVICES_MULTI_KEY = 'stelvio_saved_devices_multi_bridge';
+
+  function loadMulti() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(STELVIO_SAVED_DEVICES_MULTI_KEY) || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  /** 해당 타입 저장 기기 목록(대표 기기가 맨 앞). 단일 맵만 있는 기존 사용자는 여기서 자동 이관. @returns {{id:string,name:string}[]} */
+  function loadSavedDeviceList(deviceType) {
+    if (!deviceType) return [];
+    var arr = loadMulti()[deviceType];
+    var list = Array.isArray(arr) ? arr.filter(function (d) { return d && d.id; }).map(function (d) { return { id: String(d.id), name: d.name ? String(d.name) : '' }; }) : [];
+    var pid = loadSavedDevices()[deviceType];
+    if (pid) {
+      pid = String(pid);
+      var i = -1;
+      for (var j = 0; j < list.length; j++) { if (list[j].id === pid) { i = j; break; } }
+      var prim = i >= 0 ? list.splice(i, 1)[0] : { id: pid, name: '' };
+      if (!prim.name) prim.name = String(loadSavedDeviceNames()[deviceType] || '');
+      list.unshift(prim);
+    }
+    return list;
+  }
+
+  /** 목록·단일 맵·이름 맵을 한 번에 기록하고 갱신 이벤트 발행 (list[0] = 대표) */
+  function writeList(deviceType, list) {
+    var multi = loadMulti();
+    var saved = loadSavedDevices();
+    var names = loadSavedDeviceNames();
+    if (list.length) {
+      multi[deviceType] = list;
+      saved[deviceType] = list[0].id;
+      if (list[0].name) names[deviceType] = list[0].name; else delete names[deviceType];
+    } else {
+      delete multi[deviceType];
+      delete saved[deviceType];
+      delete names[deviceType];
+    }
+    localStorage.setItem(STELVIO_SAVED_DEVICES_MULTI_KEY, JSON.stringify(multi));
+    localStorage.setItem(STELVIO_SAVED_DEVICES_KEY, JSON.stringify(saved));
+    localStorage.setItem(STELVIO_SAVED_DEVICES_NAMES_KEY, JSON.stringify(names));
+    try { global.dispatchEvent(new CustomEvent('stelvio-bridge-devices-updated', { detail: saved })); } catch (evErr) { /* no-op */ }
+  }
+
   /**
-   * 단일 타입 기기 저장. 기존 다른 타입은 그대로 두고 병합.
+   * 기기 저장: 타입별 목록에 추가/갱신하고 대표 기기로 만든다(다른 저장 기기는 유지).
    * @param {string} deviceType - 'hr' | 'power' | 'trainer' | 'speed'
    * @param {string} deviceId - 기기 ID (맥주소 등)
-   * @param {string} [deviceName] - 기기 이름 (표시용, 있으면 함께 저장)
+   * @param {string} [deviceName] - 기기 이름 (표시용)
+   * @param {boolean} [keepOrder] - true면 이미 저장된 기기의 이름만 갱신(대표 변경 없음)
    */
-  function saveDevice(deviceType, deviceId, deviceName) {
+  function saveDevice(deviceType, deviceId, deviceName, keepOrder) {
     if (!deviceType || !deviceId) return;
-    var saved = loadSavedDevices();
-    saved[deviceType] = String(deviceId);
     try {
-      localStorage.setItem(STELVIO_SAVED_DEVICES_KEY, JSON.stringify(saved));
-      if (deviceName != null && String(deviceName).trim() !== '') {
-        var names = loadSavedDeviceNames();
-        names[deviceType] = String(deviceName).trim();
-        localStorage.setItem(STELVIO_SAVED_DEVICES_NAMES_KEY, JSON.stringify(names));
+      var id = String(deviceId);
+      var nm = (deviceName != null && String(deviceName).trim() !== '') ? String(deviceName).trim() : '';
+      var list = loadSavedDeviceList(deviceType);
+      if (keepOrder) { // 이름만 갱신(대표 기기·순서 유지): 검색 중 저장 기기가 보일 때마다 대표가 바뀌지 않도록
+        for (var q = 0; q < list.length; q++) {
+          if (list[q].id === id) { if (nm && list[q].name !== nm) { list[q].name = nm; writeList(deviceType, list); } return; }
+        }
+        return;
       }
-      try {
-        global.dispatchEvent(new CustomEvent('stelvio-bridge-devices-updated', { detail: saved }));
-      } catch (evErr) { /* no-op */ }
+      var old = '';
+      list = list.filter(function (d) { if (d.id === id) { old = d.name; return false; } return true; });
+      list.unshift({ id: id, name: nm || old });
+      writeList(deviceType, list);
     } catch (e) {
       console.warn('[deviceBridgeStorage] saveDevice failed:', e);
     }
   }
 
-  /** 단일 타입 저장 기기 삭제(ID·이름 모두) (2026-11-07) */
-  function removeDevice(deviceType) {
+  /** 저장 기기 삭제. id 지정 시 그 기기만, 생략 시 해당 타입 전체 (대표 기기가 지워지면 다음 기기가 대표) */
+  function removeDevice(deviceType, deviceId) {
     if (!deviceType) return;
     try {
-      var saved = loadSavedDevices();
-      delete saved[deviceType];
-      localStorage.setItem(STELVIO_SAVED_DEVICES_KEY, JSON.stringify(saved));
-      var names = loadSavedDeviceNames();
-      delete names[deviceType];
-      localStorage.setItem(STELVIO_SAVED_DEVICES_NAMES_KEY, JSON.stringify(names));
-      try { global.dispatchEvent(new CustomEvent('stelvio-bridge-devices-updated', { detail: saved })); } catch (evErr) { /* no-op */ }
+      var list = deviceId ? loadSavedDeviceList(deviceType).filter(function (d) { return d.id !== String(deviceId); }) : [];
+      writeList(deviceType, list);
     } catch (e) {
       console.warn('[deviceBridgeStorage] removeDevice failed:', e);
     }
   }
+
+  // 자동 연결 회전: 타입별 '연결 못 하고 끝난 시도' 횟수. 앱은 타입당 첫 기기만 쓰므로 시도마다 1대씩 돌려가며 보낸다.
+  // ch: 호출 경로별 독립 카운터('' = REQUEST 시도, 'w' = WATCH) — 두 경로가 카운터를 공유하면 주기가 맞물려 특정 기기가 영영 안 뽑힐 수 있음
+  var attempts = {};
+  /** 이번에 보낼 기기 1대 (index = attempts % 목록 길이) */
+  function pickAutoConnectDevice(deviceType, ch) {
+    var list = loadSavedDeviceList(deviceType);
+    return list.length ? list[(attempts[(ch || '') + deviceType] || 0) % list.length] : null;
+  }
+  /** 연결 못 하고 시도가 끝났을 때 호출 → 다음 기기로 */
+  function bumpAutoConnectAttempt(deviceType, ch) { var k = (ch || '') + deviceType; attempts[k] = (attempts[k] || 0) + 1; }
 
   // 앱에서 보낼 수 있는 deviceType → 저장 키 매핑 (요구 포맷 hr, power, trainer, speed). smartrola → trainer
   var DEVICE_TYPE_TO_KEY = {
@@ -119,6 +175,7 @@
     var key = normalizeDeviceType(deviceType);
     if (!key) return;
     saveDevice(key, deviceId, deviceName);
+    delete attempts[key]; delete attempts['w' + key]; // 연결됨 → 회전 초기화
     try {                                                   // 센서 공통 ID(antId, 앱이 전달) 보관 — 저장된 기기 목록에 표시
       if (detail.antId != null && /^\d{1,8}$/.test(String(detail.antId))) {
         var am = JSON.parse(localStorage.getItem('stelvio_saved_device_ant_ids') || '{}');
@@ -166,6 +223,8 @@
     try {
       localStorage.removeItem(STELVIO_SAVED_DEVICES_KEY);
       localStorage.removeItem(STELVIO_SAVED_DEVICES_NAMES_KEY);
+      localStorage.removeItem(STELVIO_SAVED_DEVICES_MULTI_KEY);
+      attempts = {};
       try {
         global.dispatchEvent(new CustomEvent('stelvio-bridge-devices-updated', { detail: {} }));
       } catch (evErr) { /* no-op */ }
@@ -183,6 +242,9 @@
     STELVIO_SAVED_DEVICES_NAMES_KEY: STELVIO_SAVED_DEVICES_NAMES_KEY,
     loadSavedDevices: loadSavedDevices,
     loadSavedDeviceNames: loadSavedDeviceNames,
+    loadSavedDeviceList: loadSavedDeviceList,
+    pickAutoConnectDevice: pickAutoConnectDevice,
+    bumpAutoConnectAttempt: bumpAutoConnectAttempt,
     saveDevice: saveDevice,
     removeDevice: removeDevice,
     clearSavedDevices: clearSavedDevices,

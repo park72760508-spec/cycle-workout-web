@@ -305,11 +305,11 @@
     if (!savedTargetType || !deviceType) return;
     if (!global.StelvioDeviceBridgeStorage || typeof global.StelvioDeviceBridgeStorage.loadSavedDevices !== 'function') return;
     var storageKey = (deviceType === 'heartRate' || deviceType === 'hr') ? 'hr' : (deviceType === 'powerMeter' || deviceType === 'power') ? 'power' : deviceType;
-    var saved = global.StelvioDeviceBridgeStorage.loadSavedDevices();
-    var deviceId = saved && saved[storageKey] ? String(saved[storageKey]).trim() : null;
-    if (!deviceId) return;
-    var names = typeof global.StelvioDeviceBridgeStorage.loadSavedDeviceNames === 'function' ? global.StelvioDeviceBridgeStorage.loadSavedDeviceNames() : {};
-    var deviceName = cleanName(names && names[storageKey]) || '저장된 기기';
+    var api0 = global.StelvioDeviceBridgeStorage;
+    var items = typeof api0.loadSavedDeviceList === 'function' ? api0.loadSavedDeviceList(storageKey) : [];
+    // 다중 저장: 저장된 모든 기기를 (저장됨)으로 목록 맨 위에, 대표 기기가 가장 위
+    for (var si = items.length - 1; si >= 0; si--) addOneSaved(items[si].id, cleanName(items[si].name) || '저장된 기기');
+    function addOneSaved(deviceId, deviceName) {
     deviceName = deviceName + ' (저장됨)';
     var list = document.getElementById(LIST_ID);
     if (list && !addedDeviceIds.has(deviceId)) {
@@ -335,8 +335,8 @@
         var api = global.StelvioDeviceBridgeStorage;
         var key = storageKeyOfType(deviceType);
         if (api && typeof api.removeDevice === 'function') {
-          api.removeDevice(key);
-          if (key === 'smartrola') api.removeDevice('trainer'); // 스마트로라는 trainer 키로도 저장될 수 있음
+          api.removeDevice(key, deviceId); // 이 기기만 삭제(다른 저장 기기는 유지)
+          if (key === 'smartrola') api.removeDevice('trainer', deviceId); // 스마트로라는 trainer 키로도 저장될 수 있음
         }
         addedDeviceIds.delete(deviceId);
         if (li.parentNode) li.parentNode.removeChild(li);
@@ -385,6 +385,7 @@
         }, CONNECT_FALLBACK_MS);
       });
       list.insertBefore(li, list.firstChild);
+    }
     }
   }
 
@@ -586,7 +587,7 @@
         nameEl.textContent = name + ' (저장됨)';
         try {
           var api = global.StelvioDeviceBridgeStorage;
-          if (api && typeof api.saveDevice === 'function' && savedTargetType) api.saveDevice(storageKeyOfType(savedTargetType), idStr, name);
+          if (api && typeof api.saveDevice === 'function' && savedTargetType) api.saveDevice(storageKeyOfType(savedTargetType), idStr, name, true);
         } catch (e) {}
       } else {
         nameEl.textContent = name;
@@ -935,6 +936,12 @@
           idEl.style.display = 'none';
         }
         setDeviceCardIconAndLabel(t, false);
+      }
+      if (id && typeof api.loadSavedDeviceList === 'function') {
+        var nSaved = api.loadSavedDeviceList(t).length; // 다중 저장 표시
+        var ids2 = getCardIds(t);
+        var idEl2 = ids2 && document.getElementById(ids2.id);
+        if (nSaved > 1 && idEl2) { idEl2.textContent = (idEl2.textContent || '') + ' · 저장 ' + nSaved + '개'; idEl2.style.display = 'block'; }
       }
     }
   }
