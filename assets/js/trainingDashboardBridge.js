@@ -269,7 +269,8 @@
         if (timeDiff < 0) timeDiff += 65536; // 16비트 롤오버 보정 (Last Wheel Event Time uint16)
         if (timeDiff > 0 && revDiff > 0) {
           // (바퀴 차이 * 둘레 mm / 1000) = 이동 거리(m), (시간 차이 / 1024) = 걸린 시간(초), m/s → km/h * 3.6
-          var speedKmh = (revDiff * DEFAULT_WHEEL_CIRCUMFERENCE_MM * 1024 * 3.6) / (timeDiff * 1000);
+          var wheelMm = (global.StelvioDeviceBridgeStorage && global.StelvioDeviceBridgeStorage.getWheelCircMm) ? global.StelvioDeviceBridgeStorage.getWheelCircMm() : DEFAULT_WHEEL_CIRCUMFERENCE_MM; // 설정의 바퀴 사이즈
+          var speedKmh = (revDiff * wheelMm * 1024 * 3.6) / (timeDiff * 1000);
           if (!global.liveData) global.liveData = { power: 0, heartRate: 0, cadence: 0, targetPower: 0 };
           global.liveData.speed = Math.min(speedKmh, 999);
           global._lastSpeedUpdateTime = Date.now();
@@ -1181,6 +1182,8 @@
     if (!detail || typeof detail !== 'object' || Number.isNaN(Number(detail.speed))) return;
     var speedKmh = Number(detail.speed);
     if (speedKmh < 0 || speedKmh >= 1000) return;
+    // 앱은 2105mm(700x25C) 기준으로 계산해 보냄 → 설정한 바퀴 사이즈 비율로 보정 (거리는 이 속도의 적산)
+    if (global.StelvioDeviceBridgeStorage && global.StelvioDeviceBridgeStorage.getWheelScale) speedKmh *= global.StelvioDeviceBridgeStorage.getWheelScale();
     if (!global.liveData) global.liveData = { power: 0, heartRate: 0, cadence: 0, targetPower: 0 };
     global.liveData.speed = Math.min(speedKmh, 999);
     global._lastSpeedUpdateTime = Date.now();

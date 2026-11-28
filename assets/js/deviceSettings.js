@@ -257,6 +257,38 @@
     _scanCompleteTimeoutId = setTimeout(showScanComplete, SCAN_COMPLETE_MS);
   }
 
+  /** 속도계센서 모달에서만 바퀴 사이즈 선택 표시. 선택 즉시 저장 → 속도·이동거리 계산에 반영 */
+  var _wheelUiBound = false;
+  function syncWheelSizeUi(deviceType) {
+    var wrap = document.getElementById('deviceWheelSizeWrap');
+    var sel = document.getElementById('deviceWheelSizeSelect');
+    var inp = document.getElementById('deviceWheelCustomInput');
+    var api = global.StelvioDeviceBridgeStorage;
+    if (!wrap || !sel || !inp || !api || typeof api.getWheelCircMm !== 'function') return;
+    wrap.style.display = deviceType === 'speed' ? '' : 'none';
+    if (deviceType !== 'speed') return;
+    var cur = String(api.getWheelCircMm());
+    var known = Array.prototype.some.call(sel.options, function (o) { return o.value === cur; });
+    sel.value = known ? cur : 'custom';
+    inp.style.display = known ? 'none' : '';
+    inp.value = known ? '' : cur;
+    if (_wheelUiBound) return;
+    _wheelUiBound = true;
+    function save(mm) {
+      if (api.setWheelCircMm(mm)) { if (typeof global.showToast === 'function') global.showToast('바퀴 사이즈 ' + Math.round(mm) + 'mm 적용'); return true; }
+      return false;
+    }
+    sel.addEventListener('change', function () {
+      if (sel.value === 'custom') { inp.style.display = ''; inp.focus(); return; }
+      inp.style.display = 'none';
+      save(Number(sel.value));
+    });
+    inp.addEventListener('change', function () {
+      var v = Number(inp.value);
+      if (!save(v)) { if (typeof global.showToast === 'function') global.showToast('1000~3000mm 사이로 입력해 주세요.'); inp.value = String(api.getWheelCircMm()); }
+    });
+  }
+
   /**
    * 모달 열기, "기기 검색 중..." 표시, 앱에 START_SCAN 발송
    * allowReplace: false → 연결된 기기를 끊지 않고 스캔만 함(교체는 기기 선택 시 CONNECT_DEVICE replaceDevice:true 가 처리)
@@ -279,6 +311,7 @@
       modal.classList.remove('hidden');
       modal.classList.remove('device-scan-state-complete');
     }
+    syncWheelSizeUi(deviceType);
     if (titleEl) titleEl.textContent = '기기 검색 중...';
     resetScanLists();
     if (hint) {

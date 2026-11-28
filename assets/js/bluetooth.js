@@ -1134,7 +1134,8 @@ function handleSpeedSensorData(event) {
       const revDiff = cumulativeWheelRevolutions - lastData.cumulativeWheelRevolutions;
       if (timeDiff > 0 && revDiff > 0) {
         const timeInSeconds = timeDiff / 1024.0;
-        const speedKmh = (revDiff * WHEEL_CIRCUMFERENCE_M / timeInSeconds) * 3.6;
+        const wheelM = (window.StelvioDeviceBridgeStorage && window.StelvioDeviceBridgeStorage.getWheelCircMm) ? window.StelvioDeviceBridgeStorage.getWheelCircMm() / 1000 : WHEEL_CIRCUMFERENCE_M; // 설정의 바퀴 사이즈
+        const speedKmh = (revDiff * wheelM / timeInSeconds) * 3.6;
         if (speedKmh > 0 && speedKmh <= 150) {
           window.liveData.speed = Math.round(speedKmh * 10) / 10;
           window._lastSpeedUpdateTime = Date.now();

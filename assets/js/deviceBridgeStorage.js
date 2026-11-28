@@ -244,8 +244,34 @@
     }
   }
 
+
+  /**
+   * 속도계센서 바퀴 둘레(mm). 설정은 localStorage 에만 보관(웹 전용).
+   * 앱은 CSC 속도를 BASE(2105mm, 700x25C)로 계산해 보내므로, 웹이 선택 둘레/BASE 비율로 속도를 보정하고
+   * 거리는 보정된 속도의 적산이라 함께 맞춰진다.
+   */
+  var WHEEL_KEY = 'stelvio_wheel_circ_mm';
+  var WHEEL_BASE_MM = 2105;
+  function getWheelCircMm() {
+    try {
+      var v = Number(localStorage.getItem(WHEEL_KEY));
+      return v >= 1000 && v <= 3000 ? Math.round(v) : WHEEL_BASE_MM;
+    } catch (e) { return WHEEL_BASE_MM; }
+  }
+  function setWheelCircMm(mm) {
+    var v = Math.round(Number(mm));
+    if (!(v >= 1000 && v <= 3000)) return false;
+    try { localStorage.setItem(WHEEL_KEY, String(v)); } catch (e) { return false; }
+    return true;
+  }
+  /** 앱이 계산해 보낸 속도에 곱하는 보정 비율 */
+  function getWheelScale() { return getWheelCircMm() / WHEEL_BASE_MM; }
+
   // 전역 노출 (다른 스크립트/React 훅에서 사용 가능)
   global.StelvioDeviceBridgeStorage = {
+    getWheelCircMm: getWheelCircMm,
+    setWheelCircMm: setWheelCircMm,
+    getWheelScale: getWheelScale,
     STELVIO_SAVED_DEVICES_KEY: STELVIO_SAVED_DEVICES_KEY,
     STELVIO_SAVED_DEVICES_NAMES_KEY: STELVIO_SAVED_DEVICES_NAMES_KEY,
     loadSavedDevices: loadSavedDevices,
