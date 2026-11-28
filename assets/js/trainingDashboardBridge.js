@@ -651,7 +651,7 @@
     AUTO_CONNECT_ORDER.forEach(function (k) {
       if (!saved[k] || c[AUTO_CONNECT_TYPE_KEY[k]]) return;
       // 10분 이후에는 이번 훈련에서 연결됐다가 끊긴 기기만 대기(발열 절감)
-      if (!inWin && !(sess && (sess.seen[k] || sess.drop[k]))) return;
+      if (!inWin && !AUTO_CONNECT_INTERMITTENT[k] && !(sess && (sess.seen[k] || sess.drop[k]))) return;
       // 앱은 타입당 첫 기기만 대기 → 전송마다 1대씩 돌려가며 모든 저장 기기가 대기 시간을 갖게 함 (전송 간격 = WATCH_KEEPALIVE_MS)
       var picks = S.pickAutoConnectEntries ? S.pickAutoConnectEntries(k, 'w') : [];
       if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k, 'w'); // 다중 앱 모드에서는 내부적으로 무시됨
@@ -690,7 +690,7 @@
       if (!sv[t] || c[AUTO_CONNECT_TYPE_KEY[t]]) return false;
       if (inWindow) return true; // 처음 10분: 저장된 모든 기기
       // 10분 이후: 이번 훈련에서 한 번이라도 연결됐다가 끊긴 기기만 계속(자주 안 쓰는 기기는 자동 시도 목록에서 제외)
-      return !!(sess && (sess.seen[t] || sess.drop[t]));
+      return !!AUTO_CONNECT_INTERMITTENT[t] || !!(sess && (sess.seen[t] || sess.drop[t]));
     });
   }
   function setAutoConnectWaitingLabel(text) {
@@ -763,7 +763,9 @@
       if (c[AUTO_CONNECT_TYPE_KEY[sess.cur]]) { sess.cur = null; sess.nextAt = now + 1000; }
       else if (now - sess.curAt >= (curDrop ? RECONNECT_ATTEMPT_MS : AUTO_CONNECT_ATTEMPT_MS) || pending.indexOf(sess.cur) < 0) {
         // 이 기기는 아직 연결 준비가 안 됨(꺼져 있음) → 시도 취소 후 다음 기기
-        try { safePostToNative({ type: 'ABORT_AUTO_CONNECT' }); } catch (e) {}
+        // 새 앱(다중 기기)은 요청을 28초에 스스로 끝내고 대기 연결은 유지하므로 ABORT 를 보내지 않는다
+        // (ABORT 가 방금 깨어나 연결 중인 센서를 끊는 경합 방지)
+        if (global.STELVIO_APP_MULTI_DEVICE !== 1) { try { safePostToNative({ type: 'ABORT_AUTO_CONNECT' }); } catch (e) {} }
         if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress();
         try { global.StelvioDeviceBridgeStorage.bumpAutoConnectAttempt(sess.cur); } catch (eB) {} // 연결 못 하고 끝남 → 다음 저장 기기로
         if (curDrop) {
