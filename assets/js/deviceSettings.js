@@ -301,6 +301,13 @@
    * 현재 선택된 deviceType에 대해 웹 저장소에 저장된 기기가 있으면 검색 목록 맨 앞에 추가.
    * 스캔/앱 knownDevices에 안 뜨는 저장된 스마트로라 등이 목록에 보이도록 함.
    */
+  /** 저장 기기 라벨: 지금 연결된 기기면 '(연결됨)', 아니면 '(저장됨)' (같은 종류 여러 개 저장 시 구분용) */
+  function savedLabelFor(deviceId, deviceType) {
+    var c = global.connectedDevices && global.connectedDevices[typeToConnectedKey(deviceType)];
+    var cid = c && (c.deviceId || (c.device && c.device.id));
+    return (cid && String(cid) === String(deviceId)) ? ' (연결됨)' : ' (저장됨)';
+  }
+
   function addSavedDeviceToScanListIfAny(deviceType) {
     if (!savedTargetType || !deviceType) return;
     if (!global.StelvioDeviceBridgeStorage || typeof global.StelvioDeviceBridgeStorage.loadSavedDevices !== 'function') return;
@@ -310,7 +317,7 @@
     // 다중 저장: 저장된 모든 기기를 (저장됨)으로 목록 맨 위에, 대표 기기가 가장 위
     for (var si = items.length - 1; si >= 0; si--) addOneSaved(items[si].id, cleanName(items[si].name) || '저장된 기기');
     function addOneSaved(deviceId, deviceName) {
-    deviceName = deviceName + ' (저장됨)';
+    deviceName = deviceName + savedLabelFor(deviceId, deviceType);
     var list = document.getElementById(LIST_ID);
     if (list && !addedDeviceIds.has(deviceId)) {
       addedDeviceIds.add(deviceId);
@@ -347,7 +354,7 @@
         var id = li.dataset.deviceId;
         var typeToConnect = savedTargetType;
         var nameEl = li.querySelector('.device-scan-name');
-        var displayName = (nameEl && nameEl.textContent) ? nameEl.textContent.replace(/\s*\(저장됨\)\s*$/, '').trim() : '기기';
+        var displayName = (nameEl && nameEl.textContent) ? nameEl.textContent.replace(/\s*\((저장됨|연결됨)\)\s*$/, '').trim() : '기기';
         _connectingDeviceName = displayName;
         _connectingDeviceType = typeToConnect;
         if (_connectFallbackTimeoutId) {
@@ -584,7 +591,7 @@
     if (nameEl && name && name !== '알 수 없는 기기' && nameEl.textContent !== name) {
       if (li.classList.contains('device-scan-item-saved')) {
         /* 저장된 기기: 검색에서 실제 기기 이름이 확인되면 코드형 이름 대신 이 이름으로 표시·저장 */
-        nameEl.textContent = name + ' (저장됨)';
+        nameEl.textContent = name + savedLabelFor(idStr, savedTargetType);
         try {
           var api = global.StelvioDeviceBridgeStorage;
           if (api && typeof api.saveDevice === 'function' && savedTargetType) api.saveDevice(storageKeyOfType(savedTargetType), idStr, name, true);
