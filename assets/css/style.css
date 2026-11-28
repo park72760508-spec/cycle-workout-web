@@ -27931,10 +27931,8 @@ body.bluetooth-individual-screen-active {
 /* 연결 버튼: 연결 문구 대신 센서 아이콘 4개(심박계·파워미터·스마트로라·속도계). 크기는 블루투스 아이콘(16px)과 동일, 연결됨=선명 / 미연결=흐림 */
 .bt-sensor-icons { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
 .bt-sico {
-  width: 16px; height: 16px; flex: 0 0 16px; display: block;
-  background-color: currentColor;
-  -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; /* 이미지 url 은 index.html 인라인 style 로 지정(CSS 변수 url 은 css 파일 기준 경로로 풀려 404) */
-  opacity: .32; transition: opacity .25s ease;
+  width: 16px; height: 16px; flex: 0 0 16px; display: block; object-fit: contain;
+  opacity: .55; transition: opacity .25s ease;
 }
 .bt-sico.on { opacity: 1; }
 .mobile-bluetooth-connect-btn.auto-connecting .bt-sico:not(.on) { animation: stelvio-bt-sico-pulse 1.2s ease-in-out infinite; }
