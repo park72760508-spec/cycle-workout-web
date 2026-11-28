@@ -21992,6 +21992,12 @@ function updateMobileBluetoothConnectionStatus() {
     window.ergController.updateConnectionStatus(hasTrainer ? 'connected' : 'disconnected');
   }
 
+  // 연결 버튼의 센서 아이콘 4개: 연결된 센서만 선명하게 (개인 훈련 + 모바일 대시보드 버튼 공통)
+  var _sico = { hr: hasHr, power: hasPm, trainer: hasTrainer, speed: hasSpeed };
+  document.querySelectorAll('.bt-sensor-icons .bt-sico').forEach(function (el) {
+    var on = !!_sico[el.getAttribute('data-sensor')];
+    el.classList.toggle('on', on);
+  });
   if (connectBtn) {
     var any = hasHr || hasTrainer || hasPm || hasSpeed;
     connectBtn.classList.toggle('has-connection', !!any);
