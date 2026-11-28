@@ -5456,6 +5456,8 @@ function updateBluetoothConnectionStatus() {
         }
     }
     
+    if (typeof window.stelvioSyncSensorIcons === 'function') window.stelvioSyncSensorIcons(); // 연결 버튼 센서 아이콘
+
     // 연결 상태가 변경되었으면 Firebase 업데이트
     const currentHRConnected = window.connectedDevices?.heartRate ? true : false;
     const currentTrainerConnected = window.connectedDevices?.trainer ? true : false;
