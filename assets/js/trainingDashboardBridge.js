@@ -595,7 +595,7 @@
    *    기다려 다음 기기를 못 하던 문제(심박계를 두고 오면 파워미터도 연결 안 됨) 해결.
    *    (연결 후 서비스 확인·센서 준비에 약 7초 → 시도 시간 30초)
    *  - 훈련 화면 진입 후 10분: 저장된 모든 기기 시도('연결 대기 중 · N분' 표시는 심박계·파워미터가 남았을 때만)
-   *  - 10분 이후에도 화면에 있는 동안: 간헐적으로 켜는 스마트로라·속도계, 그리고 이번에 연결됐다가 끊긴 기기는 계속 시도(표시 없음)
+   *  - 10분 이후에도 화면에 있는 동안: 이번 훈련에서 연결됐다가 끊긴 기기만 계속 시도(표시 없음). 한 번도 연결 안 된 속도계·스마트로라는 10분 후 시도 안 함
    */
   var AUTO_CONNECT_ATTEMPT_MS = 30000;
   var AUTO_CONNECT_ORDER = ['hr', 'power', 'trainer', 'speed'];
@@ -633,7 +633,7 @@
    * 앱(상시 대기)에 내려보내는 원격 설정 — 검색 주기·시간을 앱 재배포 없이 웹에서 조정한다(앱 새 빌드부터 적용, 이전 빌드는 무시).
    * tiers: [훈련 진입 후 N초 미만, 검색 간격(초), 검색 시간(초)] / tail: 마지막 구간 이후 단계별 간격(초)
    */
-  var WATCH_CFG = { tiers: [[180, 5, 4], [300, 20, 6], [600, 30, 8]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000 };
+  var WATCH_CFG = { tiers: [[180, 10, 8], [300, 20, 14], [600, 30, 18]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000 };
   var _watchTimer = null;
   function sendWatchSavedDevices() {
     if (!isAppEnvironmentNow()) return;
@@ -651,7 +651,7 @@
     AUTO_CONNECT_ORDER.forEach(function (k) {
       if (!saved[k] || c[AUTO_CONNECT_TYPE_KEY[k]]) return;
       // 10분 이후에는 이번 훈련에서 연결됐다가 끊긴 기기만 대기(발열 절감)
-      if (!inWin && !AUTO_CONNECT_INTERMITTENT[k] && !(sess && (sess.seen[k] || sess.drop[k]))) return;
+      if (!inWin && !(sess && (sess.seen[k] || sess.drop[k]))) return;
       // 앱은 타입당 첫 기기만 대기 → 전송마다 1대씩 돌려가며 모든 저장 기기가 대기 시간을 갖게 함 (전송 간격 = WATCH_KEEPALIVE_MS)
       var picks = S.pickAutoConnectEntries ? S.pickAutoConnectEntries(k, 'w') : [];
       if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k, 'w'); // 다중 앱 모드에서는 내부적으로 무시됨
@@ -690,7 +690,7 @@
       if (!sv[t] || c[AUTO_CONNECT_TYPE_KEY[t]]) return false;
       if (inWindow) return true; // 처음 10분: 저장된 모든 기기
       // 10분 이후: 이번 훈련에서 한 번이라도 연결됐다가 끊긴 기기만 계속(자주 안 쓰는 기기는 자동 시도 목록에서 제외)
-      return !!AUTO_CONNECT_INTERMITTENT[t] || !!(sess && (sess.seen[t] || sess.drop[t]));
+      return !!(sess && (sess.seen[t] || sess.drop[t]));
     });
   }
   function setAutoConnectWaitingLabel(text) {
