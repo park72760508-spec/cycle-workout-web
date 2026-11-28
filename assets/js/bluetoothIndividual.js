@@ -269,13 +269,13 @@ function sendRequestAutoConnectIfInApp() {
                                 var k = keys[ki];
                                 var S = window.StelvioDeviceBridgeStorage;
                                 if (window.connectedDevices && window.connectedDevices[k === 'hr' ? 'heartRate' : k === 'power' ? 'powerMeter' : k]) continue; // 이미 연결된 종류 제외
-                                var pick = S.pickAutoConnectDevice ? S.pickAutoConnectDevice(k) : null; // 다중 저장: 시도마다 1대씩 회전
-                                var id = pick ? pick.id : saved[k];
-                                if (!id) continue;
-                                if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k); // 이 화면은 1회 전송 후 결과를 모르므로 전송 후 다음 기기로
-                                payload.devices[k] = id;
-                                if (k === 'trainer') payload.devices.smartrola = id;
-                                list.push({ deviceType: k, deviceId: id, deviceName: (pick && pick.name) || ((names && names[k]) ? names[k] : '') });
+                                var picks = S.pickAutoConnectEntries ? S.pickAutoConnectEntries(k) : []; // 다중 앱: 저장 기기 전부, 구앱: 시도마다 1대 회전
+                                if (!picks.length && saved[k]) picks = [{ id: saved[k] }];
+                                if (!picks.length) continue;
+                                if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k); // 이 화면은 1회 전송 후 결과를 모르므로 전송 후 다음 기기로(다중 앱 모드에서는 무시됨)
+                                payload.devices[k] = picks[0].id;
+                                if (k === 'trainer') payload.devices.smartrola = picks[0].id;
+                                for (var pi = 0; pi < picks.length; pi++) list.push({ deviceType: k, deviceId: picks[pi].id, deviceName: picks[pi].name || ((pi === 0 && names && names[k]) ? names[k] : '') });
                             }
                             if (list.length > 0) payload.devicesList = list;
                             if (names && typeof names === 'object') payload.deviceNames = names;

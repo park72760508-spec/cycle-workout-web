@@ -141,7 +141,15 @@
     return list.length ? list[(attempts[(ch || '') + deviceType] || 0) % list.length] : null;
   }
   /** 연결 못 하고 시도가 끝났을 때 호출 → 다음 기기로 */
-  function bumpAutoConnectAttempt(deviceType, ch) { var k = (ch || '') + deviceType; attempts[k] = (attempts[k] || 0) + 1; }
+  function bumpAutoConnectAttempt(deviceType, ch) { if (isAppMulti()) return; var k = (ch || '') + deviceType; attempts[k] = (attempts[k] || 0) + 1; }
+
+  /** 이번에 보낼 기기들. 업그레이드된 앱(STELVIO_APP_MULTI_DEVICE===1)은 저장 기기 전부(대표 먼저), 구앱은 회전 1대 */
+  function isAppMulti() { return typeof global.STELVIO_APP_MULTI_DEVICE !== 'undefined' && global.STELVIO_APP_MULTI_DEVICE === 1; }
+  function pickAutoConnectEntries(deviceType, ch) {
+    if (isAppMulti()) { var seen = {}; return loadSavedDeviceList(deviceType).filter(function (d) { var u = d.id.toUpperCase(); return seen[u] ? false : (seen[u] = true); }); } // 중복 id 제거
+    var p = pickAutoConnectDevice(deviceType, ch);
+    return p ? [p] : [];
+  }
 
   // 앱에서 보낼 수 있는 deviceType → 저장 키 매핑 (요구 포맷 hr, power, trainer, speed). smartrola → trainer
   var DEVICE_TYPE_TO_KEY = {
@@ -245,6 +253,8 @@
     loadSavedDeviceList: loadSavedDeviceList,
     pickAutoConnectDevice: pickAutoConnectDevice,
     bumpAutoConnectAttempt: bumpAutoConnectAttempt,
+    isAppMulti: isAppMulti,
+    pickAutoConnectEntries: pickAutoConnectEntries,
     saveDevice: saveDevice,
     removeDevice: removeDevice,
     clearSavedDevices: clearSavedDevices,

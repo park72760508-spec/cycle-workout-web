@@ -540,16 +540,19 @@
               for (var i = 0; i < keys.length; i++) {
                 var k = keys[i];
                 if ((global.connectedDevices || {})[AUTO_CONNECT_TYPE_KEY[k]]) continue; // 이미 연결된 종류는 보내지 않음
-                var pick = global.StelvioDeviceBridgeStorage.pickAutoConnectDevice ? global.StelvioDeviceBridgeStorage.pickAutoConnectDevice(k) : null; // 다중 저장: 시도마다 1대씩 회전
-                var id = pick ? pick.id : saved[k];
-                if (!id) continue;
-                payload.devices[k] = id;
-                if (k === 'trainer') payload.devices.smartrola = id;
-                list.push({
-                  deviceType: k,
-                  deviceId: id,
-                  deviceName: (pick && pick.name) || ((names && names[k]) ? names[k] : '')
-                });
+                var SB = global.StelvioDeviceBridgeStorage;
+                var picks = SB.pickAutoConnectEntries ? SB.pickAutoConnectEntries(k) : []; // 다중 앱: 저장 기기 전부, 구앱: 시도마다 1대 회전
+                if (!picks.length && saved[k]) picks = [{ id: saved[k] }];
+                if (!picks.length) continue;
+                payload.devices[k] = picks[0].id;
+                if (k === 'trainer') payload.devices.smartrola = picks[0].id;
+                for (var pi = 0; pi < picks.length; pi++) {
+                  list.push({
+                    deviceType: k,
+                    deviceId: picks[pi].id,
+                    deviceName: picks[pi].name || ((names && names[k] && pi === 0) ? names[k] : '')
+                  });
+                }
               }
               if (list.length > 0) payload.devicesList = list;
               if (names && typeof names === 'object') payload.deviceNames = names;
@@ -649,9 +652,10 @@
       // 10분 이후에는 이번 훈련에서 연결됐다가 끊긴 기기만 대기(발열 절감)
       if (!inWin && !(sess && (sess.seen[k] || sess.drop[k]))) return;
       // 앱은 타입당 첫 기기만 대기 → 전송마다 1대씩 돌려가며 모든 저장 기기가 대기 시간을 갖게 함 (전송 간격 = WATCH_KEEPALIVE_MS)
-      var pick = S.pickAutoConnectDevice ? S.pickAutoConnectDevice(k, 'w') : null;
-      if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k, 'w');
-      list.push({ deviceType: k, deviceId: pick ? pick.id : saved[k], deviceName: (pick && pick.name) || ((names && names[k]) ? names[k] : '') });
+      var picks = S.pickAutoConnectEntries ? S.pickAutoConnectEntries(k, 'w') : [];
+      if (S.bumpAutoConnectAttempt) S.bumpAutoConnectAttempt(k, 'w'); // 다중 앱 모드에서는 내부적으로 무시됨
+      if (!picks.length) picks = [{ id: saved[k] }];
+      picks.forEach(function (pk, i) { list.push({ deviceType: k, deviceId: pk.id, deviceName: pk.name || ((i === 0 && names && names[k]) ? names[k] : '') }); });
     });
     // webKnowsSaved: 웹이 저장 기기를 알고 있으면 앱은 자기 저장소로 목록을 보충하지 않는다(제외한 기기가 되살아나지 않게)
     safePostToNative({ type: 'WATCH_SAVED_DEVICES', devicesList: list, webKnowsSaved: Object.keys(saved).length > 0, sessAgeMs: Date.now() - sess.start, cfg: WATCH_CFG });
