@@ -638,9 +638,11 @@
    * tiers: [훈련 진입 후 N초 미만, 검색 간격(초), 검색 시간(초)] / tail: 마지막 구간 이후 단계별 간격(초)
    */
   var WATCH_CFG = { tiers: [[180, 10, 8], [300, 20, 14], [600, 30, 18]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contFilter: false }; // contFilter:false = 초반 5분 연속 스캔을 서비스 필터 없이(광고에 1816 이 없는 센서도 이름·ID 로 매칭). 새 앱 빌드부터 적용
-  /** 심박계 + (파워미터 또는 스마트로라) 가 연결되면 10분 집중 연결을 1분 주기로 완화 (핵심 기기가 갖춰졌으니 발열·배터리 절감) */
+  /** 심박계 + (파워미터 또는 스마트로라, Race 화면은 속도계센서) 가 연결되면 10분 집중 연결을 1분 주기로 완화 (핵심 기기가 갖춰졌으니 발열·배터리 절감) */
   function isCoreConnected() {
     var c = global.connectedDevices || {};
+    // STELVIO Race(rrMobileScreen)는 심박계 + 속도계센서, 그 외 훈련 화면은 심박계 + (파워미터 또는 스마트로라)
+    if (getActiveScreenId() === 'rrMobileScreen') return !!(c.heartRate && c.speed);
     return !!(c.heartRate && (c.powerMeter || c.trainer));
   }
   var WATCH_CFG_RELAXED = { tiers: [[600, 60, 8]], tail: [60, 120, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contMs: 0, contFilter: false };
