@@ -815,6 +815,96 @@ function drawSegmentDurationLabelsOnCanvas(ctx, bars, opts) {
   ctx.restore();
 }
 
+/* ===== 세그먼트별 실시간 평균 파워 달성 라인 (개인훈련 모바일 · 그룹훈련 참가자 훈련 화면 그래프) =====
+   막대 위에 "내가 낸 평균 파워" 높이로 가는 라인을 겹쳐 그린다.
+   - 현재 세그먼트: 구간 시작 → 현재 위치까지 실시간 갱신(끝점에 발광 점), 지난 세그먼트: 구간 전체 폭에 확정 값으로 남김(이력)
+   - 색: 목표 대비 98.5% 이상 민트(#00d4aa) / 미달 주황(#ff8c00) — 속도계 원호의 달성 색과 동일
+   - 값은 막대 라인 아래(공간이 없으면 위)에 작은 숫자로 표시 */
+var __stelvioSegAch = {};
+var STELVIO_SEG_ACH_CANVASES = { 'mobileIndividualSegmentGraph': 'mobile', 'indiv-individualSegmentGraph': 'indiv', 'individualSegmentGraph': 'indiv' };
+function stelvioSegAchLiveAvg(kind) {
+  try {
+    if (kind === 'mobile') {
+      var h = window.mobileTrainingState && window.mobileTrainingState.segmentPowerHistory;
+      if (!h || !h.length) return null;
+      var sum = 0; for (var i = 0; i < h.length; i++) sum += Number(h[i]) || 0;
+      return sum / h.length;
+    }
+    if (typeof window.__indivSegAvgNow === 'function') return window.__indivSegAvgNow();
+  } catch (e) { /* no-op */ }
+  return null;
+}
+function stelvioSegAchBand(seg, ftp) {
+  var pct = typeof getSegmentFtpPercentForPreview === 'function' ? Number(getSegmentFtpPercentForPreview(seg)) : 0;
+  var lo = ftp * pct / 100, hi = lo;
+  if ((seg.target_type || 'ftp_pct') === 'ftp_pctz') {
+    var tv = seg.target_value, a = 60, b = 75, parts = null;
+    if (typeof tv === 'string') parts = tv.split(/[~\/,]/).map(function (x) { return Number(x.trim()); });
+    else if (Array.isArray(tv)) parts = tv.map(Number);
+    if (parts && parts.length >= 1) { a = parts[0] || 60; b = parts.length >= 2 ? (parts[1] || 75) : 75; }
+    lo = ftp * a / 100; hi = ftp * b / 100;
+  }
+  return { lo: lo, hi: hi };
+}
+function stelvioDrawSegmentAchievement(ctx, o) {
+  var kind = STELVIO_SEG_ACH_CANVASES[o.canvasId];
+  if (!kind) return;
+  var segs = o.segments, cur = o.currentSegmentIndex;
+  var sig = o.canvasId + '|' + segs.length + '|' + o.totalSeconds;
+  var st = __stelvioSegAch[o.canvasId];
+  // 새 워크아웃/새 훈련(경과 시간이 되감김)·훈련 전(-1)이면 이력 초기화
+  if (!st || st.sig !== sig || cur < 0 || (o.elapsed != null && st.lastElapsed != null && o.elapsed < st.lastElapsed - 3)) {
+    st = __stelvioSegAch[o.canvasId] = { sig: sig, avg: {}, lastElapsed: null };
+  }
+  if (cur < 0) return;
+  if (o.elapsed != null) st.lastElapsed = o.elapsed;
+  if (st.curIdx !== cur) { st.curIdx = cur; st.changeAt = Date.now(); } // 구간이 바뀐 직후 1.2초는 이전 구간 값이 섞이지 않게 기록 보류
+  var live = stelvioSegAchLiveAvg(kind);
+  if (live != null && live > 0 && Date.now() - st.changeAt > 1200) st.avg[cur] = live; // 지난 세그먼트의 마지막 값은 st.avg 에 그대로 남는다
+  var pad = o.padding, t0 = 0;
+  for (var i = 0; i < segs.length; i++) {
+    var seg = segs[i], dur = seg.duration_sec || 0;
+    if (dur <= 0) continue;
+    var avg = st.avg[i];
+    var x0 = pad.left + (t0 / o.totalSeconds) * o.chartWidth;
+    var x1 = pad.left + ((t0 + dur) / o.totalSeconds) * o.chartWidth;
+    t0 += dur;
+    if (avg == null || i > cur || (seg.target_type || 'ftp_pct') === 'cadence_rpm') continue;
+    var isCur = i === cur;
+    var xe = isCur ? Math.max(x0, Math.min(x1, o.progressX)) : x1;
+    if (xe - x0 < 1.5) continue;
+    var band = stelvioSegAchBand(seg, o.ftp);
+    var ok = band.lo > 0 ? avg >= band.lo * 0.985 : true;
+    var col = ok ? '#00d4aa' : '#ff8c00';
+    var y = pad.top + o.chartHeight - Math.max(0, Math.min(o.chartHeight, o.chartHeight * (avg / o.maxTargetPower)));
+    var gx0 = x0 + 0.5, gx1 = xe - 0.5;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([]);
+    // 어두운 밑선(존 색 막대 위에서도 또렷하게) → 본선
+    ctx.strokeStyle = 'rgba(7, 11, 24, 0.85)'; ctx.lineWidth = 3.6;
+    ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+    if (isCur) { ctx.shadowColor = col; ctx.shadowBlur = 7; }
+    ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // 끝점: 현재 구간은 발광 점(실시간 위치), 지난 구간은 작은 체크 점(확정)
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(7, 11, 24, 0.9)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(gx1, y, isCur ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // 값 숫자: 구간 폭이 충분할 때만
+    if (x1 - x0 >= 30) {
+      var below = (pad.top + o.chartHeight - y) > 16;
+      ctx.font = '700 9px "Barlow Semi Condensed", "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      var tx = (gx0 + gx1) / 2, ty = below ? y + 11 : y - 4;
+      ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(7, 11, 24, 0.9)'; ctx.lineWidth = 2.6;
+      ctx.strokeText(String(Math.round(avg)), tx, ty);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.round(avg)), tx, ty);
+    }
+    ctx.restore();
+  }
+}
+
 /**
  * 세그먼트 그래프 그리기 (Canvas 기반)
  * @param {Array} segments - 세그먼트 배열
@@ -1999,6 +2089,11 @@ function drawSegmentGraph(segments, currentSegmentIndex = -1, canvasId = 'segmen
     // 마스코트 X 위치 계산 (X축 라인 중앙)
     const mascotX = padding.left + (progressRatio * chartWidth);
     const mascotY = padding.top + chartHeight; // X축 라인 Y 위치
+    // 세그먼트별 실시간 평균 파워 달성 라인(개인훈련 모바일·그룹훈련 참가자 화면) — 마스코트 아래에 겹쳐 그림
+    try {
+      stelvioDrawSegmentAchievement(ctx, { canvasId: canvasId, segments: segments, currentSegmentIndex: currentSegmentIndex, elapsed: currentElapsedTime,
+        padding: padding, chartWidth: chartWidth, chartHeight: chartHeight, totalSeconds: totalSeconds, maxTargetPower: maxTargetPower, ftp: ftp, progressX: mascotX });
+    } catch (eAch) { /* 달성 라인 오류가 그래프를 막지 않게 */ }
     
     // 마스코트 크기 (X축 폰트 크기의 2배에서 50% 축소)
     const timeFontSize = 8; // individualSegmentGraph의 timeFontSize

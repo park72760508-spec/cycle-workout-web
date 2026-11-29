@@ -400,6 +400,13 @@ let gaugeAnimationFrameId = null; // 애니메이션 루프 ID
 // 파워 히스토리 저장 (avgPower, maxPower, segmentPower 계산용)
 let powerHistory = []; // 전체 파워 히스토리
 let segmentPowerHistory = []; // 현재 세그먼트 파워 히스토리
+/** 달성 라인(workoutManager.js drawSegmentGraph)용: 현재 세그먼트 평균 파워(W), 데이터 없으면 null */
+window.__indivSegAvgNow = function () {
+    if (!segmentPowerHistory.length) return null;
+    var sum = 0;
+    for (var i = 0; i < segmentPowerHistory.length; i++) sum += Number(segmentPowerHistory[i].power) || 0;
+    return sum / segmentPowerHistory.length;
+};
 let currentSegmentStartTime = null; // 현재 세그먼트 시작 시간
 let maxPowerRecorded = 0; // 기록된 최대 파워
 
