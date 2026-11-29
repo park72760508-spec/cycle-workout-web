@@ -27923,6 +27923,17 @@ body.bluetooth-individual-screen-active {
 @keyframes stelvio-auto-connect-spin {
   to { transform: rotate(360deg); }
 }
+/* '연결 중...' 배지: 헤더 붉은 구분선 아래, 오른쪽 끝 */
+.stelvio-ac-host { position: relative; }
+.stelvio-ac-badge {
+  position: absolute; right: 8px; top: 100%; margin-top: 6px; z-index: 30;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px;
+  border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: rgba(11, 16, 32, .92); border: 1px solid rgba(255, 59, 59, .5);
+  color: #e8f0ff; font-size: 11px; font-weight: 600; letter-spacing: .02em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+.stelvio-ac-badge .stelvio-auto-connect-spinner { width: 11px; height: 11px; border-width: 2px; }
 .mobile-bluetooth-connect-btn .mobile-bluetooth-icon {
   width: 16px;
   height: 16px;

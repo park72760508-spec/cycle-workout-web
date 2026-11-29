@@ -417,9 +417,11 @@
     if (show && text) {
       if (!wrapEl) {
         wrapEl = document.createElement('span');
-        wrapEl.className = 'stelvio-auto-connect-status-wrap';
+        // 헤더 붉은 구분선 아래 오른쪽 끝 배지(헤더를 찾지 못하면 기존처럼 버튼 왼쪽)
+        var acHost = buttonEl.closest ? buttonEl.closest('.mobile-dashboard-header, .enhanced-training-user-info, .indiv-header') : null;
+        wrapEl.className = 'stelvio-auto-connect-status-wrap' + (acHost ? ' stelvio-ac-badge' : '');
         if (statusId) wrapEl.id = statusId;
-        wrapEl.style.cssText = 'display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;gap:6px;';
+        if (!acHost) wrapEl.style.cssText = 'display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;gap:6px;';
         var spinner = document.createElement('span');
         spinner.className = 'stelvio-auto-connect-spinner';
         spinner.setAttribute('aria-hidden', 'true');
@@ -427,7 +429,8 @@
         textEl.className = 'stelvio-auto-connect-status';
         wrapEl.appendChild(spinner);
         wrapEl.appendChild(textEl);
-        buttonEl.parentNode.insertBefore(wrapEl, buttonEl);
+        if (acHost) { acHost.classList.add('stelvio-ac-host'); acHost.appendChild(wrapEl); }
+        else buttonEl.parentNode.insertBefore(wrapEl, buttonEl);
       }
       var textNode = wrapEl.querySelector('.stelvio-auto-connect-status');
       if (textNode) textNode.textContent = text;
@@ -635,6 +638,12 @@
    * tiers: [훈련 진입 후 N초 미만, 검색 간격(초), 검색 시간(초)] / tail: 마지막 구간 이후 단계별 간격(초)
    */
   var WATCH_CFG = { tiers: [[180, 10, 8], [300, 20, 14], [600, 30, 18]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contFilter: false }; // contFilter:false = 초반 5분 연속 스캔을 서비스 필터 없이(광고에 1816 이 없는 센서도 이름·ID 로 매칭). 새 앱 빌드부터 적용
+  /** 심박계 + (파워미터 또는 스마트로라) 가 연결되면 10분 집중 연결을 1분 주기로 완화 (핵심 기기가 갖춰졌으니 발열·배터리 절감) */
+  function isCoreConnected() {
+    var c = global.connectedDevices || {};
+    return !!(c.heartRate && (c.powerMeter || c.trainer));
+  }
+  var WATCH_CFG_RELAXED = { tiers: [[600, 60, 8]], tail: [60, 120, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contMs: 0, contFilter: false };
   var _watchTimer = null;
   function sendWatchSavedDevices() {
     if (!isAppEnvironmentNow()) return;
@@ -660,7 +669,7 @@
       picks.forEach(function (pk, i) { list.push({ deviceType: k, deviceId: pk.id, deviceName: pk.name || ((i === 0 && names && names[k]) ? names[k] : '') }); });
     });
     // webKnowsSaved: 웹이 저장 기기를 알고 있으면 앱은 자기 저장소로 목록을 보충하지 않는다(제외한 기기가 되살아나지 않게)
-    safePostToNative({ type: 'WATCH_SAVED_DEVICES', devicesList: list, webKnowsSaved: Object.keys(saved).length > 0, sessAgeMs: Date.now() - sess.start, cfg: WATCH_CFG });
+    safePostToNative({ type: 'WATCH_SAVED_DEVICES', devicesList: list, webKnowsSaved: Object.keys(saved).length > 0, sessAgeMs: Date.now() - sess.start, cfg: isCoreConnected() ? WATCH_CFG_RELAXED : WATCH_CFG });
   }
   function stopWatchSavedDevices() {
     if (_watchTimer) { clearInterval(_watchTimer); _watchTimer = null; }
@@ -727,6 +736,8 @@
     if (!active || !isTargetScreen(active)) { _screenKillAt = Date.now(); stopAutoConnectSession(true); stopWatchSavedDevices(); return; }
     var c = global.connectedDevices || {};
     AUTO_CONNECT_ORDER.forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) sess.seen[t] = true; });
+    if (isCoreConnected() && !sess.relaxed) { sess.relaxed = true; sendWatchSavedDevices(); } // 완화 설정을 앱에 바로 전달
+    else if (!isCoreConnected() && sess.relaxed) { sess.relaxed = false; sendWatchSavedDevices(); }
     var left = AUTO_CONNECT_WINDOW_MS - (now - sess.start);
     var inWindow = left > 0;
     var sv = savedTrainingDevices();
@@ -775,7 +786,7 @@
           curDrop.tries++;
         }
         sess.cur = null;
-        sess.nextAt = now + (inWindow ? 1500 : 20000); // 10분 이후에는 시도 사이 20초 휴식(배터리·발열)
+        sess.nextAt = now + (inWindow ? (isCoreConnected() ? 30000 : 1500) : 20000); // 10분 이후 20초 휴식(배터리·발열) / 핵심 기기(심박+파워or로라) 연결 시 1분 주기로 완화
       } else return;
     }
     if (!pending.length || now < (sess.nextAt || 0)) return;

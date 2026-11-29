@@ -184,8 +184,9 @@ function setBluetoothIndividualConnectButtonLabel(connecting) {
         if (connecting) {
             if (!wrapEl) {
                 wrapEl = document.createElement('span');
-                wrapEl.className = 'stelvio-auto-connect-status-wrap';
-                wrapEl.style.cssText = 'display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;gap:6px;';
+                var acHost = btn.closest ? btn.closest('.indiv-header, .mobile-dashboard-header') : null;
+                wrapEl.className = 'stelvio-auto-connect-status-wrap' + (acHost ? ' stelvio-ac-badge' : '');
+                if (!acHost) wrapEl.style.cssText = 'display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;gap:6px;';
                 var spinner = document.createElement('span');
                 spinner.className = 'stelvio-auto-connect-spinner';
                 spinner.setAttribute('aria-hidden', 'true');
@@ -193,7 +194,7 @@ function setBluetoothIndividualConnectButtonLabel(connecting) {
                 textEl.className = 'stelvio-auto-connect-status';
                 wrapEl.appendChild(spinner);
                 wrapEl.appendChild(textEl);
-                btn.parentNode.insertBefore(wrapEl, btn);
+                if (acHost) { acHost.classList.add('stelvio-ac-host'); acHost.appendChild(wrapEl); } else btn.parentNode.insertBefore(wrapEl, btn);
             }
             var textEl = wrapEl.querySelector('.stelvio-auto-connect-status');
             if (textEl) textEl.textContent = '연결 중...';
