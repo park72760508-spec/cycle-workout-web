@@ -602,6 +602,7 @@
   var AUTO_CONNECT_TYPE_KEY = { hr: 'heartRate', power: 'powerMeter', trainer: 'trainer', speed: 'speed' };
   var AUTO_CONNECT_INTERMITTENT = { trainer: true, speed: true };
   var _acSession = null;
+  var _screenKillAt = 0; // 화면 판정 실패로 연결 세션/대기 목록을 끊은 시각 — 워치독이 훈련 화면이 다시 보이면 복구
   /*
    * 2026-11-21 저장 기기 상시 대기 연결(앱): 훈련 화면에 있는 동안 저장된 기기(미연결 종류)를 앱이 OS에 '대기 연결'로 걸어둔다.
    * 폰 설정의 페어링 기기처럼 기기 전원이 켜지는 순간 자동 연결 — 위의 번갈아 시도(30초씩)를 기다리지 않는다.
@@ -671,7 +672,7 @@
     sendWatchSavedDevices();
     _watchTimer = setInterval(function () {
       var active = getActiveScreenId();
-      if (!active || !isTargetScreen(active)) { stopWatchSavedDevices(); return; }
+      if (!active || !isTargetScreen(active)) { _screenKillAt = Date.now(); stopWatchSavedDevices(); return; }
       sendWatchSavedDevices();
     }, WATCH_KEEPALIVE_MS);
   }
@@ -723,7 +724,7 @@
     if (!sess) return;
     var now = Date.now();
     var active = getActiveScreenId();
-    if (!active || !isTargetScreen(active)) { stopAutoConnectSession(true); stopWatchSavedDevices(); return; }
+    if (!active || !isTargetScreen(active)) { _screenKillAt = Date.now(); stopAutoConnectSession(true); stopWatchSavedDevices(); return; }
     var c = global.connectedDevices || {};
     AUTO_CONNECT_ORDER.forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) sess.seen[t] = true; });
     var left = AUTO_CONNECT_WINDOW_MS - (now - sess.start);
@@ -1354,6 +1355,14 @@
 
   /** 현재 활성(보이는) 화면 ID 반환. .active 클래스 또는 display !== 'none' 기준 */
   function getActiveScreenId() {
+    // 훈련(대상) 화면이 실제로 보이면 그 화면을 우선 반환 — DOM 앞쪽의 다른 .screen 이 display 가 none 이 아니라서
+    // 훈련 화면을 '훈련 화면이 아님'으로 오판해 연결 세션·대기 목록을 끊던 문제 방지 (실기기 로그: 진입 직후 STOP_WATCH)
+    for (var ti = 0; ti < TARGET_SCREENS.length; ti++) {
+      var tEl = document.getElementById(TARGET_SCREENS[ti]);
+      if (!tEl) continue;
+      var tSt = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(tEl) : null;
+      if (tSt ? (tSt.display !== 'none' && tSt.visibility !== 'hidden') : tEl.classList.contains('active')) return TARGET_SCREENS[ti];
+    }
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i++) {
       var el = screens[i];
@@ -1513,6 +1522,18 @@
     startActiveScreenObserver();
     checkActiveScreenForAutoConnect();
   }
+
+  // 워치독(앱 전용): 화면 판정 실패로 세션이 끊긴 뒤 훈련 화면이 실제로 보이면 연결 세션을 다시 시작한다.
+  // 정상 종료(10분 경과·화면 이탈)는 _screenKillAt 이 0 이라 재시작하지 않는다.
+  setInterval(function () {
+    if (!_screenKillAt || !isAppEnvironmentNow() || _acSession) return;
+    var id = getActiveScreenId();
+    if (id && isTargetScreen(id) && Date.now() - _screenKillAt < 15 * 60 * 1000) {
+      _screenKillAt = 0;
+      if (typeof console !== 'undefined' && console.log) console.log('[trainingDashboardBridge] 워치독: 훈련 화면 확인 → 연결 세션 재시작', id);
+      startAutoConnectSession();
+    }
+  }, 4000);
 
   function tryInterceptConnectButton() {
     if (!isAppEnvironmentNow()) return;
