@@ -2099,8 +2099,8 @@ function pauseRace() {
   // 데이터 저장 일시정지 (데이터는 유지)
   stopRaceDataSaving();
   
-  // 연결 상태 체크 일시정지
-  stopConnectionStatusCheck();
+  // 연결 상태 체크는 일시정지 중에도 유지: 이 타이머가 '정지(속도 0) 판정·감속·타임아웃'을 담당하므로 멈추면
+  // 일시정지 중 바퀴가 멈춰도 마지막 속도가 그대로 남는다(2026-11-30).
   
   // 버튼 상태 업데이트
   const btnStart = document.getElementById('btnStartRace');
@@ -6947,6 +6947,14 @@ function startConnectionStatusCheck() {
     });
   }, 200); // 0.2초마다 정밀 감시
 }
+
+/* 안전망: 정지 판정 타이머가 어떤 경로로든 꺼져 있으면(화면이 보이는 동안) 되살린다 → 속도 0 판별이 멈추지 않음 */
+setInterval(function () {
+  try {
+    const st = window.rollerRaceState, scr = document.getElementById('rollerRaceDashboardScreen');
+    if (st && !st.connectionStatusCheckTimer && scr && scr.classList.contains('active')) startConnectionStatusCheck();
+  } catch (e) {}
+}, 2000);
 
 /**
  * 센서 연결 상태 주기적 체크 정지
