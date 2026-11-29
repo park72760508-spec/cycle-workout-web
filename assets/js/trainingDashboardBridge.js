@@ -1554,6 +1554,8 @@
     global.document.addEventListener('touchstart', function (e) {
       try {
         if (!e.touches || e.touches.length !== 3 || !isAppEnvironmentNow()) return;
+        // 관리자(grade 1)만 켜고 끌 수 있음 — 그 외 사용자는 진단 화면이 항상 숨김
+        if (typeof global.getViewerGrade !== 'function' || String(global.getViewerGrade()).trim() !== '1') return;
         var now = Date.now();
         if (now - _diagTapAt < 1500) return;
         _diagTapAt = now;
