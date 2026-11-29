@@ -1535,6 +1535,20 @@
     }
   }, 4000);
 
+  // 숨김 기능: 앱에서 손가락 3개로 화면을 동시에 탭하면 BLE 진단 오버레이(연두색 로그)를 켜고 끈다. 평소에는 보이지 않음.
+  var _diagTapAt = 0;
+  if (typeof global.document !== 'undefined') {
+    global.document.addEventListener('touchstart', function (e) {
+      try {
+        if (!e.touches || e.touches.length !== 3 || !isAppEnvironmentNow()) return;
+        var now = Date.now();
+        if (now - _diagTapAt < 1500) return;
+        _diagTapAt = now;
+        safePostToNative({ type: 'TOGGLE_BLE_DIAG' });
+      } catch (err) { /* no-op */ }
+    }, { passive: true, capture: true });
+  }
+
   function tryInterceptConnectButton() {
     if (!isAppEnvironmentNow()) return;
     if (typeof global.connectMobileBluetoothDevice === 'function' || typeof global.toggleBluetoothDropdown === 'function') {
