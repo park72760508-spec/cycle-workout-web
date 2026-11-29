@@ -6872,6 +6872,7 @@ function startConnectionStatusCheck() {
     
     window.rollerRaceState.speedometers.forEach(speedometer => {
       if (!speedometer || !speedometer.deviceId) return;
+      if (speedometer.__phoneLive && now - speedometer.__phoneAt < 5000) return; // 휴대폰 우선 트랙은 rollerRaceRoom.js 가 관리
       try {
 
       // 1. 패킷 단절 체크 (5초간 무응답 시)
@@ -7420,6 +7421,8 @@ function processSpeedCadenceData(deviceId, data) {
 
   const speedometer = window.rollerRaceState.speedometers.find(s => s.deviceId == deviceId);
   if (!speedometer) return;
+  // Live Racing Room: 휴대폰 속도계가 살아 있으면 같은 트랙의 ANT+ 값은 무시(휴대폰 우선)
+  if (speedometer.__phoneLive && Date.now() - speedometer.__phoneAt < 5000) return;
 
   const now = Date.now();
   speedometer.lastPacketTime = now;

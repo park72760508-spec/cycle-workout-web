@@ -5781,6 +5781,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.selectIndoorMode = function(mode) {
     closeIndoorModeSelectionModal();
+    if ((mode === 'race' || mode === 'raceMobile') && typeof window.stelvioOpenRaceRooms === 'function') {
+      // Live Racing Rooms 목록(roomType:'race') → PC: Coach 입장 / 휴대폰: Player 트랙 신청
+      window.stelvioOpenRaceRooms(mode === 'race' ? 'pc' : 'mobile');
+      return;
+    }
     if (mode === 'race') {
       // INDOOR RACE 선택 시 rollerRaceDashboardScreen으로 이동
       if (typeof showScreen === 'function') {

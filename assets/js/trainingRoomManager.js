@@ -1,3 +1,34 @@
+/* ===== Live Racing Rooms (2026-11-30): roomType:'race' 방 분리 + PC/휴대폰 진입 분기 ===== */
+function stelvioRaceRoomFilter(rooms) {
+  var race = !!window.__stelvioRaceRoomMode;
+  return (rooms || []).filter(function (r) { return race ? r.roomType === 'race' : r.roomType !== 'race'; });
+}
+var __RR_SCREENS = ['trainingRoomScreen','playerListScreen','bluetoothPlayerListScreen','rollerRaceDashboardScreen','rrMobileScreen'];
+function stelvioWrapShowScreenForRace() {
+  if (window.__rrShowWrapped || typeof window.showScreen !== 'function') return;
+  window.__rrShowWrapped = true;
+  var orig = window.showScreen;
+  window.showScreen = function (id) {
+    if (window.__stelvioRaceRoomMode && __RR_SCREENS.indexOf(id) < 0) window.stelvioLeaveRaceRooms();
+    var r = orig.apply(this, arguments);
+    var t = document.querySelector('#bluetoothPlayerListScreen h3.basecamp-status-bar');
+    if (t) t.textContent = window.__stelvioRaceRoomMode ? 'Live Racing Session' : 'Live Training Session';
+    return r;
+  };
+}
+window.stelvioOpenRaceRooms = function (role) {
+  stelvioWrapShowScreenForRace();
+  window.__stelvioRaceRoomMode = true;
+  window.__stelvioRaceRole = role === 'pc' ? 'pc' : 'mobile';
+  var h = document.querySelector('#trainingRoomScreen h3.basecamp-status-bar');
+  if (h) h.textContent = 'Live Racing Rooms';
+  if (typeof showScreen === 'function') showScreen('trainingRoomScreen');
+};
+window.stelvioLeaveRaceRooms = function () {
+  window.__stelvioRaceRoomMode = false;
+  var h = document.querySelector('#trainingRoomScreen h3.basecamp-status-bar');
+  if (h) h.textContent = 'Live Training Rooms';
+};
 /**
  * Training Room Manager
  * INDOOR RACE Training Room 생성 및 관리 로직
@@ -807,7 +838,7 @@ async function loadTrainingRooms() {
     console.log('[Training Room] Firestore 인스턴스 확보, useV9:', useV9);
     let rooms = [];
 
-    const fetchRooms = async () => {
+    const fetchRoomsRaw = async () => {
       if (useV9) {
         var fsMod = await import('/assets/js/vendor/firebasejs/10.14.1/firebase-firestore.js');
         var collection = fsMod && fsMod.collection;
@@ -855,6 +886,9 @@ async function loadTrainingRooms() {
           });
       }
     };
+
+    // Live Racing Rooms: roomType 로 레이스 방/훈련 방 목록 분리
+    const fetchRooms = async () => stelvioRaceRoomFilter(await fetchRoomsRaw());
 
     const isPermissionError = (err) => {
       if (!err) return false;
@@ -1611,7 +1645,7 @@ async function selectTrainingRoom(roomId) {
       // 사용자 등급 확인
       const userGradeNum = typeof userGrade === 'string' ? parseInt(userGrade, 10) : userGrade;
       const canAccessPlayer = userGradeNum === 1 || userGradeNum === 2 || userGradeNum === 3;
-      const canAccessCoach = userGradeNum === 1 || userGradeNum === 3;
+      const canAccessCoach = userGradeNum === 1 || userGradeNum === 3 || !!window.__stelvioRaceRoomMode; // Racing Room: PC 입장은 모든 등급
       
       // 디바이스 연결 방식 스위치 추가 (Player/Coach 버튼 위에)
       const switchContainer = document.createElement('div');
@@ -1918,6 +1952,7 @@ async function openPlayerList() {
     showToast('Training Room을 먼저 선택해주세요.', 'error');
     return;
   }
+  if (window.__stelvioRaceRoomMode) { await openBluetoothPlayerList(); return; }
 
   // Bluetooth 모드인지 확인
   if (deviceConnectionMode === 'bluetooth') {
@@ -2280,6 +2315,7 @@ function openCoachMode() {
     showToast('Training Room을 먼저 선택해주세요.', 'error');
     return;
   }
+  if (window.__stelvioRaceRoomMode) { window.stelvioEnterRacePc(currentSelectedTrainingRoom); return; }
 
   console.log('[Coach Mode] Coach 모드 열기 시작');
   
@@ -4996,6 +5032,7 @@ async function submitTrainingRoomCreate() {
         status: 'active',
         created_at: new Date().toISOString ? new Date().toISOString() : new Date().toLocaleString()
       };
+      if (window.__stelvioRaceRoomMode) docData.roomType = 'race';
 
       const colRef = firestoreDb.collection(TRAINING_ROOMS_COLLECTION);
       const docRef = await colRef.add(docData);
@@ -7366,6 +7403,11 @@ function handleBluetoothPlayerEnterClick(event, trackNumber, roomId) {
     window.SESSION_ID = String(room);
     try { if (typeof localStorage !== 'undefined') localStorage.setItem('currentTrainingRoomId', room); } catch (e) {}
   }
+  if (window.__stelvioRaceRoomMode) {
+    window.__rrRoom = { roomId: String(room), track: String(trackNumber) };
+    if (typeof showScreen === 'function') showScreen('rrMobileScreen');
+    return false;
+  }
   if (typeof showScreen === 'function') showScreen('bluetoothIndividualScreen');
   if (typeof window.initBluetoothIndividualIntegratedScreen === 'function') {
     window.initBluetoothIndividualIntegratedScreen();
@@ -7441,3 +7483,16 @@ async function enterTrainingRoomSessionById(roomId) {
   }
 }
 window.enterTrainingRoomSessionById = enterTrainingRoomSessionById;
+
+
+/** Live Racing Rooms: PC 레이스 대시보드 입장 (방 id = RTDB sessions/{id}) */
+window.stelvioEnterRacePc = function (room) {
+  var rid = String((room && room.id) != null ? room.id : '');
+  if (!rid) { if (typeof showToast === 'function') showToast('Racing Room을 먼저 선택해주세요.', 'error'); return; }
+  window.__rrRoom = { roomId: rid, track: null, pc: true };
+  if (typeof showScreen === 'function') showScreen('rollerRaceDashboardScreen');
+  setTimeout(function () {
+    if (typeof initRollerRaceDashboard === 'function') initRollerRaceDashboard();
+    if (typeof window.rrRoomPcStart === 'function') window.rrRoomPcStart(rid);
+  }, 100);
+};
