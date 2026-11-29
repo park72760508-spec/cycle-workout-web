@@ -633,7 +633,7 @@
    * 앱(상시 대기)에 내려보내는 원격 설정 — 검색 주기·시간을 앱 재배포 없이 웹에서 조정한다(앱 새 빌드부터 적용, 이전 빌드는 무시).
    * tiers: [훈련 진입 후 N초 미만, 검색 간격(초), 검색 시간(초)] / tail: 마지막 구간 이후 단계별 간격(초)
    */
-  var WATCH_CFG = { tiers: [[180, 10, 8], [300, 20, 14], [600, 30, 18]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000 };
+  var WATCH_CFG = { tiers: [[180, 10, 8], [300, 20, 14], [600, 30, 18]], tail: [20, 60, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contFilter: false }; // contFilter:false = 초반 5분 연속 스캔을 서비스 필터 없이(광고에 1816 이 없는 센서도 이름·ID 로 매칭). 새 앱 빌드부터 적용
   var _watchTimer = null;
   function sendWatchSavedDevices() {
     if (!isAppEnvironmentNow()) return;
