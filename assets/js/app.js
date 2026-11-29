@@ -12466,6 +12466,7 @@ function confirmRPESelection() {
   // 화면 전환 (인증 체크 우회를 위해 직접 DOM 조작 사용)
   if (source === 'indoor') {
     // INDOOR TRAINING → Live Training Rooms 화면
+    if (typeof window.stelvioLeaveRaceRooms === 'function') window.stelvioLeaveRaceRooms(); // 레이스 방 모드 해제
     const targetScreen = document.getElementById('trainingRoomScreen');
     if (targetScreen) {
       // 모든 화면 숨기기

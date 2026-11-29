@@ -23,6 +23,11 @@ window.stelvioOpenRaceRooms = function (role) {
   var h = document.querySelector('#trainingRoomScreen h3.basecamp-status-bar');
   if (h) h.textContent = 'Live Racing Rooms';
   if (typeof showScreen === 'function') showScreen('trainingRoomScreen');
+  // showScreen 은 이 화면의 목록을 자동으로 불러오지 않음(훈련 방 진입 경로가 직접 호출) → 레이스 방 목록 직접 로딩
+  setTimeout(function () {
+    if (typeof window.initializeTrainingRoomScreen === 'function') window.initializeTrainingRoomScreen();
+    else if (typeof loadTrainingRooms === 'function') loadTrainingRooms();
+  }, 200);
 };
 window.stelvioLeaveRaceRooms = function () {
   window.__stelvioRaceRoomMode = false;
