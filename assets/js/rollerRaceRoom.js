@@ -87,6 +87,7 @@
     if (firstTime) {
       sp.__prevName = sp.pairingName; sp.__lastPhoneDist = 0;
       if (typeof w.updateSpeedometerConnectionStatus === 'function') w.updateSpeedometerConnectionStatus(sp.id, true, 'connected');
+      if (typeof w.rrConnIdleRefresh === 'function') w.rrConnIdleRefresh();   // 비활성 표시 해제
     }
     if (userName && sp.pairingName !== userName) { sp.pairingName = userName; }
     if (firstTime || sp.__shownName !== sp.pairingName) { sp.__shownName = sp.pairingName; setTrackName(sp, sp.pairingName); }
@@ -105,6 +106,7 @@
     sp.connected = false;
     if (typeof w.updateSpeedometerConnectionStatus === 'function') w.updateSpeedometerConnectionStatus(sp.id, false, why === 'left' ? 'disconnected' : 'timeout');
     w.updateSpeedometerData(sp.id, 0, sp.totalDistance);
+    if (typeof w.rrConnIdleRefresh === 'function') w.rrConnIdleRefresh();
     if (why === 'left') { sp.pairingName = sp.__prevName || null; sp.__shownName = null; setTrackName(sp, sp.pairingName); }
   }
 

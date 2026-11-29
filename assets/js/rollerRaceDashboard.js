@@ -358,7 +358,9 @@ function createSpeedometerGrid() {
     
     // 연결 상태 업데이트
     // deviceId가 없으면 미연결, deviceId가 있으면 준비됨 또는 연결됨 상태로 표시
-    if (!speedometer.deviceId) {
+    if (speedometer.__phoneLive) {
+      updateSpeedometerConnectionStatus(speedometer.id, true, 'connected');
+    } else if (!speedometer.deviceId) {
       updateSpeedometerConnectionStatus(speedometer.id, false, 'disconnected');
     } else if (speedometer.connected) {
       // 센서 데이터를 받고 있으면 연결됨
@@ -2793,7 +2795,12 @@ function updateSpeedometerConnectionStatus(speedometerId, connected, status = nu
   let statusText = '미연결';
   let isConnected = false;
   
-  if (!speedometer || !speedometer.deviceId) {
+  if (speedometer && speedometer.__phoneLive) {
+    // Live Racing Room: 휴대폰이 연결된 트랙은 센서 등록 없이도 '연결됨'
+    finalStatus = 'connected';
+    statusText = '연결됨';
+    isConnected = true;
+  } else if (!speedometer || !speedometer.deviceId) {
     // 디바이스 미설정
     finalStatus = 'disconnected';
     statusText = '미연결';
@@ -8731,7 +8738,7 @@ setInterval(function () { try { rrGroupRefresh(); } catch (e) {} }, 1000);
 function rrConnIdleRefresh() {
   const sps = (window.rollerRaceState && window.rollerRaceState.speedometers) || [];
   /* 활성 = 기기가 등록된 상태(준비됨·연결됨). 기기 미등록(미연결)만 비활성 */
-  const connOf = id => { const sp = sps.find(x => Number(x.id) === Number(id)); return !!(sp && sp.deviceId); };
+  const connOf = id => { const sp = sps.find(x => Number(x.id) === Number(id)); return !!(sp && (sp.deviceId || sp.__phoneLive)); };
   document.querySelectorAll('#speedometerGrid .speedometer-container').forEach(c => {
     c.classList.toggle('rr-idle', !connOf(c.dataset.speedometerId));
   });
