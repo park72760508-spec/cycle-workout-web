@@ -353,7 +353,10 @@ function getStrictFiltersForType(deviceType) {
   if (deviceType === 'heartRate') {
     return [
       { services: ['heart_rate'] },
-      { services: [UUIDS.HR_SERVICE] }
+      { services: [UUIDS.HR_SERVICE] },
+      /* 2026-12-01: 애플워치 심박 방송 앱은 광고에 서비스가 없을 수 있어 이름 접두어로도 찾는다(필터끼리 OR) */
+      { namePrefix: 'HeartCast' }, { namePrefix: 'HeartBLE' }, { namePrefix: 'BeatCast' },
+      { namePrefix: 'BlueHeart' }, { namePrefix: 'HR Broadcast' }, { namePrefix: 'Apple Watch' }
     ];
   }
   if (deviceType === 'powerMeter') {
