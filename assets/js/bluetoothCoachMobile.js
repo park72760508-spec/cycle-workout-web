@@ -407,7 +407,13 @@
         var overlay = $('coachmCountdownOverlay');
         if (!overlay) return;
         var n = s && s.state === 'countdown' ? Number(s.countdownRemainingSec) : NaN;
+        // 2026-12-01: 타이머가 밀리거나 취소돼도 Go! 가 남지 않게 매 이벤트마다 만료 확인(안전망)
+        if (st.goActive && Date.now() - st.goAt > 1300) {
+          st.goActive = false; clearTimeout(st.cdHideTimer); overlay.style.display = 'none';
+        }
+        if (!(s && s.state === 'countdown') || (Number.isFinite(n) && n > 0)) st.goDone = false;
         if (Number.isFinite(n) && n > 0) {
+          st.goActive = false;
           clearTimeout(st.cdHideTimer);
           st.startCdShown = true;
           st.segCdShown = false;
@@ -415,11 +421,18 @@
           overlay.style.display = 'flex';
         } else if ((Number.isFinite(n) && n === 0) || (st.startCdShown && s && s.state === 'running')) {
           // 5·4·3·2·1 다음 "Go!" 1초 표시 (시작 카운트다운에서만)
-          clearTimeout(st.cdHideTimer);
+          // 2026-12-01: 같은 값의 이벤트가 반복돼도 타이머를 다시 걸지 않는다(1초 뒤 반드시 닫힘)
           st.startCdShown = false;
-          setText('coachmCountdownNumber', 'Go!');
-          overlay.style.display = 'flex';
-          st.cdHideTimer = setTimeout(function () { overlay.style.display = 'none'; }, 1000);
+          if (!st.goActive && !st.goDone) {
+            st.goDone = true; // 같은 카운트다운에서 Go! 는 한 번만 (n=0 이벤트 반복 시 재표시 방지)
+            st.goActive = true;
+            st.goAt = Date.now();
+            st.segCdKey = null; st.segCdIdx = -1; st.segCdLast = 99;
+            setText('coachmCountdownNumber', 'Go!');
+            overlay.style.display = 'flex';
+            clearTimeout(st.cdHideTimer);
+            st.cdHideTimer = setTimeout(function () { st.goActive = false; overlay.style.display = 'none'; }, 1000);
+          }
         } else if (st.startCdShown) {
           st.startCdShown = false;
           overlay.style.display = 'none';
@@ -440,7 +453,9 @@
   function updateSegmentEndCountdown(s, overlay) {
     function hide() {
       if (st.segCdShown) { overlay.style.display = 'none'; st.segCdShown = false; }
+      else if (!st.goActive && overlay.style.display === 'flex') overlay.style.display = 'none'; // 남은 오버레이 정리
     }
+    if (st.goActive) return; // Go! 표시 중에는 세그먼트 카운트다운이 타이머를 건드리지 않는다
     if (!s || s.state !== 'running') { hide(); return; }
     var cs = coachState();
     var segs = (cs.currentWorkout && Array.isArray(cs.currentWorkout.segments) && cs.currentWorkout.segments.length)
@@ -453,7 +468,13 @@
     var remaining = Math.round(dur - el);
     if (remaining >= 1 && remaining <= 6) {
       var num = remaining - 1;
-      if (st.segCdKey !== idx + ':' + num) {
+      // 2026-12-01: 같은 구간에서는 숫자가 줄어드는 방향으로만 표시(이벤트 순서 뒤바뀜·반올림 흔들림으로
+      // 0 이 2~3번 뜨던 문제). 새 구간으로 넘어가면 초기화.
+      if (idx < st.segCdIdx) return; // 늦게 도착한 이전 구간 이벤트 무시
+      if (st.segCdIdx !== idx) { st.segCdIdx = idx; st.segCdLast = 99; }
+      if (num > st.segCdLast + 1) st.segCdLast = 99; // 되감기
+      if (num < st.segCdLast) {
+        st.segCdLast = num;
         st.segCdKey = idx + ':' + num;
         clearTimeout(st.cdHideTimer);
         setText('coachmCountdownNumber', num);
@@ -464,11 +485,19 @@
         }
       }
     } else {
+      if (remaining > 6) st.segCdLast = 99; // 구간 되감기·재시작 대비
       hide();
     }
   }
 
+  // 화면 잠금·백그라운드로 타이머가 멈췄다 돌아오면 Go! 가 남지 않게 정리
+  document.addEventListener('visibilitychange', function () {
+    var o = $('coachmCountdownOverlay');
+    if (!document.hidden && o && st.goActive && Date.now() - st.goAt > 1000) { st.goActive = false; o.style.display = 'none'; }
+  });
+
   function unsubscribeStatus() {
+    st.goActive = false; st.segCdIdx = -1; st.segCdLast = 99;
     if (typeof st.statusUnsub === 'function') {
       try { st.statusUnsub(); } catch (e) {}
     }
