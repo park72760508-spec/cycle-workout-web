@@ -666,7 +666,7 @@
       return;
     }
     _watchSentStop = false;
-    var inWin = (Date.now() - sess.start) < AUTO_CONNECT_WINDOW_MS;
+    var inWin = (Date.now() - sess.start) < (sess.windowMs || AUTO_CONNECT_WINDOW_MS);
     AUTO_CONNECT_ORDER.forEach(function (k) {
       if (!saved[k] || c[AUTO_CONNECT_TYPE_KEY[k]]) return;
       // 10분 이후에는 이번 훈련에서 연결됐다가 끊긴 기기만 대기(발열 절감)
@@ -705,6 +705,8 @@
   /** 연결해야 할(저장됐고 아직 연결 안 된) 기기 종류 — 10분이 지나면 간헐 기기·끊긴 기기만 */
   /** 2026-12-01 핵심 기기(심박계+파워미터/스마트로라)가 연결돼 있고 끊긴 기기가 없으면 연결 로직(요청·대기 연결·검색)을 멈춘다 — 10분 안팎 공통 */
   function isConnectLogicQuiet(sess) {
+    // 연결 버튼(센서 연결 화면)으로 연 세션은 windowMs(2분) 동안 조용 모드를 건너뛰고 저장된 미연결 기기를 시도한다
+    if (sess && sess.windowMs && Date.now() - sess.start < sess.windowMs) return false;
     return isCoreConnected() && !(sess && Object.keys(sess.drop || {}).length);
   }
   function pendingAutoConnectTypes(sess, inWindow) {
@@ -753,7 +755,7 @@
     AUTO_CONNECT_ORDER.forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) sess.seen[t] = true; });
     if (isCoreConnected() && !sess.relaxed) { sess.relaxed = true; sendWatchSavedDevices(); } // 완화 설정을 앱에 바로 전달
     else if (!isCoreConnected() && sess.relaxed) { sess.relaxed = false; sendWatchSavedDevices(); }
-    var left = AUTO_CONNECT_WINDOW_MS - (now - sess.start);
+    var left = (sess.windowMs || AUTO_CONNECT_WINDOW_MS) - (now - sess.start);
     var inWindow = left > 0;
     var sv = savedTrainingDevices();
     var knownSaved = AUTO_CONNECT_ORDER.some(function (t) { return !!sv[t]; });
@@ -912,7 +914,7 @@
   }
   /** 훈련 화면 진입 시 호출 — 첫 요청 + 연결 대기 시작 */
   var _lastSessionStartScreen = null;
-  function startAutoConnectSession() {
+  function startAutoConnectSession(opts) {
     // 진입 직후 중복 호출(showScreen 래퍼 + 화면 감지 폴백)이 방금 보낸 연결 요청을 ABORT 로 취소하지 않게: 같은 화면에서 8초 안의 재시작은 무시
     var curScreen = getActiveScreenId();
     if (_acSession && curScreen && curScreen === _lastSessionStartScreen && Date.now() - _acSession.start < 8000) return;
@@ -925,7 +927,7 @@
       return;
     }
     installReconnectResumeHooks();
-    _acSession = { start: Date.now(), lastSent: 0, timer: null, cur: null, curAt: 0, lastType: null, nextAt: 0, pauseUntil: 0, seen: {}, drop: {}, lastDropType: null };
+    _acSession = { start: Date.now(), lastSent: 0, timer: null, cur: null, curAt: 0, lastType: null, nextAt: 0, pauseUntil: 0, seen: {}, drop: {}, lastDropType: null, windowMs: (opts && opts.windowMs) || 0 };
     // 훈련 화면 밖에서 끊긴 기기: 10분 연결 대기 이후에도 계속 재연결(우선순위 높음)
     (function seedDropMemo() {
       var cc = global.connectedDevices || {};
@@ -1625,7 +1627,7 @@
     if (force !== true && now - _lastSensorConnectKickAt < 1500) return; // 연타 방지(수동 재연결 메뉴는 force)
     _lastSensorConnectKickAt = now;
     try { mountTrainingDashboardBridge(); } catch (e0) {}
-    try { startAutoConnectSession(); } catch (e1) {
+    try { startAutoConnectSession({ windowMs: 120000 }); } catch (e1) { // 2026-12-01 연결 버튼: 2분 동안 저장된 미연결 기기만 시도(연결된 기기는 유지)
       try { sendRequestAutoConnect(); } catch (e2) {}
     }
     // 연결할 저장된 센서가 남아 있으면 '연결중' 라벨 표시(완료·타임아웃 시 clearAutoConnectInProgress 가 '연결'로 복구)
