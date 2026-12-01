@@ -8192,6 +8192,8 @@ function ClubMissionDetailModal(props) {
             {loading ? <div className="segmented-workout-graph-empty">불러오는 중…</div> : null}
             <div className="schedule-detail-graph-inner" ref={graphRef} />
           </div>
+          {/* 2026-12-01 라이딩 모임 > 인도어 세션 상세와 같은 훈련 요약 + 파워값(W) 환산 전환 */}
+          {workout ? <OpenRidingWorkoutFlowSummary workout={workout} /> : null}
         </div>
       </div>
     </div>
