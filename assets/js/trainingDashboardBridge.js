@@ -647,6 +647,7 @@
   }
   var WATCH_CFG_RELAXED = { tiers: [[600, 60, 8]], tail: [60, 120, 120], manualGuardMs: 16000, iosPhase1Ms: 300000, ttlMs: 90000, contMs: 0, contFilter: false };
   var _watchTimer = null;
+  var _watchSentStop = false; // 조용 모드 진입 시 STOP 을 이미 보냈는지
   function sendWatchSavedDevices() {
     if (!isAppEnvironmentNow()) return;
     var sess = _acSession;
@@ -659,6 +660,12 @@
     var c = global.connectedDevices || {};
     var list = [];
     if (!sess) return; // 세션이 없으면(종료됨) 목록을 보내지 않음
+    // 핵심 기기 연결 + 끊김 없음: 빈 목록 대신 STOP 을 한 번만 보낸다(침묵하면 앱 감독이 90초 뒤 다시 검색을 시작함). 끊기면 아래에서 다시 목록 전송
+    if (isConnectLogicQuiet(sess)) {
+      if (!_watchSentStop) { _watchSentStop = true; safePostToNative({ type: 'STOP_WATCH_SAVED_DEVICES' }); }
+      return;
+    }
+    _watchSentStop = false;
     var inWin = (Date.now() - sess.start) < AUTO_CONNECT_WINDOW_MS;
     AUTO_CONNECT_ORDER.forEach(function (k) {
       if (!saved[k] || c[AUTO_CONNECT_TYPE_KEY[k]]) return;
@@ -680,6 +687,7 @@
   function startWatchSavedDevices() {
     if (!isAppEnvironmentNow()) return;
     if (_watchTimer) clearInterval(_watchTimer);
+    _watchSentStop = false;
     sendWatchSavedDevices();
     _watchTimer = setInterval(function () {
       var active = getActiveScreenId();
@@ -695,7 +703,12 @@
     } catch (e) { return {}; }
   }
   /** 연결해야 할(저장됐고 아직 연결 안 된) 기기 종류 — 10분이 지나면 간헐 기기·끊긴 기기만 */
+  /** 2026-12-01 핵심 기기(심박계+파워미터/스마트로라)가 연결돼 있고 끊긴 기기가 없으면 연결 로직(요청·대기 연결·검색)을 멈춘다 — 10분 안팎 공통 */
+  function isConnectLogicQuiet(sess) {
+    return isCoreConnected() && !(sess && Object.keys(sess.drop || {}).length);
+  }
   function pendingAutoConnectTypes(sess, inWindow) {
+    if (isConnectLogicQuiet(sess)) return [];
     var c = global.connectedDevices || {};
     var sv = savedTrainingDevices();
     return AUTO_CONNECT_ORDER.filter(function (t) {
@@ -750,6 +763,7 @@
       Object.keys(sess.drop).forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) delete sess.drop[t]; });
       var dropAny = Object.keys(sess.drop);
       if (!inWindow && !dropAny.length) { stopAutoConnectSession(false); return; }
+      if (isConnectLogicQuiet(sess)) { setAutoConnectWaitingLabel(''); return; }
       if (!global[AUTO_CONNECT_IN_PROGRESS_KEY]) {
         setAutoConnectWaitingLabel(dropAny.length
           ? '재연결 대기 · ' + dropAny.map(function (t) { return RECONNECT_LABEL[t]; }).join('·')
