@@ -13326,7 +13326,9 @@ function OpenRidingDetail(props) {
    * 연결된 Live Training Room이 없으면 누구에게나 비활성. */
   var isConfirmedParticipant = !!(userId && parts.some(function (p) { return String(p) === String(userId); }));
   var isGroupSessionAdminGrade1 = openRidingGroupsIsAdminGrade();
+  var isPersonalSessionStart = !!(ride.isPersonalSession && ride.workoutId);
   var isGroupSessionLiveClickable =
+    isPersonalSessionStart ||
     !!(
       ride.isGroupSession &&
       groupSessionLiveRoomCode &&
@@ -13599,7 +13601,9 @@ function OpenRidingDetail(props) {
                     className="btn btn-schedule-start btn-schedule-start-on-graph"
                     disabled={!isGroupSessionLiveClickable}
                     title={
-                      isGroupSessionLiveClickable
+                      isPersonalSessionStart
+                        ? '개인훈련 화면으로 이동'
+                        : isGroupSessionLiveClickable
                         ? 'Live Training Room 입장'
                         : !groupSessionLiveRoomCode
                           ? '연결된 Live Training Room이 없습니다'
@@ -13607,6 +13611,7 @@ function OpenRidingDetail(props) {
                     }
                     onClick={function () {
                       if (!isGroupSessionLiveClickable) return;
+                      if (isPersonalSessionStart) { openRidingOpenPersonalTraining(ride); return; }
                       if (typeof window !== 'undefined' && typeof window.enterTrainingRoomSessionById === 'function') {
                         window.enterTrainingRoomSessionById(groupSessionLiveRoomCode);
                       }
