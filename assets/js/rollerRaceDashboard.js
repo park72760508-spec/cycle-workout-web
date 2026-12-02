@@ -169,7 +169,7 @@ function rrAntDiagRender() {
     el.style.color = rate === 0 ? '#ff3b3b' : (loss > 0.1 ? '#ff8c00' : '#a3e635');
   });
 }
-setInterval(rrAntDiagRender, 1000);
+setInterval(function () { if (rrScrOn()) rrAntDiagRender(); }, 1000);
 
 /* ===== 진단하기 패널 (2026-11-07): Shift+Alt+D 와 같은 진단을 켜고, 트랙별 수신률을 실시간으로 보여준다 ===== */
 const RR_DIAG_MIN = 3.5, RR_DIAG_MAX = 4.1;
@@ -378,7 +378,11 @@ function createSpeedometerGrid() {
  * 속도계 요소 생성
  */
 // 디지털 숫자 표시: 정수는 크게, 소수점 이하는 작게
+/** 발열 경감(2026-12-02): Race 화면이 보일 때만 표시 전용 interval 이 일하도록 */
+function rrScrOn() { const s = document.getElementById('rollerRaceDashboardScreen'); return !!s && s.classList.contains('active') && !document.hidden; }
 function rrSetDigital(el, str) {
+  if (el.__s === str && el.firstChild) return; // 값이 같으면 DOM 재작성 생략
+  el.__s = str;
   const i = String(str).indexOf('.');
   if (el.classList.contains('speed-value')) {
     /* 이동거리(가운데): 일의 자리 숫자가 칸 정중앙, 윗자리는 왼쪽·소수점은 오른쪽 */
@@ -673,7 +677,7 @@ let rrNeedleBeat = 0;
 /** 한 프레임: 모든 트랙의 표시 속도 갱신. 아직 움직이는 중이면 true */
 function rrDisplayFrame() {
   const scr = document.getElementById('rollerRaceDashboardScreen');
-  if (!scr || getComputedStyle(scr).display === 'none') return false; // 화면이 숨겨지면 중지
+  if (!scr || !scr.classList.contains('active') || document.hidden) return false; // 화면이 숨겨지면 중지
   const SG = window.StelvioGaugeSpring;
   const now = (window.performance && performance.now) ? performance.now() : Date.now();
   let moving = false;
@@ -954,7 +958,8 @@ function updateRankings() {
     const rankEl = document.getElementById(`rank-value-${speedometer.id}`);
     if (rankEl) {
       if (rank >= 1 && rank <= 10) {
-        rankEl.src = `assets/img/${rank}.png`;
+        if (rankEl.__rk !== rank) rankEl.src = `assets/img/${rank}.png`;
+        rankEl.__rk = rank;
         rankEl.alt = `${rank}위`;
         rankEl.style.display = 'inline-block';
       } else {
@@ -1502,7 +1507,7 @@ function updateDashboardStats() {
     const __t = totalDistance.toFixed(2), __i = __t.indexOf('.');
     scoreboardDistanceEl.innerHTML = __i < 0 ? __t : __t.slice(0, __i) + '<span class="rr-frac">' + __t.slice(__i) + '</span>';
   }
-  try { rrGroupRefresh(); } catch (e) {}
+  try { if (rrGroupIsOn()) rrGroupRefresh(); } catch (e) {} // 꺼짐 분기는 1초 interval 이 처리
   
   // 경기 종료 조건 확인 (거리 체크)
   if (window.rollerRaceState.raceState === 'running') {
@@ -3406,15 +3411,14 @@ function updateStraightTrackMascot(speedometerId, targetProgress, forceImmediate
   const x = startX + (trackLength * currentProgress);
   const y = 20; // 트랙 중앙 (높이 50% 축소: 40 → 20)
   
-  mascotEl.classList.add('moving');
+  if (!mascotEl.__mv) { mascotEl.classList.add('moving'); mascotEl.__mv = 1; }
   mascotEl.setAttribute('transform', `translate(${x}, ${y})`);
   const doneEl = document.getElementById(`track-done-${speedometerId}`);
   if (doneEl) doneEl.setAttribute('width', Math.max(0, Math.min(trackLength, x - startX)).toFixed(1));
   
   // 애니메이션 완료 후 클래스 제거
-  setTimeout(() => {
-    mascotEl.classList.remove('moving');
-  }, 500);
+  clearTimeout(mascotEl.__mvT);
+  mascotEl.__mvT = setTimeout(() => { mascotEl.classList.remove('moving'); mascotEl.__mv = 0; }, 500);
 }
 
 /**
@@ -6885,8 +6889,12 @@ function startConnectionStatusCheck() {
       // 1. 패킷 단절 체크 (5초간 무응답 시)
       const timeSinceLastPacket = now - (speedometer.lastPacketTime || 0);
       if (timeSinceLastPacket > 5000) {
-        updateSpeedometerConnectionStatus(speedometer.id, false, 'timeout');
-        updateSpeedometerData(speedometer.id, 0, speedometer.totalDistance);
+        // 끊김 처리는 2초에 한 번만(매 200ms 전체 재그리기 방지)
+        if (!speedometer.__toRun || now - speedometer.__toRun >= 2000) {
+          speedometer.__toRun = now;
+          updateSpeedometerConnectionStatus(speedometer.id, false, 'timeout');
+          updateSpeedometerData(speedometer.id, 0, speedometer.totalDistance);
+        }
         return;
       }
 
@@ -7894,7 +7902,7 @@ function rrSyncRearPulses() {
     el.classList.toggle('blinking', running && named);
   });
 }
-setInterval(rrSyncRearPulses, 800);
+setInterval(function () { if (rrScrOn()) rrSyncRearPulses(); }, 800);
 
 
 // 일반 보기: 속도계 블럭 그리드의 우측 끝을 트랙 줄(삭제 버튼 테두리 블럭) 우측 끝에 맞춤
@@ -7913,7 +7921,7 @@ function rrAlignGridToTrack() {
   if (diff > 0.5) grid.style.marginRight = diff + 'px';
 }
 window.addEventListener('resize', () => { clearTimeout(window.__rrAlignT); window.__rrAlignT = setTimeout(rrAlignGridToTrack, 120); });
-setInterval(rrAlignGridToTrack, 1500);
+setInterval(function () { if (rrScrOn()) rrAlignGridToTrack(); }, 1500);
 
 
 // 창분할 보기: 하단 설정 메뉴 줄 아래 남는 여백만큼 경과시간(전광판) 블럭 높이를 늘려 메뉴 줄이 화면 맨 아래에 붙게 하고,
@@ -7991,7 +7999,7 @@ function rrFillSplitHeight() {
   if (fitKey) window.__rrFillKey = fitKey;
 }
 window.addEventListener('resize', () => { clearTimeout(window.__rrFillT); window.__rrFillT = setTimeout(rrFillSplitHeight, 150); });
-setInterval(rrFillSplitHeight, 1500);
+setInterval(function () { if (rrScrOn()) rrFillSplitHeight(); }, 1500);
 
 
 // 순위 배지: 60km/h 방향(위쪽) 눈금 시작점과 바늘 중심원 사이의 중간 지점에 배치
@@ -8008,11 +8016,12 @@ function rrPlaceRankBadges() {
     // 중심원 상단(y=133)과 60 눈금 시작(y=70)의 중간 = 약 y=101.5, x=100
     const x = (r.left - d.left) + offX + (100 - vb[0]) * scale;
     const y = (r.top - d.top) + offY + (101.5 - vb[1]) * scale;
-    badge.style.cssText = `position:absolute;left:${x}px;top:${y}px;bottom:auto;transform:translate(-50%,-50%);z-index:10;`;
+    const css = `position:absolute;left:${x}px;top:${y}px;bottom:auto;transform:translate(-50%,-50%);z-index:10;`;
+    if (badge.__css !== css) { badge.__css = css; badge.style.cssText = css; }
   });
 }
 window.addEventListener('resize', () => { clearTimeout(window.__rrBadgeT); window.__rrBadgeT = setTimeout(rrPlaceRankBadges, 150); });
-setInterval(rrPlaceRankBadges, 1500);
+setInterval(function () { if (rrScrOn()) rrPlaceRankBadges(); }, 1500);
 
 
 /* ===== 2026-11-08: 화면 상단 왼쪽 환영 문구 (메뉴의 '환영 문구' 입력란에서 수정, 이 기기에 저장) ===== */
@@ -8740,7 +8749,7 @@ function rrGroupRefresh() {
     el.style.display = 'none'; /* 단체 속도계의 조 표시 라벨 제거(2026-11-23) */
   });
 }
-setInterval(function () { try { rrGroupRefresh(); } catch (e) {} }, 1000);
+setInterval(function () { if (!rrScrOn()) return; try { rrGroupRefresh(); } catch (e) {} }, 1000);
 
 /* 속도계: 기기 미등록(미연결)만 비활성('준비됨'은 활성) / 트랙 경기장 줄: 연결됨 전까지 비활성 — Coach PC 모니터의 빈 슬롯(.coach-slot--idle)과 같은 디자인 */
 function rrConnIdleRefresh() {
@@ -8758,7 +8767,7 @@ function rrConnIdleRefresh() {
     it.classList.toggle('rr-idle', !(spT2 && spT2.connected));
   });
 }
-setInterval(function () { try { rrConnIdleRefresh(); } catch (e) {} }, 1000);
+setInterval(function () { if (!rrScrOn()) return; try { rrConnIdleRefresh(); } catch (e) {} }, 1000);
 
 function rrGroupPersist() {
   try { localStorage.setItem('rollerRaceSettings', JSON.stringify(window.rollerRaceState.raceSettings)); } catch (e) {}
@@ -9311,7 +9320,7 @@ function rrSmoothElapsed(rs) {
   }
   return sm.v;
 }
-setInterval(function () { try { rrRenderScoreboardTime(); } catch (e) {} }, 100);
+setInterval(function () { if (!rrScrOn()) return; try { rrRenderScoreboardTime(); } catch (e) {} }, 100);
 
 
 /* =====================================================================

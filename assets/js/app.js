@@ -1,4 +1,7 @@
 // Updated: 2025-11-16 12:30 (KST) - Change header auto-stamped per edit
+// 발열 경감(2026-12-02): rAF 루프가 같은 값을 매 프레임 다시 쓰지 않도록 실제 DOM 값과 비교 후 쓰기
+window.__sa = function (el, k, v) { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+window.__ss = function (el, k, v) { if (el.style[k] !== v) el.style[k] = v; };
 
 /* ==========================================================
    app.js (v1.3 fixed) - 모든 오류 수정이 반영된 통합 버전
@@ -6621,15 +6624,17 @@ function updateUserPanelNeonByWkg(wkg) {
 function updateWkgStatusDot(wkg, dotEl) {
   if (!dotEl) return;
   const grades = ['dot-pro', 'dot-elite', 'dot-advanced', 'dot-intermediate', 'dot-beginner', 'dot-novice'];
-  dotEl.classList.remove(...grades);
-  if (!Number.isFinite(wkg) || wkg <= 0) return;
   let cls;
+  if (!Number.isFinite(wkg) || wkg <= 0) { dotEl.classList.remove(...grades); return; }
   if      (wkg >= 5.0) cls = 'dot-pro';
   else if (wkg >= 4.2) cls = 'dot-elite';
   else if (wkg >= 3.7) cls = 'dot-advanced';
   else if (wkg >= 3.2) cls = 'dot-intermediate';
   else if (wkg >= 2.5) cls = 'dot-beginner';
   else                 cls = 'dot-novice';
+  // 같은 등급이면 class 를 건드리지 않는다(10Hz 클래스 변경 → body MutationObserver 깨움 방지)
+  if (dotEl.classList.contains(cls) && grades.every(g => g === cls || !dotEl.classList.contains(g))) return;
+  dotEl.classList.remove(...grades);
   dotEl.classList.add(cls);
 }
 window.updateWkgStatusDot = updateWkgStatusDot;
@@ -18325,18 +18330,20 @@ function updateMobileSpeedArc() {
   const totalLen = Math.PI * 80;
   const ratio = hasValidSpeed ? Math.min(Math.max(speedKmh / 120, 0), 1) : 0;
   const filledLen = totalLen * ratio;
-  arc.style.strokeDasharray = `${totalLen} ${totalLen}`;
-  arc.style.strokeDashoffset = String(totalLen - filledLen);
+  // style 값은 브라우저가 정규화해 돌려줘 DOM 비교가 항상 어긋난다 → 마지막에 쓴 값을 요소에 기억(이 원호는 여기서만 씀)
+  const dOff = String(totalLen - filledLen);
+  if (arc.__do !== dOff) { arc.__do = dOff; arc.style.strokeDasharray = `${totalLen} ${totalLen}`; arc.style.strokeDashoffset = dOff; }
   if (dot && dotValue) {
     const angleDeg = 360 - ratio * 180;
     const rad = (angleDeg * Math.PI) / 180;
     const cx = 100 + 80 * Math.cos(rad);
     const cy = 140 + 80 * Math.sin(rad);
-    dot.setAttribute('cx', cx);
-    dot.setAttribute('cy', cy);
-    dotValue.setAttribute('x', cx);
-    dotValue.setAttribute('y', cy);
-    dotValue.textContent = String(Math.round(displaySpeed));
+    window.__sa(dot, 'cx', cx);
+    window.__sa(dot, 'cy', cy);
+    window.__sa(dotValue, 'x', cx);
+    window.__sa(dotValue, 'y', cy);
+    const dvTxt = String(Math.round(displaySpeed));
+    if (dotValue.textContent !== dvTxt) dotValue.textContent = dvTxt;
   }
 }
 
@@ -18429,8 +18436,9 @@ function startMobileGaugeAnimationLoop() {
       const needle = safeGetElement('mobile-gauge-needle');
       if (needle && !isNaN(angle) && isFinite(angle)) {
         // CSS Transition 간섭 제거하고 직접 제어
-        needle.style.transition = 'none';
-        needle.setAttribute('transform', `translate(100, 140) rotate(${angle})`);
+        if (needle.style.transition !== 'none') needle.style.transition = 'none';
+        const nTf = `translate(100, 140) rotate(${angle})`;
+        if (needle.getAttribute('transform') !== nTf) needle.setAttribute('transform', nTf);
       }
     }
     
@@ -18533,12 +18541,12 @@ function updateMobileTargetPowerArc() {
     // 목표 파워가 없으면 원호 숨김
     const targetArc = safeGetElement('mobile-gauge-target-arc');
     if (targetArc) {
-      targetArc.style.display = 'none';
+      window.__ss(targetArc, 'display', 'none');
     }
     // 상한 원호도 숨김
     const maxArc = safeGetElement('mobile-gauge-max-arc');
     if (maxArc) {
-      maxArc.style.display = 'none';
+      window.__ss(maxArc, 'display', 'none');
     }
     return;
   }
@@ -18570,11 +18578,11 @@ function updateMobileTargetPowerArc() {
   if (targetType === 'cadence_rpm') {
     const targetArc = safeGetElement('mobile-gauge-target-arc');
     if (targetArc) {
-      targetArc.style.display = 'none';
+      window.__ss(targetArc, 'display', 'none');
     }
     const maxArc = safeGetElement('mobile-gauge-max-arc');
     if (maxArc) {
-      maxArc.style.display = 'none';
+      window.__ss(maxArc, 'display', 'none');
     }
     return;
   }
@@ -18619,13 +18627,13 @@ function updateMobileTargetPowerArc() {
   // 하한값 원호 경로 및 색상 업데이트
   // 2026-10-21: 달성 시 원호는 민트 대신 아웃도어 속도계와 같은 녹색 그라데이션(index.html #stelvioGaugeGreenGrad)
   const arcOk = achievementRatio >= 0.985;
-  targetArc.setAttribute('d', minPathData);
-  targetArc.setAttribute('stroke', arcOk ? 'url(#stelvioGaugeGreenGrad)' : arcColor);
-  targetArc.setAttribute('stroke-opacity', arcOk ? '0.92' : '1');
-  targetArc.style.display = 'block';
+  window.__sa(targetArc, 'd', minPathData);
+  window.__sa(targetArc, 'stroke', arcOk ? 'url(#stelvioGaugeGreenGrad)' : arcColor);
+  window.__sa(targetArc, 'stroke-opacity', arcOk ? '0.92' : '1');
+  window.__ss(targetArc, 'display', 'block');
 
   // 목표 파워값 색상: 원호가 녹색(민트)이면 Lap 타임 색상, 주황이면 원래 주황색
-  targetPowerEl.setAttribute('fill', achievementRatio >= 0.985 ? '#00d4aa' : '#ff8c00');
+  window.__sa(targetPowerEl, 'fill', achievementRatio >= 0.985 ? '#00d4aa' : '#ff8c00');
 
   // ftp_pctz 타입인 경우 상한값 원호 추가 (모바일 전용 상태 우선 사용)
   const mts = window.mobileTrainingState || {};
@@ -18647,17 +18655,23 @@ function updateMobileTargetPowerArc() {
       console.warn('[Mobile Dashboard] mobile-gauge-max-arc 요소를 찾을 수 없습니다.');
     } else {
       // 상한값 원호 경로 및 색상 업데이트 (투명도 낮춘 주황색)
-      maxArc.setAttribute('d', maxPathData);
-      maxArc.setAttribute('stroke', 'rgba(255, 140, 0, 0.2)'); // 더 투명한 주황색
-      maxArc.style.display = 'block';
+      // 발열: 매 프레임 주황(rgba)↔존 색을 번갈아 쓰고 getComputedStyle 을 강제하던 것을, 달성 여부가 바뀌거나 원호가 새로 보일 때부터 0.6초만 실행
+      // (존 색은 목표 원호의 계산된 색을 따라가는데 그 색은 CSS 로 0.3초 전환됨 → 전환이 끝날 때까지는 계속 따라가야 최종 색이 맞음)
+      const zNow = performance.now();
+      if (maxArc.__zok !== arcOk || maxArc.style.display !== 'block' || zNow - (maxArc.__zl || 0) > 250) { maxArc.__zok = arcOk; maxArc.__zt = zNow; } // 루프가 쉬었다 돌아온 경우(백그라운드)도 다시 맞춤
+      maxArc.__zl = zNow;
+      window.__sa(maxArc, 'd', maxPathData);
+      window.__ss(maxArc, 'display', 'block');
       // 2026-11-07: 존 구간 띠 = 미달 주황 / 달성 민트보다 15% 진한 색(불투명, 존 띠 두께)
-      if (typeof window.stelvioStyleZoneArc === 'function') window.stelvioStyleZoneArc(maxArc, arcOk);
+      if (typeof window.stelvioStyleZoneArc === 'function') {
+        if (zNow - maxArc.__zt < 600) window.stelvioStyleZoneArc(maxArc, arcOk);
+      } else window.__sa(maxArc, 'stroke', 'rgba(255, 140, 0, 0.2)');
     }
   } else {
     // ftp_pctz가 아니거나 상한값이 없으면 상한 원호 숨김
     const maxArc = safeGetElement('mobile-gauge-max-arc');
     if (maxArc) {
-      maxArc.style.display = 'none';
+      window.__ss(maxArc, 'display', 'none');
     }
   }
   
@@ -18665,7 +18679,7 @@ function updateMobileTargetPowerArc() {
   if (achievementRatio > 0) {
     const mts = window.mobileTrainingState || {};
     const maxPowerValue = mts.currentSegmentMaxPower || window.currentSegmentMaxPower;
-    console.log(`[Mobile Dashboard] updateMobileTargetPowerArc 달성도: ${(achievementRatio * 100).toFixed(1)}% (LAP: ${lapPower}W / 목표: ${targetPower}W), 색상: ${achievementRatio >= 0.985 ? '민트색' : '주황색'}${isFtpPctz ? `, 상한: ${maxPowerValue}W` : ''}`);
+    window.DEBUG_MODE === true && console.log(`[Mobile Dashboard] updateMobileTargetPowerArc 달성도: ${(achievementRatio * 100).toFixed(1)}% (LAP: ${lapPower}W / 목표: ${targetPower}W), 색상: ${achievementRatio >= 0.985 ? '민트색' : '주황색'}${isFtpPctz ? `, 상한: ${maxPowerValue}W` : ''}`);
   }
 }
 
@@ -18909,8 +18923,8 @@ function updateMobileTargetPower() {
       const intensityAdjustment = window.mobileIntensityAdjustment || 1.0;
       const adjustedTargetPower = Math.round(firebaseTargetPower * intensityAdjustment);
       
-      console.log('[Mobile Dashboard] window.liveData.targetPower 값 사용:', firebaseTargetPower, 'W');
-      console.log('[Mobile Dashboard] 강도 조절 적용:', intensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
+      window.DEBUG_MODE === true && console.log('[Mobile Dashboard] window.liveData.targetPower 값 사용:', firebaseTargetPower, 'W');
+      window.DEBUG_MODE === true && console.log('[Mobile Dashboard] 강도 조절 적용:', intensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
       
       // TARGET 라벨 업데이트 로직 (Firebase 값 사용 시)
       const targetLabelEl = safeGetElement('mobile-ui-target-label');
@@ -19110,14 +19124,14 @@ function updateMobileTargetPower() {
   const targetType = seg.target_type || 'ftp_pct';
   const targetValue = seg.target_value;
   
-  console.log('[Mobile Dashboard] 세그먼트 데이터로 계산 (window.liveData.targetPower 없음)');
-  console.log('[Mobile Dashboard] target_type:', targetType, 'target_value:', targetValue, '타입:', typeof targetValue);
-  console.log('[Mobile Dashboard] 사용자 FTP 값:', ftp);
+  window.DEBUG_MODE === true && console.log('[Mobile Dashboard] 세그먼트 데이터로 계산 (window.liveData.targetPower 없음)');
+  window.DEBUG_MODE === true && console.log('[Mobile Dashboard] target_type:', targetType, 'target_value:', targetValue, '타입:', typeof targetValue);
+  window.DEBUG_MODE === true && console.log('[Mobile Dashboard] 사용자 FTP 값:', ftp);
   
   if (targetType === 'ftp_pct') {
     const ftpPercent = Number(targetValue) || 100;
     targetPower = Math.round(ftp * (ftpPercent / 100));
-    console.log('[Mobile Dashboard] ftp_pct 계산: FTP', ftp, '*', ftpPercent, '% =', targetPower);
+    window.DEBUG_MODE === true && console.log('[Mobile Dashboard] ftp_pct 계산: FTP', ftp, '*', ftpPercent, '% =', targetPower);
   } else if (targetType === 'dual') {
     const dualDelim = typeof targetValue === 'string' ? (targetValue.includes('~') ? '~' : (targetValue.includes('/') ? '/' : null)) : null;
     if (dualDelim && typeof targetValue === 'string') {
@@ -19177,7 +19191,7 @@ function updateMobileTargetPower() {
     
     // 2026-11-07: 존 상·하한의 중간값을 목표 파워값으로 사용(그룹훈련 사용자·Coach 화면과 동일)
     targetPower = Math.round(ftp * ((minPercent + maxPercent) / 2 / 100));
-    console.log('[Mobile Dashboard] ftp_pctz 계산: FTP', ftp, '* 중간', (minPercent + maxPercent) / 2, '% =', targetPower, 'W (하한:', minPercent, '% 상한:', maxPercent, '%)');
+    window.DEBUG_MODE === true && console.log('[Mobile Dashboard] ftp_pctz 계산: FTP', ftp, '* 중간', (minPercent + maxPercent) / 2, '% =', targetPower, 'W (하한:', minPercent, '% 상한:', maxPercent, '%)');
     
     // 상·하한값을 전역 변수에 저장 (모바일 전용 상태에도 저장)
     window.currentSegmentMaxPower = Math.round(ftp * (maxPercent / 100));
@@ -19193,8 +19207,8 @@ function updateMobileTargetPower() {
   const intensityAdjustment = window.mobileIntensityAdjustment || 1.0;
   const adjustedTargetPower = Math.round(targetPower * intensityAdjustment);
   
-  console.log('[Mobile Dashboard] 최종 계산된 목표 파워:', targetPower, 'W');
-  console.log('[Mobile Dashboard] 강도 조절 적용:', intensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
+  window.DEBUG_MODE === true && console.log('[Mobile Dashboard] 최종 계산된 목표 파워:', targetPower, 'W');
+  window.DEBUG_MODE === true && console.log('[Mobile Dashboard] 강도 조절 적용:', intensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
   
   // TARGET 라벨 업데이트 로직
   const targetLabelEl = safeGetElement('mobile-ui-target-label');
@@ -19780,6 +19794,7 @@ function startMobileMascotPulseAnimation() {
   
   // 100ms마다 그래프를 다시 그려서 펄스 애니메이션 효과 (개인훈련 대시보드와 동일)
   window.mobileMascotAnimationInterval = setInterval(() => {
+    if (document.hidden) return; // 화면 꺼짐/백그라운드에서는 캔버스 리드로 생략(1초 루프가 계속 갱신)
     const mobileScreen = document.getElementById('mobileDashboardScreen');
     if (!mobileScreen || 
         (!mobileScreen.classList.contains('active') && 
@@ -21963,6 +21978,10 @@ window.stelvioSyncSensorIcons = function () {
   var cd = window.connectedDevices || {};
   var _SICO_IMG = { hr: ['assets/img/bpm_i.png', 'assets/img/bpm_b.png'], power: ['assets/img/power_i.png', 'assets/img/power_b.png'], trainer: ['assets/img/trainer_i.png', 'assets/img/trainer_b_b.png'], speed: ['assets/img/s(01).png', 'assets/img/s(02).png'] };
   var _sico = { hr: !!cd.heartRate, power: !!cd.powerMeter, trainer: !!cd.trainer, speed: !!cd.speed };
+  // 연결 4비트가 직전과 같으면 2초에 한 번만 전체 동기화(레이스 화면은 매 프레임 호출 — 아이콘 개수를 세는 것도 DOM 이 바뀐 프레임마다 문서 전체 순회라 시간으로 제한)
+  var _sig = (_sico.hr ? 1 : 0) + (_sico.power ? 2 : 0) + (_sico.trainer ? 4 : 0) + (_sico.speed ? 8 : 0), _now = Date.now();
+  if (window.__stelvioSicoSig === _sig && _now - (window.__stelvioSicoAt || 0) < 2000) return;
+  window.__stelvioSicoSig = _sig; window.__stelvioSicoAt = _now;
   document.querySelectorAll('.bt-sensor-icons .bt-sico').forEach(function (el) {
     var k = el.getAttribute('data-sensor');
     var on = !!_sico[k];

@@ -1,4 +1,6 @@
 // bluetoothIndividual.js
+window.__sa = window.__sa || function (el, k, v) { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+window.__ss = window.__ss || function (el, k, v) { if (el.style[k] !== v) el.style[k] = v; };
 
 // 통합 스크린(id=bluetoothIndividualScreen)용 ID 접두사: index.html에서는 'indiv-', bluetoothIndividual.html에서는 ''
 var __indivIdPrefix = (typeof window.__bluetoothIndividualIdPrefix === 'string') ? window.__bluetoothIndividualIdPrefix : '';
@@ -3826,6 +3828,7 @@ function updateSegmentGraph(segments, currentSegmentIndex = -1) {
                     
                     // 100ms마다 그래프를 다시 그려서 펄스 애니메이션 효과
                     mascotAnimationInterval = setInterval(() => {
+                        if (document.hidden) return; // 화면 꺼짐/백그라운드에서는 캔버스 리드로 생략
                         // 상태를 다시 확인 (훈련 중인지)
                         const isRunning = window.currentTrainingState === 'running';
                         if (window.currentWorkout && window.currentWorkout.segments && isRunning) {
@@ -4050,18 +4053,20 @@ function updateIndivSpeedArc() {
     var totalLen = Math.PI * 80;
     var ratio = hasValidSpeed ? Math.min(Math.max(speedKmh / 120, 0), 1) : 0;
     var filledLen = totalLen * ratio;
-    arc.style.strokeDasharray = totalLen + ' ' + totalLen;
-    arc.style.strokeDashoffset = String(totalLen - filledLen);
+    // style 값은 브라우저가 정규화해 돌려줘 DOM 비교가 항상 어긋난다 → 마지막에 쓴 값을 요소에 기억(이 원호는 여기서만 씀)
+    var dOff = String(totalLen - filledLen);
+    if (arc.__do !== dOff) { arc.__do = dOff; arc.style.strokeDasharray = totalLen + ' ' + totalLen; arc.style.strokeDashoffset = dOff; }
     if (dot && dotValue) {
         var angleDeg = 360 - ratio * 180;
         var rad = (angleDeg * Math.PI) / 180;
         var cx = 100 + 80 * Math.cos(rad);
         var cy = 140 + 80 * Math.sin(rad);
-        dot.setAttribute('cx', cx);
-        dot.setAttribute('cy', cy);
-        dotValue.setAttribute('x', cx);
-        dotValue.setAttribute('y', cy);
-        dotValue.textContent = String(Math.round(displaySpeed));
+        window.__sa(dot, 'cx', cx);
+        window.__sa(dot, 'cy', cy);
+        window.__sa(dotValue, 'x', cx);
+        window.__sa(dotValue, 'y', cy);
+        var dvTxt = String(Math.round(displaySpeed));
+        if (dotValue.textContent !== dvTxt) dotValue.textContent = dvTxt;
     }
 }
 window.updateIndivSpeedArc = updateIndivSpeedArc;
@@ -4090,7 +4095,7 @@ function indivStartGaugeAnimationLoop() {
     const loopBody = () => {
         // SPA 모드: 모바일 개인훈련과 동일, bluetoothIndividualScreen 비활성(display:none) 시 루프 중지
         if (__indivIdPrefix) {
-            var indivScreen = document.getElementById('bluetoothIndividualScreen');
+            var indivScreen = (window.__indivChkN = ((window.__indivChkN | 0) + 1) % 30) === 1 ? document.getElementById('bluetoothIndividualScreen') : null; // 화면 이탈 검사는 30프레임에 1번(강제 스타일 계산 절감)
             if (indivScreen) {
                 var style = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(indivScreen) : null;
                 if (style && style.display === 'none') {
@@ -4131,8 +4136,9 @@ function indivStartGaugeAnimationLoop() {
         const needle = __indivEl('gauge-needle');
         if (needle) {
             // CSS Transition 간섭 제거하고 직접 제어
-            needle.style.transition = 'none';
-            needle.setAttribute('transform', `translate(100, 140) rotate(${angle})`);
+            if (needle.style.transition !== 'none') needle.style.transition = 'none';
+            const nTf = `translate(100, 140) rotate(${angle})`;
+            if (needle.getAttribute('transform') !== nTf) needle.setAttribute('transform', nTf);
         }
         
         // 4. 목표 파워 원호 업데이트
@@ -4625,12 +4631,12 @@ function updateTargetPowerArc() {
         // 목표 파워가 없으면 원호 숨김
         const targetArc = __indivEl('gauge-target-arc');
         if (targetArc) {
-            targetArc.style.display = 'none';
+            window.__ss(targetArc, 'display', 'none');
         }
         // 상한 원호도 숨김
         const maxArc = __indivEl('gauge-max-arc');
         if (maxArc) {
-            maxArc.style.display = 'none';
+            window.__ss(maxArc, 'display', 'none');
         }
         return;
     }
@@ -4660,11 +4666,11 @@ function updateTargetPowerArc() {
     if (targetType === 'cadence_rpm') {
         const targetArc = __indivEl('gauge-target-arc');
         if (targetArc) {
-            targetArc.style.display = 'none';
+            window.__ss(targetArc, 'display', 'none');
         }
         const maxArc = __indivEl('gauge-max-arc');
         if (maxArc) {
-            maxArc.style.display = 'none';
+            window.__ss(maxArc, 'display', 'none');
         }
         return;
     }
@@ -4706,9 +4712,9 @@ function updateTargetPowerArc() {
         if (svg) {
             targetArc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             targetArc.id = __indivIdPrefix + 'gauge-target-arc';
-            targetArc.setAttribute('fill', 'none');
-            targetArc.setAttribute('stroke-width', '12');
-            targetArc.setAttribute('stroke-linecap', 'round');
+            window.__sa(targetArc, 'fill', 'none');
+            window.__sa(targetArc, 'stroke-width', '12');
+            window.__sa(targetArc, 'stroke-linecap', 'round');
             // 원호 배경(및 존 색상 띠, gaugeZoneBands.js) 뒤에, 눈금 앞에 배치 → 목표 원호가 존 띠 위에 겹쳐 보임
             const arcBg = svg.querySelector('.stelvio-gauge-zone-bands') || svg.querySelector('path[d*="M 20 140"]');
             if (arcBg && arcBg.nextSibling) {
@@ -4722,15 +4728,15 @@ function updateTargetPowerArc() {
     }
     
     // 하한값 원호 경로 및 색상 업데이트
-    targetArc.setAttribute('d', minPathData);
+    window.__sa(targetArc, 'd', minPathData);
     // 2026-10-21: 달성 시 원호는 민트 대신 아웃도어 속도계와 같은 녹색 그라데이션(index.html #stelvioGaugeGreenGrad)
     const arcOk = achievementRatio >= 0.985;
-    targetArc.setAttribute('stroke', arcOk ? 'url(#stelvioGaugeGreenGrad)' : arcColor);
-    targetArc.setAttribute('stroke-opacity', arcOk ? '0.92' : '1');
-    targetArc.style.display = 'block';
+    window.__sa(targetArc, 'stroke', arcOk ? 'url(#stelvioGaugeGreenGrad)' : arcColor);
+    window.__sa(targetArc, 'stroke-opacity', arcOk ? '0.92' : '1');
+    window.__ss(targetArc, 'display', 'block');
     
     // 목표 파워값 색상: 원호가 녹색(민트)이면 Lap 타임 색상, 주황이면 원래 주황색
-    targetPowerEl.setAttribute('fill', achievementRatio >= 0.985 ? '#00d4aa' : '#ff8c00');
+    window.__sa(targetPowerEl, 'fill', achievementRatio >= 0.985 ? '#00d4aa' : '#ff8c00');
     
     // ftp_pctz 타입인 경우 상한값 원호 추가
     if (isFtpPctz && window.currentSegmentMaxPower && window.currentSegmentMaxPower > targetPower) {
@@ -4752,9 +4758,9 @@ function updateTargetPowerArc() {
             if (svg) {
                 maxArc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 maxArc.id = __indivIdPrefix + 'gauge-max-arc';
-                maxArc.setAttribute('fill', 'none');
-                maxArc.setAttribute('stroke-width', '12');
-                maxArc.setAttribute('stroke-linecap', 'round');
+                window.__sa(maxArc, 'fill', 'none');
+                window.__sa(maxArc, 'stroke-width', '12');
+                window.__sa(maxArc, 'stroke-linecap', 'round');
                 // 하한값 원호 다음에 배치
                 if (targetArc && targetArc.nextSibling) {
                     svg.insertBefore(maxArc, targetArc.nextSibling);
@@ -4767,16 +4773,22 @@ function updateTargetPowerArc() {
         }
         
         // 상한값 원호 경로 및 색상 업데이트 (투명도 낮춘 주황색)
-        maxArc.setAttribute('d', maxPathData);
-        maxArc.setAttribute('stroke', 'rgba(255, 140, 0, 0.2)'); // 더 투명한 주황색
-        maxArc.style.display = 'block';
+        // 발열: 매 프레임 주황(rgba)↔존 색을 번갈아 쓰고 getComputedStyle 을 강제하던 것을, 달성 여부가 바뀌거나 원호가 새로 보일 때부터 0.6초만 실행
+        // (존 색은 목표 원호의 계산된 색을 따라가는데 그 색이 CSS 로 전환될 수 있음 → 전환이 끝날 때까지는 계속 따라가야 최종 색이 맞음)
+        const zNow = performance.now();
+        if (maxArc.__zok !== arcOk || maxArc.style.display !== 'block' || zNow - (maxArc.__zl || 0) > 250) { maxArc.__zok = arcOk; maxArc.__zt = zNow; } // 루프가 쉬었다 돌아온 경우(백그라운드)도 다시 맞춤
+        maxArc.__zl = zNow;
+        window.__sa(maxArc, 'd', maxPathData);
+        window.__ss(maxArc, 'display', 'block');
         // 2026-11-07: 존 구간 띠 = 미달 주황 / 달성 민트보다 15% 진한 색(불투명, 존 띠 두께)
-        if (typeof window.stelvioStyleZoneArc === 'function') window.stelvioStyleZoneArc(maxArc, arcOk);
+        if (typeof window.stelvioStyleZoneArc === 'function') {
+            if (zNow - maxArc.__zt < 600) window.stelvioStyleZoneArc(maxArc, arcOk);
+        } else window.__sa(maxArc, 'stroke', 'rgba(255, 140, 0, 0.2)');
     } else {
         // ftp_pctz가 아니거나 상한값이 없으면 상한 원호 숨김
         const maxArc = __indivEl('gauge-max-arc');
         if (maxArc) {
-            maxArc.style.display = 'none';
+            window.__ss(maxArc, 'display', 'none');
         }
     }
     

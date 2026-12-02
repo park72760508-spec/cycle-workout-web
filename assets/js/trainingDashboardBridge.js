@@ -1161,9 +1161,6 @@
   function onTrainerUpdate(e) {
     var detail = e && e.detail;
     if (detail == null) return;
-    if (typeof console !== 'undefined' && console.log) {
-      console.log('[trainingDashboardBridge] trainerUpdate 수신', Array.isArray(detail) ? '배열(' + detail.length + ')' : detail);
-    }
     if (detail && typeof detail === 'object' && !Array.isArray(detail) && (detail.power != null || detail.cadence != null || detail.speed != null)) {
       applyTrainerUpdateSimple(detail);
       return;
@@ -1346,6 +1343,7 @@
 
   function teardownTrainingDashboardBridge() {
     stopAutoConnectSession(true);
+    stopWatchSavedDevices(); // 화면을 떠나면 앱의 대기 검색도 즉시 해제(30초 keepalive 대기 제거)
     if (typeof global.removeEventListener === 'function') {
       if (autoConnectStateHandlerRef !== null) {
         global.removeEventListener('stelvio-auto-connect-state', autoConnectStateHandlerRef);
@@ -1556,8 +1554,9 @@
   // 정상 종료(10분 경과·화면 이탈)는 _screenKillAt 이 0 이라 재시작하지 않는다.
   setInterval(function () {
     if (!_screenKillAt || !isAppEnvironmentNow() || _acSession) return;
+    if (Date.now() - _screenKillAt >= 15 * 60 * 1000) { _screenKillAt = 0; return; } // 15분 지나면 복구 대상 아님 → 이후 화면 순회 중단
     var id = getActiveScreenId();
-    if (id && isTargetScreen(id) && Date.now() - _screenKillAt < 15 * 60 * 1000) {
+    if (id && isTargetScreen(id)) {
       _screenKillAt = 0;
       if (typeof console !== 'undefined' && console.log) console.log('[trainingDashboardBridge] 워치독: 훈련 화면 확인 → 연결 세션 재시작', id);
       startAutoConnectSession();
@@ -1590,6 +1589,7 @@
   function hrWatchdogTick() {
     try {
       if (!isAppEnvironmentNow()) return;
+      if (!(global.connectedDevices && global.connectedDevices.heartRate)) { _hrDead.since = 0; return; } // 심박계 없으면 화면 순회 없이 종료
       var sid = getActiveScreenId();
       if (!sid || TARGET_SCREENS.indexOf(sid) < 0) return;
       var c = global.connectedDevices && global.connectedDevices.heartRate;

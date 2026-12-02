@@ -660,7 +660,7 @@
     // 진행율 바
     var pct = tv > 0 ? Math.min(1, (S.mode === 'time' ? S.elapsed / tv : S.dist / tv)) : 0;
     var fill = $('rrmProgFill'), th = $('rrmProgThumb'), pp = $('rrmProgPct');
-    if (fill) fill.style.width = (pct * 100).toFixed(2) + '%'; if (th) th.style.left = (pct * 100).toFixed(2) + '%';
+    var pcs = (pct * 100).toFixed(2) + '%'; if (fill && fill.style.width !== pcs) fill.style.width = pcs; if (th && th.style.left !== pcs) th.style.left = pcs;
     if (pp) { txt = Math.floor(pct * 100) + '%'; if (pp.textContent !== txt) pp.textContent = txt; }
     var pmax = $('rrmProgMax'); if (pmax) { txt = S.mode === 'time' ? fmtMS(tv) : Math.round(tv) + 'km'; if (pmax.textContent !== txt) pmax.textContent = txt; }
     var pl = $('rrmProgLabel');

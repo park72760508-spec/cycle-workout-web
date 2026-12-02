@@ -821,14 +821,19 @@ function drawSegmentDurationLabelsOnCanvas(ctx, bars, opts) {
    - 색: 목표 대비 98.5% 이상 민트(#00d4aa) / 미달 주황(#ff8c00) — 속도계 원호의 달성 색과 동일
    - 값은 막대 라인 아래(공간이 없으면 위)에 작은 숫자로 표시 */
 var __stelvioSegAch = {};
+var __stelvioSegAchSumCache = { h: null, n: 0, sum: 0 };
 var STELVIO_SEG_ACH_CANVASES = { 'mobileIndividualSegmentGraph': 'mobile', 'indiv-individualSegmentGraph': 'indiv', 'individualSegmentGraph': 'indiv' };
 function stelvioSegAchLiveAvg(kind) {
   try {
     if (kind === 'mobile') {
       var h = window.mobileTrainingState && window.mobileTrainingState.segmentPowerHistory;
       if (!h || !h.length) return null;
-      var sum = 0; for (var i = 0; i < h.length; i++) sum += Number(h[i]) || 0;
-      return sum / h.length;
+      // 증분 합산: 같은 배열에 길이만 늘었을 때 새 요소만 더한다(10Hz 전체 합산 제거). 배열이 바뀌거나 줄면 처음부터.
+      var c = __stelvioSegAchSumCache;
+      if (c.h !== h || h.length < c.n) { c.h = h; c.n = 0; c.sum = 0; }
+      for (var i = c.n; i < h.length; i++) c.sum += Number(h[i]) || 0;
+      c.n = h.length;
+      return c.sum / h.length;
     }
     if (typeof window.__indivSegAvgNow === 'function') return window.__indivSegAvgNow();
   } catch (e) { /* no-op */ }
@@ -911,8 +916,16 @@ function stelvioDrawSegmentAchievement(ctx, o) {
  * @param {number} currentSegmentIndex - 현재 진행 중인 세그먼트 인덱스 (옵션)
  * @param {string} canvasId - Canvas ID (기본값: 'segmentPreviewGraph')
  */
+// 숨김 중 건너뛴 마지막 그리기(캔버스별) — 화면이 돌아오면 한 번 다시 그린다(한 번만 그리는 미리보기·대기 화면 그래프가 빈 채로 남지 않게)
+var __stelvioSegGraphSkipped = {};
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  var m = __stelvioSegGraphSkipped; __stelvioSegGraphSkipped = {};
+  Object.keys(m).forEach(function (k) { try { drawSegmentGraph.apply(null, m[k]); } catch (e) { /* no-op */ } });
+});
 function drawSegmentGraph(segments, currentSegmentIndex = -1, canvasId = 'segmentPreviewGraph', elapsedTime = null) {
   if (!segments || segments.length === 0) return;
+  if (document.hidden) { __stelvioSegGraphSkipped[canvasId] = [segments, currentSegmentIndex, canvasId, elapsedTime]; return; } // 웹뷰 백그라운드/화면 꺼짐: 그리기 생략(복귀 시 다시 그림)
   
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
@@ -1016,15 +1029,27 @@ function drawSegmentGraph(segments, currentSegmentIndex = -1, canvasId = 'segmen
   const chartHeight = graphHeight - padding.top - padding.bottom;
   
   // Canvas 실제 픽셀 크기 설정 (그래프가 이 크기로 그려짐)
-  canvas.width = graphWidth;
-  canvas.height = graphHeight;
+  // 크기가 같으면 재할당(버퍼 재생성) 대신 상태 초기화 + clearRect 로 대체(10Hz 재그리기 발열 감소)
+  if (canvas.width !== graphWidth || canvas.height !== graphHeight) {
+    canvas.width = graphWidth;
+    canvas.height = graphHeight;
+  } else {
+    const rc = canvas.getContext('2d');
+    rc.setTransform(1, 0, 0, 1, 0, 0);
+    rc.clearRect(0, 0, graphWidth, graphHeight);
+    rc.shadowBlur = 0; rc.shadowOffsetX = 0; rc.shadowOffsetY = 0; rc.shadowColor = 'rgba(0, 0, 0, 0)';
+    rc.globalAlpha = 1; rc.globalCompositeOperation = 'source-over';
+    rc.setLineDash([]); rc.lineWidth = 1; rc.lineCap = 'butt'; rc.lineJoin = 'miter';
+    rc.textAlign = 'start'; rc.textBaseline = 'alphabetic'; rc.font = '10px sans-serif';
+    rc.fillStyle = '#000000'; rc.strokeStyle = '#000000'; rc.lineDashOffset = 0; rc.miterLimit = 10; // 크기 대입이 하던 나머지 초기화
+  }
   
   // CSS 크기 설정 (컨테이너에 맞춤) — height를 100%로 강제하면 버퍼(graphWidth×graphHeight)
   // 비율과 무관하게 늘어나 배지·아이콘·텍스트가 가로세로로 다르게 찌그러진다. width만 맞추고
   // height는 auto로 두어 버퍼 원본 비율 그대로 축소·확대되게 한다(왜곡 없는 반응형 크기 조절).
-  canvas.style.width = '100%';
-  canvas.style.height = 'auto';
-  canvas.style.maxWidth = '100%';
+  if (canvas.style.width !== '100%') canvas.style.width = '100%';
+  if (canvas.style.height !== 'auto') canvas.style.height = 'auto';
+  if (canvas.style.maxWidth !== '100%') canvas.style.maxWidth = '100%';
   
   const ctx = canvas.getContext('2d');
   
