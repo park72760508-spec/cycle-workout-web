@@ -3823,20 +3823,18 @@ function openRidingRideDistanceKmShared(r) {
  * 날짜 선택 목록의 모임 한 행 — 라이딩 모임 화면과 완전히 동일한 마크업.
  * ctx: { userId, onSelectRide, inviteCheckPhone }
  */
-/** 개인세션 라이딩 클릭 → 개인훈련(훈련 준비) 화면. 클럽 전용 워크아웃은 캐시에 없으면 먼저 받아 둔다. 처리하면 true */
-function openRidingOpenPersonalTraining(r) {
-  if (typeof window === 'undefined' || typeof window.selectWorkout !== 'function') return false;
-  var wid = String(r.workoutId);
-  var go = function () { window.selectWorkout(wid); };
-  var svc = window.openRidingGroupService || {};
-  if (String(r.workoutSource) === 'club' && !(window.__clubWorkoutsById && window.__clubWorkoutsById[wid]) && typeof svc.fetchClubWorkouts === 'function') {
-    svc.fetchClubWorkouts(String(r.groupId || '').trim()).then(function (list) {
-      window.__clubWorkoutsById = window.__clubWorkoutsById || {};
-      (list || []).forEach(function (w) { if (w && w.id) window.__clubWorkoutsById[String(w.id)] = w; });
-      go();
-    }).catch(function () { window.showToast && window.showToast('워크아웃을 불러올 수 없습니다.'); });
-  } else go();
-  return true;
+/** 개인세션 상세 START → 세션 워크아웃을 훈련 준비 화면에 올리고, 몸상태(RPE) 선택 모달 → 훈련 준비 화면 */
+async function openRidingStartPersonalSession(workout) {
+  if (typeof window === 'undefined' || !workout) return;
+  try {
+    if (typeof window.selectWorkoutForTrainingReady === 'function') await window.selectWorkoutForTrainingReady(workout, { skipToast: true });
+    else window.currentWorkout = workout;
+  } catch (e) {
+    window.showToast && window.showToast('워크아웃을 불러올 수 없습니다.');
+    return;
+  }
+  if (typeof window.showRPEModalForSoloTraining === 'function') window.showRPEModalForSoloTraining();
+  else if (typeof window.showScreen === 'function') window.showScreen('trainingReadyScreen');
 }
 function openRidingRenderMonthRideListRowShared(r, extra, ctx) {
   var ex = extra || {};
@@ -3927,7 +3925,7 @@ function openRidingRenderMonthRideListRowShared(r, extra, ctx) {
       <button
         type="button"
         className="w-full text-left py-2.5 hover:bg-slate-50 px-2 rounded-lg"
-        onClick={function () { if (r.isPersonalSession && r.workoutId && openRidingOpenPersonalTraining(r)) return; onSelectRide(r.id); }}
+        onClick={function () { onSelectRide(r.id); }}
       >
         <div className={titleRowClass}>
           {isSelectedDayListPanel ? (
@@ -13326,10 +13324,12 @@ function OpenRidingDetail(props) {
    * 연결된 Live Training Room이 없으면 누구에게나 비활성. */
   var isConfirmedParticipant = !!(userId && parts.some(function (p) { return String(p) === String(userId); }));
   var isGroupSessionAdminGrade1 = openRidingGroupsIsAdminGrade();
-  var isPersonalSessionStart = !!(ride.isPersonalSession && ride.workoutId);
+  var isPersonalSession = !!ride.isPersonalSession;
+  var isPersonalSessionStart = isPersonalSession && isConfirmedParticipant;
   var isGroupSessionLiveClickable =
     isPersonalSessionStart ||
     !!(
+      !isPersonalSession &&
       ride.isGroupSession &&
       groupSessionLiveRoomCode &&
       (isGroupSessionAdminGrade1 ||
@@ -13603,6 +13603,8 @@ function OpenRidingDetail(props) {
                     title={
                       isPersonalSessionStart
                         ? '개인훈련 화면으로 이동'
+                        : isPersonalSession
+                        ? '참석 확정자만 시작할 수 있습니다'
                         : isGroupSessionLiveClickable
                         ? 'Live Training Room 입장'
                         : !groupSessionLiveRoomCode
@@ -13611,7 +13613,7 @@ function OpenRidingDetail(props) {
                     }
                     onClick={function () {
                       if (!isGroupSessionLiveClickable) return;
-                      if (isPersonalSessionStart) { openRidingOpenPersonalTraining(ride); return; }
+                      if (isPersonalSessionStart) { openRidingStartPersonalSession(groupSessionWorkout); return; }
                       if (typeof window !== 'undefined' && typeof window.enterTrainingRoomSessionById === 'function') {
                         window.enterTrainingRoomSessionById(groupSessionLiveRoomCode);
                       }
