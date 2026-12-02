@@ -1580,6 +1580,50 @@
     }, { passive: true, capture: true });
   }
 
+  /**
+   * 2026-12-02 심박 '연결됐지만 값이 없음' 자동 복구 (애플워치·HeartCast 등)
+   * 앱은 bpm>0 일 때만 heartRateUpdate 를 보낸다 → 심박계가 '연결됨'인데 25초 넘게 값이 없으면 죽은 연결로 보고,
+   * 저장된 다른 심박계(애플워치 계열 이름 우선)로 교체 연결한다(CONNECT_DEVICE replaceDevice). 후보가 없으면 같은 기기를 다시 연결(재구독).
+   * 같은 기기 반복 시도는 60초 간격·최대 3회. 값이 정상으로 들어오면 모든 기록 초기화.
+   */
+  var _hrDead = { since: 0, lastSwapAt: 0, tried: {}, sameTries: 0, curId: '' };
+  function hrWatchdogTick() {
+    try {
+      if (!isAppEnvironmentNow()) return;
+      var sid = getActiveScreenId();
+      if (!sid || TARGET_SCREENS.indexOf(sid) < 0) return;
+      var c = global.connectedDevices && global.connectedDevices.heartRate;
+      var now = Date.now();
+      if (!c) { _hrDead.since = 0; return; }
+      var curId = String(c.deviceId || '');
+      if (curId !== _hrDead.curId) { _hrDead.curId = curId; _hrDead.since = now; }
+      if (!_hrDead.since) _hrDead.since = now;
+      var lastOk = Number(global._lastHeartRateUpdateTime) || 0;
+      if (lastOk > _hrDead.since && lastOk > 0 && global.liveData && Number(global.liveData.heartRate) > 0 && now - lastOk < 25000) {
+        _hrDead.tried = {}; _hrDead.sameTries = 0; return;
+      }
+      var ref = Math.max(lastOk, _hrDead.since);
+      if (now - ref < 25000 || now - _hrDead.lastSwapAt < 30000) return;
+      var st = global.StelvioDeviceBridgeStorage;
+      var list = st && st.loadSavedDeviceList ? st.loadSavedDeviceList('hr') : [];
+      var pool = list.filter(function (d) { return d.id !== curId && !_hrDead.tried[d.id.toUpperCase()]; });
+      pool.sort(function (a, b) { var wa = /apple|watch|heartcast|워치/i.test(a.name) ? 0 : 1, wb = /apple|watch|heartcast|워치/i.test(b.name) ? 0 : 1; return wa - wb; });
+      var pick = pool[0];
+      if (!pick) {
+        if (_hrDead.sameTries >= 3 || now - _hrDead.lastSwapAt < 60000) return;
+        _hrDead.sameTries++;
+        pick = { id: curId, name: c.name || '' };
+      } else {
+        _hrDead.tried[pick.id.toUpperCase()] = true;
+      }
+      if (!pick.id) return;
+      _hrDead.lastSwapAt = now; _hrDead.since = now;
+      if (typeof console !== 'undefined' && console.log) console.log('[trainingDashboardBridge] 심박 값 없음 → 교체/재연결', curId, '→', pick.id, pick.name);
+      safePostToNative({ type: 'CONNECT_DEVICE', deviceId: pick.id, deviceType: 'hr', deviceName: pick.name || undefined, replaceDevice: true });
+    } catch (err) { /* no-op */ }
+  }
+  setInterval(hrWatchdogTick, 5000);
+
   function tryInterceptConnectButton() {
     if (!isAppEnvironmentNow()) return;
     if (typeof global.connectMobileBluetoothDevice === 'function' || typeof global.toggleBluetoothDropdown === 'function') {
