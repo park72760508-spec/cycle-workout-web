@@ -518,6 +518,7 @@
       var d = devices[i];
       var id = d.id != null ? d.id : d.deviceId;
       var name = cleanName(d.name || d.deviceName || '') || '알 수 없는 기기';
+      if (id && global.StelvioDeviceBridgeStorage && typeof global.StelvioDeviceBridgeStorage.isDeleted === 'function' && global.StelvioDeviceBridgeStorage.isDeleted(id)) continue; // 삭제한 기기는 앱 저장 목록에서 와도 숨김
       if (id) addDeviceItemToList(String(id), name);
     }
   }
@@ -732,6 +733,7 @@
       if (global.StelvioDeviceBridgeStorage && typeof global.StelvioDeviceBridgeStorage.saveDevice === 'function') {
         var storageKey = (deviceTypeToConnect === 'heartRate' || deviceTypeToConnect === 'hr') ? 'hr' : (deviceTypeToConnect === 'powerMeter' || deviceTypeToConnect === 'power') ? 'power' : deviceTypeToConnect;
         try {
+          if (typeof global.StelvioDeviceBridgeStorage.forgetClear === 'function') global.StelvioDeviceBridgeStorage.forgetClear(deviceId); // 직접 고른 기기는 삭제 기록 해제
           global.StelvioDeviceBridgeStorage.saveDevice(storageKey, deviceId, deviceName);
         } catch (e) { if (console && console.warn) console.warn('[deviceSettings] saveDevice on select failed', e); }
       }

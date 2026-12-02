@@ -93,6 +93,26 @@
     try { global.dispatchEvent(new CustomEvent('stelvio-bridge-devices-updated', { detail: saved })); } catch (evErr) { /* no-op */ }
   }
 
+  /* 삭제 기록(tombstone): 사용자가 지운 기기를 앱이 OS 연결·자동 연결로 다시 붙여 deviceConnected 를 보내도 저장 목록에 되살리지 않는다.
+     사용자가 검색 목록에서 직접 고르면(forgetClear) 해제. */
+  var STELVIO_DELETED_KEY = 'stelvio_deleted_devices_bridge';
+  function loadDeleted() { try { var o = JSON.parse(localStorage.getItem(STELVIO_DELETED_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function saveDeleted(o) {
+    try {
+      var ks = Object.keys(o);
+      if (ks.length > 100) { ks.sort(function (a, b) { return o[a] - o[b]; }).slice(0, ks.length - 100).forEach(function (k) { delete o[k]; }); }
+      localStorage.setItem(STELVIO_DELETED_KEY, JSON.stringify(o));
+    } catch (e) { /* no-op */ }
+  }
+  function isDeleted(deviceId) { return !!(deviceId && loadDeleted()[String(deviceId).toUpperCase()]); }
+  function forgetClear(deviceId) { if (!deviceId) return; var o = loadDeleted(), k = String(deviceId).toUpperCase(); if (o[k]) { delete o[k]; saveDeleted(o); } }
+  function markDeleted(deviceId) {
+    if (!deviceId) return;
+    var o = loadDeleted(); o[String(deviceId).toUpperCase()] = Date.now(); saveDeleted(o);
+    // 앱이 이 기기를 자체 저장/대기 목록에 갖고 있으면 잊도록 알림(지원하는 앱 빌드만 처리, 이전 빌드는 무시)
+    try { if (global.ReactNativeWebView && global.ReactNativeWebView.postMessage) global.ReactNativeWebView.postMessage(JSON.stringify({ type: 'FORGET_DEVICE', deviceId: String(deviceId) })); } catch (e) { /* no-op */ }
+  }
+
   /**
    * 기기 저장: 타입별 목록에 추가/갱신하고 대표 기기로 만든다(다른 저장 기기는 유지).
    * @param {string} deviceType - 'hr' | 'power' | 'trainer' | 'speed'
@@ -102,6 +122,7 @@
    */
   function saveDevice(deviceType, deviceId, deviceName, keepOrder) {
     if (!deviceType || !deviceId) return;
+    if (isDeleted(deviceId)) return; // 사용자가 삭제한 기기는 자동 경로(deviceConnected 등)로 되살리지 않음
     try {
       var id = String(deviceId);
       var nm = (deviceName != null && String(deviceName).trim() !== '') ? String(deviceName).trim() : '';
@@ -125,6 +146,8 @@
   function removeDevice(deviceType, deviceId) {
     if (!deviceType) return;
     try {
+      if (deviceId) markDeleted(deviceId);
+      else loadSavedDeviceList(deviceType).forEach(function (d) { markDeleted(d.id); });
       var list = deviceId ? loadSavedDeviceList(deviceType).filter(function (d) { return d.id !== String(deviceId); }) : [];
       writeList(deviceType, list);
     } catch (e) {
@@ -282,6 +305,8 @@
     isAppMulti: isAppMulti,
     pickAutoConnectEntries: pickAutoConnectEntries,
     saveDevice: saveDevice,
+    isDeleted: isDeleted,
+    forgetClear: forgetClear,
     removeDevice: removeDevice,
     clearSavedDevices: clearSavedDevices,
     setupDeviceConnectedBridge: setupDeviceConnectedBridge,
