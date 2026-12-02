@@ -1603,9 +1603,14 @@
         _hrDead.tried = {}; _hrDead.sameTries = 0; return;
       }
       var ref = Math.max(lastOk, _hrDead.since);
-      if (now - ref < 25000 || now - _hrDead.lastSwapAt < 30000) return;
       var st = global.StelvioDeviceBridgeStorage;
       var list = st && st.loadSavedDeviceList ? st.loadSavedDeviceList('hr') : [];
+      var WATCH_RE = /apple|watch|heartcast|워치/i;
+      // 연결된 심박계가 애플워치 계열이 아닌데 저장 목록에 애플워치가 있으면(예: 아이폰에 이미 붙어 있던 Garmin 시계가 먼저 잡힌 경우) 10초만 기다린다
+      var curIsWatch = WATCH_RE.test(String(c.name || '')) || list.some(function (d) { return d.id === curId && WATCH_RE.test(d.name); });
+      var hasWatchSaved = list.some(function (d) { return d.id !== curId && WATCH_RE.test(d.name); });
+      var waitMs = (!curIsWatch && hasWatchSaved) ? 10000 : 25000;
+      if (now - ref < waitMs || now - _hrDead.lastSwapAt < 30000) return;
       var pool = list.filter(function (d) { return d.id !== curId && !_hrDead.tried[d.id.toUpperCase()]; });
       pool.sort(function (a, b) { var wa = /apple|watch|heartcast|워치/i.test(a.name) ? 0 : 1, wb = /apple|watch|heartcast|워치/i.test(b.name) ? 0 : 1; return wa - wb; });
       var pick = pool[0];
