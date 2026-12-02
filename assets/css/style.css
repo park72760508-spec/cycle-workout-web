@@ -36513,6 +36513,9 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #outdoorRideScreen .outd-busrt__ttl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #outdoorRideScreen .outd-busrt__ttl b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #outdoorRideScreen .outd-busrt__ttl span { font-size: 11.5px; color: #64748b; }
+#outdoorRideScreen .outd-busrt__ttl--row { flex-direction: row; align-items: center; gap: 8px; }
+#outdoorRideScreen .outd-busrt__ttl--row .outd-dirf { flex: 0 1 auto; min-width: 0; }
+#outdoorRideScreen .outd-busrt__ttl--row > span { flex: 0 0 auto; white-space: nowrap; }
 #outdoorRideScreen .outd-busrt__dirs { display: flex; gap: 6px; }
 #outdoorRideScreen .outd-busrt__dir {
   flex: 1 1 0; min-width: 0; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;

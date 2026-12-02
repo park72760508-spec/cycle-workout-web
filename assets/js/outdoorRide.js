@@ -2308,7 +2308,7 @@
       var nm0 = st[seq[0]] ? st[seq[0]].n : '', nm1 = st[seq[seq.length - 1]] ? st[seq[seq.length - 1]].n : '';
       var badgeBtn = '<button type="button" class="outd-busrt__no outd-dirf__ln' + (dirf2 === 0 ? ' is-on' : '') + '" data-rt-dirf="0" style="' + lineBadgeStyle(ln.c) + '" title="양방향 열차 모두 보기">' + escHtml(ln.n) + '</button>';
       card = '<div class="outd-busrt__head">' + badgeBtn +
-        '<div class="outd-busrt__ttl"><b class="outd-dirf"><button type="button" class="outd-dirf__b' + (dirf2 === -1 ? ' is-on' : '') + '" data-rt-dirf="-1" title="' + escHtml(nm0) + ' 방면 열차만">' + escHtml(nm0) + '</button><i>↔</i><button type="button" class="outd-dirf__b' + (dirf2 === 1 ? ' is-on' : '') + '" data-rt-dirf="1" title="' + escHtml(nm1) + ' 방면 열차만">' + escHtml(nm1) + '</button></b><span>역 ' + seq.length + '개</span></div>' +
+        '<div class="outd-busrt__ttl outd-busrt__ttl--row"><b class="outd-dirf"><button type="button" class="outd-dirf__b' + (dirf2 === -1 ? ' is-on' : '') + '" data-rt-dirf="-1" title="' + escHtml(nm0) + ' 방면 열차만">' + escHtml(nm0) + '</button><i>↔</i><button type="button" class="outd-dirf__b' + (dirf2 === 1 ? ' is-on' : '') + '" data-rt-dirf="1" title="' + escHtml(nm1) + ' 방면 열차만">' + escHtml(nm1) + '</button></b><span>역 ' + seq.length + '개</span></div>' +
         '<button type="button" class="coachm-picker__close" data-rt-close aria-label="닫기">✕</button></div>' +
         (seqs.length > 1 ? '<div class="outd-busrt__dirs" role="tablist">' + seqs.map(function (q, i) {
           return '<button type="button" class="outd-busrt__dir' + (q === seq ? ' is-on' : '') + '" data-rt-dir="' + i + '" role="tab">' + escHtml(ends(q)) + '</button>';
