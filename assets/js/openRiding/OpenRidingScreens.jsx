@@ -8587,7 +8587,22 @@ function OpenRidingGroupCalendarSection(props) {
     function () {
       var s = new Set();
       groupRides.forEach(function (r) {
-        if (!r.isGroupSession) return;
+        if (!r.isGroupSession || r.isPersonalSession) return;
+        var ts = r.date;
+        var d = ts && typeof ts.toDate === 'function' ? ts.toDate() : null;
+        if (!d) return;
+        s.add(dateKey(d.getFullYear(), d.getMonth(), d.getDate()));
+      });
+      return s;
+    },
+    [groupRides]
+  );
+  /** 개인세션이 있는 날 — 클럽 미션 '미수행' 번호 칸 색(연한 하늘색)으로 표시 */
+  var personalSessionDateKeys = useMemo(
+    function () {
+      var s = new Set();
+      groupRides.forEach(function (r) {
+        if (!r.isPersonalSession) return;
         var ts = r.date;
         var d = ts && typeof ts.toDate === 'function' ? ts.toDate() : null;
         if (!d) return;
@@ -8939,6 +8954,7 @@ function OpenRidingGroupCalendarSection(props) {
             var hasAnyRide = allRideDateKeys.has(key);
             var showOtherOnly = !isHostDay && !hasMatch && hasAnyRide;
             var hasGroupSession = groupSessionDateKeys.has(key);
+            var hasPersonalSession = !hasGroupSession && personalSessionDateKeys.has(key);
             var isConfirmedDay = participantConfirmedDateKeys.has(key);
             // 개인레슨 탭: 모임 표시 대신 개인레슨 있는 날만 하늘색 원
             // 개인레슨 있는 날: 개인레슨 탭·일반 캘린더 모두 하늘색 원(그룹세션 등보다 우선)
@@ -8949,10 +8965,11 @@ function OpenRidingGroupCalendarSection(props) {
               hasAnyRide = false;
               showOtherOnly = false;
               hasGroupSession = false;
+              hasPersonalSession = false;
               isConfirmedDay = false;
             }
             var isTodayCell = key === todayYmd;
-            var isTodayWithRide = isTodayCell && (hasGroupSession || isHostDay || hasMatch || showOtherOnly || hasPt);
+            var isTodayWithRide = isTodayCell && (hasGroupSession || hasPersonalSession || isHostDay || hasMatch || showOtherOnly || hasPt);
             var isSel = selectedKey === key;
             var isOutside = cell.adjacent != null;
             /* 이전/다음달 여백 날짜도 라이딩 모임 화면과 동일하게 모임 배지를 표시한다(2026-11).
@@ -8964,7 +8981,7 @@ function OpenRidingGroupCalendarSection(props) {
               /* 다음달 여백은 버튼 전체가 opacity-40 이라 숫자까지 또 흐리면 이중으로 옅어진다 —
                  모임이 있으면 흰 숫자(배지 위), 없으면 slate-400. 이전달 여백은 숫자에만 opacity-40. */
               dayNumClass += isNextAdj
-                ? ((hasPt || hasGroupSession || isHostDay || hasMatch) ? 'text-white font-medium' : 'text-slate-400')
+                ? ((hasPt || hasGroupSession || isHostDay || hasMatch) ? 'text-white font-medium' : hasPersonalSession ? 'text-sky-700 font-medium' : 'text-slate-400')
                 : 'text-slate-400 opacity-40';
             } else if (hasPt) {
               dayNumClass += isPastCell ? 'text-sky-800/55 font-medium' : 'text-white font-semibold drop-shadow-[0_1px_0_rgba(0,0,0,0.2)]';
@@ -8972,6 +8989,8 @@ function OpenRidingGroupCalendarSection(props) {
               /* 그룹세션(인도어 훈련 모임)이 있는 날 — 방장·매칭 여부와 무관하게 항상 녹색으로
                  우선 표시(2026-09 요청). */
               dayNumClass += isPastCell ? 'text-emerald-800/55 font-medium' : 'text-white font-semibold drop-shadow-[0_1px_0_rgba(0,0,0,0.2)]';
+            } else if (hasPersonalSession) {
+              dayNumClass += isPastCell ? 'text-sky-700/55 font-medium' : 'text-sky-700 font-semibold';
             } else if (isHostDay) {
               dayNumClass += isPastCell ? 'text-violet-800/55 font-medium' : 'text-white font-semibold drop-shadow-[0_1px_0_rgba(0,0,0,0.2)]';
             } else if (hasMatch) {
@@ -9026,6 +9045,13 @@ function OpenRidingGroupCalendarSection(props) {
                     }
                     style={openRidingCalBadgeCircleStyle}
                     title="그룹세션 있음"
+                    aria-hidden
+                  />
+                ) : hasPersonalSession ? (
+                  <span
+                    className="absolute z-[1] rounded-full pointer-events-none"
+                    style={Object.assign({}, openRidingCalBadgeCircleStyle, clubMissionStepStyle('todo'), { opacity: isPastCell ? 0.6 : 1 })}
+                    title="개인세션 있음"
                     aria-hidden
                   />
                 ) : isHostDay ? (
