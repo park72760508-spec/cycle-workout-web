@@ -3823,6 +3823,21 @@ function openRidingRideDistanceKmShared(r) {
  * 날짜 선택 목록의 모임 한 행 — 라이딩 모임 화면과 완전히 동일한 마크업.
  * ctx: { userId, onSelectRide, inviteCheckPhone }
  */
+/** 개인세션 라이딩 클릭 → 개인훈련(훈련 준비) 화면. 클럽 전용 워크아웃은 캐시에 없으면 먼저 받아 둔다. 처리하면 true */
+function openRidingOpenPersonalTraining(r) {
+  if (typeof window === 'undefined' || typeof window.selectWorkout !== 'function') return false;
+  var wid = String(r.workoutId);
+  var go = function () { window.selectWorkout(wid); };
+  var svc = window.openRidingGroupService || {};
+  if (String(r.workoutSource) === 'club' && !(window.__clubWorkoutsById && window.__clubWorkoutsById[wid]) && typeof svc.fetchClubWorkouts === 'function') {
+    svc.fetchClubWorkouts(String(r.groupId || '').trim()).then(function (list) {
+      window.__clubWorkoutsById = window.__clubWorkoutsById || {};
+      (list || []).forEach(function (w) { if (w && w.id) window.__clubWorkoutsById[String(w.id)] = w; });
+      go();
+    }).catch(function () { window.showToast && window.showToast('워크아웃을 불러올 수 없습니다.'); });
+  } else go();
+  return true;
+}
 function openRidingRenderMonthRideListRowShared(r, extra, ctx) {
   var ex = extra || {};
   var userId = ctx.userId || '';
@@ -3912,7 +3927,7 @@ function openRidingRenderMonthRideListRowShared(r, extra, ctx) {
       <button
         type="button"
         className="w-full text-left py-2.5 hover:bg-slate-50 px-2 rounded-lg"
-        onClick={function () { onSelectRide(r.id); }}
+        onClick={function () { if (r.isPersonalSession && r.workoutId && openRidingOpenPersonalTraining(r)) return; onSelectRide(r.id); }}
       >
         <div className={titleRowClass}>
           {isSelectedDayListPanel ? (
@@ -9274,6 +9289,8 @@ function OpenRidingCreateForm(props) {
         rideJoinPassword: '',
         /** 그룹세션(인도어 훈련 모임) — CYCLE 클럽 상세에서 생성할 때만 선택 가능 */
         isGroupSession: false,
+        /** 개인세션 — isGroupSession 과 함께 true(표시·클럽 전용 워크아웃 동일), 달력 클릭 시 개인훈련 화면으로 이동 */
+        isPersonalSession: false,
         sessionTimes: ['07:00'],
         workoutId: '',
         workoutSource: ''
@@ -9680,6 +9697,7 @@ function OpenRidingCreateForm(props) {
           var gsExtra = gsEdit
             ? {
                 isGroupSession: true,
+                isPersonalSession: !!ride.isPersonalSession,
                 sessionTimes: [String(ride.departureTime || '07:00')],
                 workoutId: ride.workoutId != null ? String(ride.workoutId) : '',
                 workoutSource: ride.workoutSource ? String(ride.workoutSource) : 'gas'
@@ -10170,6 +10188,7 @@ function OpenRidingCreateForm(props) {
              일반 참석자와 동일하게 "참석 신청" 버튼으로 직접 신청해야 한다(2026-09 요청). */
           participants: [],
           isGroupSession: true,
+          isPersonalSession: !!form.isPersonalSession,
           workoutId: form.workoutId,
           workoutSource: form.workoutSource || 'gas'
         });
@@ -10308,7 +10327,7 @@ function OpenRidingCreateForm(props) {
               onChange={function () {
                 if (editRideId) return;
                 setForm(function (prev) {
-                  return Object.assign({}, prev, { category: 'RUN', level: '중급', isGroupSession: false });
+                  return Object.assign({}, prev, { category: 'RUN', level: '중급', isGroupSession: false, isPersonalSession: false });
                 });
               }}
             />
@@ -10321,21 +10340,34 @@ function OpenRidingCreateForm(props) {
         {formCategory === 'CYCLE' && editRideId && form.isGroupSession ? (
           <label className="flex items-center gap-2 pt-1">
             <input type="checkbox" className="h-4 w-4 accent-violet-600" checked disabled readOnly />
-            <span className="text-sm text-slate-800">그룹세션 (인도어 훈련 모임)</span>
+            <span className="text-sm text-slate-800">{form.isPersonalSession ? '개인세션 (개인훈련 연결)' : '그룹세션 (인도어 훈련 모임)'}</span>
           </label>
         ) : null}
         {formCategory === 'CYCLE' && !editRideId && presetGroupId ? (
-          <label className="flex items-center gap-2 pt-1 cursor-pointer">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-violet-600"
-              checked={!!form.isGroupSession}
-              onChange={function (e) {
-                set('isGroupSession', e.target.checked);
-              }}
-            />
-            <span className="text-sm text-slate-800">그룹세션 (인도어 훈련 모임)</span>
-          </label>
+          <>
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-violet-600"
+                checked={!!form.isGroupSession && !form.isPersonalSession}
+                onChange={function (e) {
+                  setForm(function (prev) { return Object.assign({}, prev, { isGroupSession: e.target.checked, isPersonalSession: false }); });
+                }}
+              />
+              <span className="text-sm text-slate-800">그룹세션 (인도어 훈련 모임)</span>
+            </label>
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-violet-600"
+                checked={!!form.isPersonalSession}
+                onChange={function (e) {
+                  setForm(function (prev) { return Object.assign({}, prev, { isGroupSession: e.target.checked, isPersonalSession: e.target.checked }); });
+                }}
+              />
+              <span className="text-sm text-slate-800">개인세션 (달력에서 개인훈련 화면으로 연결)</span>
+            </label>
+          </>
         ) : null}
       </fieldset>
 

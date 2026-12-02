@@ -752,6 +752,7 @@ export async function createRide(db, hostUserId, input) {
     hostPointRefunded: false,
     participantJoinChargeSp: JOIN_CHARGE_SP,
     isGroupSession: !!input.isGroupSession,
+    isPersonalSession: !!input.isGroupSession && !!input.isPersonalSession,
     workoutId: input.workoutId != null ? String(input.workoutId) : null,
     workoutSource: input.workoutSource != null ? String(input.workoutSource) : null
   };

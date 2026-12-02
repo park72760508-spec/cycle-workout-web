@@ -87,6 +87,7 @@ function adaptOpenRideToFirestoreDoc(row, participants) {
     isContactPublic: Boolean(row.is_contact_public),
     groupId: str(row.group_firestore_doc_id) || "",
     isGroupSession: Boolean(row.is_group_session),
+    isPersonalSession: Boolean(row.is_personal_session),
     workoutId: str(row.workout_id) || "",
     workoutSource: str(row.workout_source) || "",
     gpxUrl: str(row.gpx_url),

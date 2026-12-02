@@ -239,6 +239,7 @@ function mapFirestoreOpenRideToRows(firestoreDocId, d) {
     group_firestore_doc_id: str(d.groupId) || null,
     /* 그룹세션(인도어 훈련 모임) — 클럽 상세 "그룹세션" 토글로 생성된 라이딩(2026-09) */
     is_group_session: Boolean(d.isGroupSession),
+    is_personal_session: Boolean(d.isPersonalSession),
     workout_id: str(d.workoutId) || null,
     workout_source: str(d.workoutSource) || null,
     gpx_url: str(d.gpxUrl),
