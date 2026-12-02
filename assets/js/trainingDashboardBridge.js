@@ -1615,7 +1615,8 @@
       pool.sort(function (a, b) { var wa = /apple|watch|heartcast|워치/i.test(a.name) ? 0 : 1, wb = /apple|watch|heartcast|워치/i.test(b.name) ? 0 : 1; return wa - wb; });
       var pick = pool[0];
       if (!pick) {
-        if (_hrDead.sameTries >= 3 || now - _hrDead.lastSwapAt < 60000) return;
+        // 같은 기기 재연결은 앱의 자체 재구독(8·10·12초)이 끝난 뒤(약 50초)에만
+        if (_hrDead.sameTries >= 3 || now - _hrDead.lastSwapAt < 60000 || now - ref < 50000) return;
         _hrDead.sameTries++;
         pick = { id: curId, name: c.name || '' };
       } else {
