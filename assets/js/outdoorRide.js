@@ -1757,7 +1757,7 @@
       });
     }
     liveStop(el); // 다른 호선으로 바꿀 때 이전 호선 실시간 응답이 목록을 다시 그리지 않게
-    el.__li = li; el.__cur = curIdx; el.__dir = 0; el.__dirf = 0; el.__seqs = null; el.__structKey = null;
+    el.__li = li; el.__cur = curIdx; el.__dir = 0; el.__dirf = -1; el.__seqs = null; el.__structKey = null;
     el.style.setProperty('--ln', ln.c);
     el.innerHTML = '<div class="outd-favpop__card outd-busrt__card" role="dialog" aria-modal="true"><div class="outd-busrt__loading">노선도를 불러오는 중…</div></div>';
     el.style.display = 'flex';
