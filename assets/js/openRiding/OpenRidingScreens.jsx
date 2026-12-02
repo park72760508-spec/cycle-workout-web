@@ -62,7 +62,7 @@ function getOpenRidingMoimCopy(category) {
     navMoimLabel: isRun ? '러닝' : '라이딩',
     navGroupsLabel: isRun ? '크루' : '클럽',
     navMoimAria: isRun ? '러닝 크루 달력' : '라이딩 모임 달력',
-    navHomeAria: isRun ? '홈 — RUN 베이스캠프' : '홈 — 베이스캠프',
+    navHomeAria: isRun ? 'RUN 베이스캠프로 이동' : '베이스캠프로 이동',
     navMenuAria: isRun ? '러닝 크루 하단 메뉴' : '라이딩 모임 하단 메뉴',
     homeScreenId: isRun ? 'runBasecampScreen' : 'basecampScreen',
     groupsListTitle: isRun ? '크루 리스트' : '클럽 리스트',
@@ -4361,14 +4361,12 @@ function OpenRidingBottomGlassNav(props) {
   var navMoimLabel = moimCopy.navMoimLabel || '라이딩';
   var navGroupsLabel = moimCopy.navGroupsLabel || '클럽';
   var navMoimAria = moimCopy.navMoimAria || '라이딩 모임 달력';
-  var navHomeAria = moimCopy.navHomeAria || '홈 — 베이스캠프';
+  var navHomeAria = moimCopy.navHomeAria || '베이스캠프로 이동';
   var navMenuAria = moimCopy.navMenuAria || '라이딩 모임 하단 메뉴';
 
   function iconHome() {
     return (
-      <svg className="open-riding-bottom-glass-nav__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-      </svg>
+      <img className="open-riding-bottom-glass-nav__icon" src="assets/img/camp.svg?v=20261202c1" alt="" aria-hidden="true" style={{ objectFit: 'contain' }} />
     );
   }
 
@@ -4496,7 +4494,7 @@ function OpenRidingBottomGlassNav(props) {
       <OpenRidingGlassNavSlot>
         <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label={navHomeAria}>
           {iconHome()}
-          <span className="open-riding-bottom-glass-nav__label">홈</span>
+          <span className="open-riding-bottom-glass-nav__label">베이스캠프</span>
         </button>
       </OpenRidingGlassNavSlot>
       <OpenRidingGlassNavSlot>
@@ -4585,9 +4583,7 @@ function OpenRidingDetailGlassNav(props) {
 
   function iconHomeNav() {
     return (
-      <svg className="open-riding-bottom-glass-nav__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-      </svg>
+      <img className="open-riding-bottom-glass-nav__icon" src="assets/img/camp.svg?v=20261202c1" alt="" aria-hidden="true" style={{ objectFit: 'contain' }} />
     );
   }
 
@@ -4602,9 +4598,9 @@ function OpenRidingDetailGlassNav(props) {
   var innerContent = (
     <>
       <OpenRidingGlassNavSlot>
-        <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label="홈 — 베이스캠프">
+        <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label="베이스캠프로 이동">
           {iconHomeNav()}
-          <span className="open-riding-bottom-glass-nav__label">홈</span>
+          <span className="open-riding-bottom-glass-nav__label">베이스캠프</span>
         </button>
       </OpenRidingGlassNavSlot>
       <OpenRidingGlassNavSlot>
