@@ -2476,6 +2476,15 @@ function indivHandleSegmentCountdown(countdownValue, status) {
                               status.countdownRemainingSec >= 0 && 
                               status.state !== 'running');
     
+    // 시작 카운트다운이 취소됨(Coach 재접속이 대기 상태로 되돌림 등) — 남은 숫자 오버레이 닫기
+    if (status.state === 'idle' && startCountdownActive) {
+        startCountdownActive = false;
+        goDisplayTime = null;
+        lastCountdownValue = null;
+        indivStopSegmentCountdown();
+        return;
+    }
+
     // 시작 카운트다운 처리 (5, 4, 3, 2, 1, GO!!)
     if (isStartCountdown && countdownValue !== null && countdownValue >= 0) {
         startCountdownActive = true; // 시작 카운트다운 활성화
@@ -3620,6 +3629,13 @@ function checkAllSegmentsComplete(status, currentState, currentSegmentIndex) {
         // segmentRemainingTime 확인
         if (status.segmentRemainingTime !== undefined && status.segmentRemainingTime !== null && status.segmentRemainingTime <= 0) {
             return true;
+        }
+        // Coach 가 기록한 구간 내 경과가 있으면 그것이 기준(Coach 공백 뒤 로컬 시계는 앞서 있음)
+        const seElapsed = status.segmentElapsedSec;
+        if (seElapsed !== undefined && seElapsed !== null && Number.isFinite(Number(seElapsed))) {
+            const segC = window.currentWorkout.segments[currentSegmentIndex];
+            const durC = segC ? Number(segC.duration_sec || segC.duration) || 0 : 0;
+            return durC > 0 && Number(seElapsed) >= durC;
         }
         // 로컬 시간으로 계산
         if (bluetoothIndividualSegmentStartTime) {

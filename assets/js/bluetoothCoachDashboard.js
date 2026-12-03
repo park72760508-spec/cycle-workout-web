@@ -1431,6 +1431,7 @@ async function setupFirebaseSubscriptions() {
       if (status) {
         window.bluetoothCoachState._lastStatus = status;
         bluetoothCoachTrackController(status);
+        bluetoothCoachYieldIfSuperseded(status);
         updateTrainingStatus(status);
       }
     } catch (e) {
@@ -2504,7 +2505,50 @@ function bluetoothCoachIsControlledByOther() {
 window.bluetoothCoachIsControlledByOther = bluetoothCoachIsControlledByOther;
 
 function bluetoothCoachControllerFields() {
-  return { controllerId: getBluetoothCoachClientId(), controllerAt: Date.now() };
+  const S = window.bluetoothCoachState;
+  const f = { controllerId: getBluetoothCoachClientId(), controllerAt: Date.now() };
+  if (S.startTime && S._controlSeq) f.controlSeq = S._controlSeq; // 동시 인계 시 낮은 번호 화면이 곧바로 내려놓게
+  return f;
+}
+
+/** 제어권 번호 — 시작·재개·인계 때마다 증가(기기 시계가 어긋나도 항상 직전 값보다 큼). 더 큰 번호를 본 화면은 타이머를 내려놓는다. */
+function bluetoothCoachClaimControl() {
+  const S = window.bluetoothCoachState;
+  const last = Number(S._lastStatus && S._lastStatus.controlSeq) || 0;
+  S._controlSeq = Math.max(Date.now(), last + 1, (S._controlSeq || 0) + 1);
+  return S._controlSeq;
+}
+
+/** 다른 Coach 화면이 제어권을 가져갔으면 이 화면의 타이머를 멈추고 관찰자로 전환(두 화면이 동시에 기록하지 않게) */
+function bluetoothCoachYieldIfSuperseded(status) {
+  const S = window.bluetoothCoachState;
+  if (!S.startTime || !(Number(status && status.controlSeq) > (S._controlSeq || 0))) return;
+  clearTimeout(S._timerHandle);
+  S.startTime = null;
+  S.segmentStartTime = null;
+  S.pausedTime = 0;
+  if (S.segmentCountdownActive) stopBluetoothCoachSegmentCountdown();
+}
+
+/**
+ * 인계 시 이어갈 위치 계산 — 마지막 기록 이후 흐른 시간(running 일 때만)을 더해 구간을 넘긴다.
+ * shortcut: 공백은 이전 컨트롤러의 controllerAt(기기 시계) 기준이며 10분을 넘으면 더하지 않음. 기기 간 시계 오차가 문제되면 RTDB 서버 시각으로 교체.
+ */
+function bluetoothCoachResumePoint(status, segments, nowMs) {
+  let gap = status.state === 'running' ? Math.floor((nowMs - Number(status.controllerAt)) / 1000) : 0;
+  if (!(gap > 0 && gap <= 600)) gap = 0;
+  const last = segments.length - 1;
+  const durOf = (i) => Number(segments[i] && (segments[i].duration_sec || segments[i].duration)) || 0;
+  let idx = Math.max(0, Math.min(last, Number(status.segmentIndex) || 0));
+  const elapsed = Math.max(0, Number(status.elapsedTime) || 0);
+  let seg = Number(status.segmentElapsedSec);
+  if (!Number.isFinite(seg)) {
+    seg = elapsed;
+    for (let i = 0; i < idx; i++) seg -= durOf(i);
+  }
+  seg = Math.max(0, seg) + gap;
+  while (idx < last && seg >= durOf(idx)) { seg -= durOf(idx); idx++; }
+  return { segmentIndex: idx, segmentElapsed: Math.min(seg, durOf(idx)), elapsed: elapsed + gap };
 }
 
 function bluetoothCoachBlockedByOther() {
@@ -3850,6 +3894,8 @@ function startBluetoothCoachTraining() {
       state: 'running',
       segmentIndex: 0,
       elapsedTime: 0,
+      segmentElapsedSec: 0,
+      controlSeq: bluetoothCoachClaimControl(),
       ...bluetoothCoachControllerFields()
     };
     
@@ -3967,6 +4013,7 @@ function resumeBluetoothCoachTraining() {
     const sessionId = getBluetoothCoachSessionId();
     bluetoothCoachRtdbUpdate(`sessions/${sessionId}/status`, {
       state: 'running',
+      controlSeq: bluetoothCoachClaimControl(),
       ...bluetoothCoachControllerFields()
     }).catch(e => console.warn('[Bluetooth Coach] 재개 상태 전송 실패:', e));
   }
@@ -4082,7 +4129,8 @@ function skipCurrentBluetoothCoachSegmentTraining() {
     const currentSegment = segments[currentSegIndex];
     
     const updateData = {
-      segmentIndex: currentSegIndex
+      segmentIndex: currentSegIndex,
+      segmentElapsedSec: 0
     };
     
     // 현재 세그먼트의 target_type과 target_value도 함께 업데이트
@@ -4132,7 +4180,8 @@ function skipCurrentBluetoothCoachSegmentTraining() {
  * 훈련 타이머 (Indoor Training의 startTrainingTimer 참고)
  */
 function startBluetoothCoachTrainingTimer() {
-  if (window.bluetoothCoachState.trainingState !== 'running') return;
+  clearTimeout(window.bluetoothCoachState._timerHandle); // 타이머 체인은 항상 하나
+  if (window.bluetoothCoachState.trainingState !== 'running' || !window.bluetoothCoachState.startTime) return;
   
   const now = Date.now();
   
@@ -4323,7 +4372,8 @@ function startBluetoothCoachTrainingTimer() {
             const currentSegment = segments[currentSegIndex];
             
             const updateData = {
-              segmentIndex: currentSegIndex
+              segmentIndex: currentSegIndex,
+              segmentElapsedSec: 0
             };
             
             // 현재 세그먼트의 target_type과 target_value도 함께 업데이트
@@ -4387,7 +4437,7 @@ function startBluetoothCoachTrainingTimer() {
         if (!(delay >= 20 && delay <= 1100)) delay = 1000;
       }
     } catch (eD) { delay = 1000; }
-    setTimeout(startBluetoothCoachTrainingTimer, delay);
+    window.bluetoothCoachState._timerHandle = setTimeout(startBluetoothCoachTrainingTimer, delay);
   }
 }
 
@@ -4827,4 +4877,84 @@ if (typeof window !== 'undefined') window.confirmCoachPcClearSlots = confirmCoac
       if (se != null && typeof updateBluetoothCoachLapTime === 'function') updateBluetoothCoachLapTime();
     } catch (e) {}
   }, 100);
+})();
+
+/*
+ * 2026-12-04 Coach 재접속 인계: 타이머는 시작한 화면의 메모리에만 있어, 그 화면이 닫히면 새로 접속한 Coach 는 관찰자로 남고
+ * 구간이 넘어가지 않았다(휴대폰 랩카운트다운이 1에서 정지). 컨트롤러 하트비트가 8초 이상 멈추면 보고 있는 Coach 화면이 이어받는다.
+ * 일시정지 중에는 타이머가 없으므로 컨트롤러가 3초마다 하트비트만 보낸다.
+ */
+(function bluetoothCoachTakeover() {
+  var STALE_MS = 8000, PAUSED_STALE_MS = 70000, busy = false, lastBeat = 0; // 숨겨진 탭은 타이머가 분당 1회로 느려짐 → 일시정지는 70초
+  function screenActive() {
+    return ['bluetoothTrainingCoachScreen', 'bluetoothCoachMobileScreen'].some(function (id) {
+      var el = document.getElementById(id);
+      return !!(el && el.classList.contains('active'));
+    });
+  }
+  setInterval(function () {
+    var S = window.bluetoothCoachState;
+    if (!S) return;
+    var st = S._lastStatus;
+    if (S.startTime && S.trainingState === 'paused' && Date.now() - lastBeat >= 3000) {
+      lastBeat = Date.now();
+      bluetoothCoachRtdbUpdate('sessions/' + getBluetoothCoachSessionId() + '/status', bluetoothCoachControllerFields()).catch(function () {});
+      return;
+    }
+    if (busy || S.startTime || !st || !st.controllerId || document.hidden || !screenActive()) return;
+    if (st.state !== 'running' && st.state !== 'paused' && st.state !== 'countdown') return;
+    if (Date.now() - (S._ctlSeenAt || Date.now()) < (st.state === 'paused' ? PAUSED_STALE_MS : STALE_MS)) return;
+    if (Date.now() - (S._localCountdownAt || 0) < 15000) return;
+    var w = S.currentWorkout;
+    if (!w || !Array.isArray(w.segments) || !w.segments.length) return;
+    busy = true;
+    var path = 'sessions/' + getBluetoothCoachSessionId() + '/status';
+    // 서버를 한 번 더 읽어 확인 — 이 화면의 수신이 끊긴 것뿐이면 인계하지 않는다(조회 실패 시에도 인계 안 함)
+    bluetoothCoachRest('GET', path, undefined, 6000).then(function (cur) {
+      if (!cur || S.startTime) return;
+      if (cur.state !== st.state || cur.controllerAt !== st.controllerAt || cur.controllerId !== st.controllerId) {
+        S._lastStatus = cur;
+        bluetoothCoachTrackController(cur);
+        return;
+      }
+      if (cur.state === 'countdown') { // 시작 카운트다운 중 끊김: 대기 상태로 돌려 다시 시작할 수 있게
+        return bluetoothCoachRtdbUpdate(path, { state: 'idle', countdownRemainingSec: null, controllerId: null, controllerAt: null });
+      }
+      var now = Date.now();
+      var p = bluetoothCoachResumePoint(cur, w.segments, now);
+      S.trainingState = cur.state;
+      S.currentSegmentIndex = p.segmentIndex;
+      S.totalElapsedTime = p.elapsed;
+      S.segmentElapsedTime = p.segmentElapsed;
+      S.startTime = now - p.elapsed * 1000;
+      S.segmentStartTime = now - p.segmentElapsed * 1000;
+      S.pausedTime = cur.state === 'paused' ? now : 0;
+      S.segmentCountdownActive = false;
+      S.countdownTriggered = Array(w.segments.length).fill(false);
+      S._countdownFired = {};
+      S._prevRemainMs = {};
+      var seg = w.segments[p.segmentIndex] || {};
+      var data = Object.assign({
+        controlSeq: bluetoothCoachClaimControl(),
+        segmentIndex: p.segmentIndex,
+        elapsedTime: p.elapsed,
+        segmentElapsedSec: p.segmentElapsed,
+        segmentTargetType: seg.target_type || 'ftp_pct',
+        segmentTargetValue: seg.target_value !== undefined ? seg.target_value : null
+      }, bluetoothCoachControllerFields());
+      bluetoothCoachRtdbUpdate(path, data).catch(function (e) { console.warn('[Bluetooth Coach] 제어 인계 전송 실패:', e); });
+      var cd = document.getElementById('bluetoothCoachObserverCountdown');
+      if (cd) cd.style.display = 'none';
+      updateCurrentSegmentInfo();
+      updateScoreboard();
+      updateBluetoothCoachLapTime();
+      updateBluetoothCoachTrainingButtons();
+      updateWorkoutSegmentGraphForBluetoothCoach(w, p.segmentIndex);
+      activateBluetoothCoachWakeLock();
+      startBluetoothCoachTrainingTimer(); // paused 면 바로 반환(재개 시 시작)
+      if (typeof showToast === 'function') showToast('이 화면에서 훈련 제어를 이어받았습니다.', 'success');
+    }).catch(function (e) {
+      console.warn('[Bluetooth Coach] 제어 인계 확인 실패:', e);
+    }).finally(function () { busy = false; });
+  }, 1000);
 })();
