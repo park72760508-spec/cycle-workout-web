@@ -4584,7 +4584,7 @@
   <script defer src="assets/js/reactPropTypesBridge.js"></script>
   <script defer src="assets/js/stelvioScreenErrorBoundary.js?v=20260930a"></script>
   <script defer src="https://unpkg.com/recharts@2.10.0/umd/Recharts.js"></script>
-  <script src="assets/js/garminConnect.js?v=20261205aiblock"></script>
+  <script src="assets/js/garminConnect.js?v=20261205badge"></script>
   <script defer src="assets/js/useRiderAnalysis.js"></script>
   <script defer src="assets/js/stelvio/stelvioOneHourAbility.js"></script>
   <script defer src="assets/js/dynamicFtpCalculation.js"></script>
@@ -5499,7 +5499,6 @@
   <!-- 오픈 라이딩방 (헤더·뒤로가기는 React OpenRidingRoomApp에서 처리) -->
   <div id="openRidingRoomScreen" class="screen open-riding-room-screen-root" style="display: none;">
     <div id="open-riding-react-root" class="open-riding-react-root" aria-live="polite"></div>
-    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
   </div>
 
   <!-- 제휴사 화면 (React AffiliateApp) -->
@@ -9493,11 +9492,14 @@
             <img src="assets/img/garmin-connect-tile.png" alt="Garmin Connect" style="height: 1.5em; width: auto; vertical-align: middle;" />
             <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin Connect 계정 연결하기</span>
           </div>
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-            <button type="button" class="btn" id="btnConnectGarmin" onclick="connectGarmin()" style="min-width: 200px; height: 48px; padding: 0 20px; border: none; border-radius: 4px; background: #000; color: #fff; font-weight: 700; cursor: pointer;">Garmin Connect 연결하기</button>
-            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin Connect 연결 해제</button>
+          <!-- 공식 "works with" 배지(변형 금지). 폭 387px = 높이 88px. shortcut: 좁은 휴대폰에서는 88px 미만, Garmin 지적 시 조정 -->
+          <div style="display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 387px; margin: 0 auto;">
+            <button type="button" id="btnConnectGarmin" onclick="connectGarmin()" aria-label="Garmin Connect 연결하기" style="display: block; width: 100%; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; opacity: 1;">
+              <img src="assets/img/garmin-works-with-badge.png" alt="works with the app Garmin Connect" width="1161" height="264" style="display: block; width: 100%; height: auto;" />
+            </button>
+            <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 0; line-height: 1.45;"></p>
+            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="width: 100%; height: 44px; margin: 0; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer; box-sizing: border-box;">Garmin Connect 연결 해제</button>
           </div>
-          <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
           <p style="text-align: center; font-size: 12px; color: #6b7280; margin: 12px 0 0 0;">
             연결하면 <a href="/privacy.html" onclick="event.preventDefault(); openPrivacyPolicyModal(); return false;" style="color: #6b7280; text-decoration: underline;">개인정보처리방침</a>에 동의하는 것으로 봅니다. Garmin 데이터는 AI 분석에 사용하지 않습니다.
           </p>
@@ -30343,7 +30345,7 @@
        defer가 반드시 필요 — 없으면 이 스크립트가 문서 위치에서 즉시(React 로드 전에) 실행되어
        "React is not defined" 등 오류가 난다. -->
   <script defer src="assets/js/workoutDifficulty.js?v=20260929a"></script>
-  <script defer src="assets/js/openRiding/OpenRidingScreens.compiled.js?v=20261202ps4"></script>
+  <script defer src="assets/js/openRiding/OpenRidingScreens.compiled.js?v=20261205note"></script>
   <script>
     (function() {
       var openRidingReactRoot = null;
@@ -37084,7 +37086,6 @@
       <!-- Dashboard Root Container: 대시보드 본 화면만 포함, 스피너와 별도 -->
       <div id="performance-dashboard-container" style="width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none;">
         <div id="dashboard-root"></div>
-        <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
       </div>
     </div>
   </div>
@@ -37109,7 +37110,6 @@
       </div>
       <div id="run-dashboard-container" style="width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none;">
         <div id="run-dashboard-root"></div>
-        <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
       </div>
     </div>
   </div>
@@ -43075,6 +43075,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
               </button>
             </div>
           </header>
+          <div className="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
           
           <div className="px-4 py-6 space-y-6 pb-32">
             <div className="grid grid-cols-2 gap-3">
@@ -46080,7 +46081,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script src="assets/js/runDashboard/components/RunHexagonTendencyCard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/runDashboard/stelvioHexagonRankLog.js"></script>
   <script src="assets/js/runDashboard/components/StelvioHexagonRanksCard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runDashboard/RunDashboard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runDashboard/RunDashboard.jsx?v=20261205note" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/stelvio/StelvioRankingDistributionChart.jsx?v=20261026spdmax" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/competition/competitionApi.js"></script>
   <script defer src="assets/js/competition/competitionBottomSheet.js?v=applicants-popup-20260906"></script>

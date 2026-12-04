@@ -247,6 +247,7 @@
             <span className="w-10 shrink-0" aria-hidden="true" />
           </div>
         </header>
+        <div className="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
 
         {/* Level 1: Hero - RunAICoachHeroCard */}
         <section className="px-4 pt-6">
