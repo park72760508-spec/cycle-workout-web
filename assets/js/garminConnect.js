@@ -43,8 +43,9 @@
   // ── 일지 출처 탭 (STRAVA / Garmin / STELVIO) ──
   var SOURCES = [
     { key: 'strava', label: 'STRAVA', icon: 'assets/img/strava2.png' },
-    { key: 'garmin', label: 'Garmin' }, // 타일은 최소 88px 지침이 있어 탭에는 글자만
-    { key: 'stelvio', label: 'STELVIO' }
+    // shortcut: Garmin 타일 가이드의 최소 88px 미달(사용자 요청, STRAVA 로고와 같은 크기). 30일 통지 검토 결과에 따라 조정
+    { key: 'garmin', label: 'Garmin', icon: 'assets/img/garmin-connect-tile.png' },
+    { key: 'stelvio', label: 'STELVIO', icon: 'assets/img/stelvio-logo-cut.png' }
   ];
 
   /** 하루치 로그를 출처별로 나눈다. views: Garmin 보기 전용 사본 [{run, log}] */
