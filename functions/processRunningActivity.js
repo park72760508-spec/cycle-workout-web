@@ -495,4 +495,5 @@ module.exports = {
   fetchStravaActivityDetailForOwner,
   mergeRunningDailyRouteProfile,
   processRunningActivity,
+  mapStravaRunningToActivityRow,
 };

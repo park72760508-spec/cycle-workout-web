@@ -40519,3 +40519,11 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 /* Garmin 출처 표시 (Garmin API Brand Guidelines) */
 .garmin-attribution { font-size: 12px; font-weight: 600; color: #475569; margin: 0 0 6px; padding: 0 2px; text-align: left; }
 .garmin-data-note { flex-shrink: 0; font-size: 11px; line-height: 1.4; color: #64748b; text-align: center; padding: 4px 12px; }
+
+/* 일지 출처 탭 (STRAVA / Garmin / STELVIO) */
+.source-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 12px; padding: 4px; border-radius: 10px; background: #f1f5f9; }
+.source-tab { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #475569; font-size: 13px; font-weight: 700; cursor: pointer; }
+.source-tab img { width: 18px; height: 18px; }
+.source-tab.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, .18); }
+.source-tab:disabled { opacity: .35; cursor: default; filter: grayscale(1); }
+.source-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }

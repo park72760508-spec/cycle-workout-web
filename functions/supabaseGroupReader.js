@@ -1062,6 +1062,7 @@ async function fetchUserRunActivitiesRecent(firebaseUid, limit = 400) {
 }
 
 module.exports = {
+  mapActivityRowToTrainingLog,
   fetchOpenRideByFirestoreId,
   fetchOpenRidesInDateRange,
   fetchRidingGroupByFirestoreId,

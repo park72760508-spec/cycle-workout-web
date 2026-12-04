@@ -45,9 +45,10 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   process.env.GARMIN_CLIENT_ID = "cid";
   const garmin = require("../../functions/garmin");
   const inbox = [];
+  const views = [];
   const db = { collection: (n) => ({
     add: async (d) => inbox.push(d),
-    doc: () => ({ get: async () => ({ data: () => ({}) }) }),
+    doc: () => ({ get: async () => ({ data: () => ({}) }), collection: () => ({ doc: (id) => ({ set: async (d) => views.push({ id, ...d }) }) }) }),
     where: () => { const q = { get: async () => ({ empty: false, docs: [{ id: "uid1", data: () => ({}) }] }), limit: () => q }; return q; },
   }) };
   const admin = { firestore: () => db };
@@ -63,7 +64,10 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   await garmin.processInboxDoc({ data: () => inbox[0], ref: { delete: async () => { deleted = true; } } }, {
     admin,
     supabaseDualWriteServer: { resolveSupabaseUserIdForFirebaseUid: async () => null },
-    processStravaActivity: async (_db, _o, id, opt) => { saved.push([id, opt.userId, opt.prefetched.activity.average_watts]); return {}; },
+    processStravaActivity: async (_db, _o, id, opt) => {
+      if (opt.viewOnly) return { logDoc: { activity_id: id, date: "2025-12-04", earned_points: 9 } };
+      saved.push([id, opt.userId, opt.prefetched.activity.average_watts]); return {};
+    },
   });
   assert.deepStrictEqual(saved, [["garmin-7", "uid1", 200]]);
   assert.ok(deleted);
@@ -73,10 +77,11 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   const tokenRef = { get: async () => ({ exists: !!token, data: () => token }), update: async (v) => Object.assign(token, v), delete: async () => { token = null; calls.push("token"); } };
   const empty = { size: 0, docs: [] };
   const q = { where: () => q, get: async () => empty };
+  assert.deepStrictEqual([views.length, views[0].id, views[0].run, JSON.parse(views[0].json).earned_points], [1, "garmin-7", false, 0]);
   const db2 = { collection: (n) => ({
     add: async (d) => inbox.push(d),
     where: () => ({ get: async () => ({ docs: [{ id: "uid1", ref: tokenRef }] }) }),
-    doc: () => (n === "garminTokens" ? tokenRef : { collection: (c) => ({ where: q.where, doc: (d) => ({ delete: async () => calls.push(c + "/" + d) }) }) }),
+    doc: () => (n === "garminTokens" ? tokenRef : { collection: (c) => ({ get: async () => ({ docs: c === "garminViews" ? [{ ref: { delete: async () => calls.push("garminViews/garmin-7") } }] : [] }), where: q.where, doc: (d) => ({ delete: async () => calls.push(c + "/" + d) }) }) }),
   }) };
   const admin2 = { firestore: Object.assign(() => db2, { FieldPath: { documentId: () => "__name__" } }) };
   inbox.length = 0;
@@ -89,7 +94,7 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   };
   const run = () => garmin.processInboxDoc({ data: () => inbox[0], ref: { delete: async () => {} } }, { admin: admin2, supabaseDualWriteServer: sds });
   await run();
-  assert.deepStrictEqual(calls, ["rides:garmin-%", "activities:garmin-%", "daily_route_profiles/2026-12-05", "sync", "token"]);
+  assert.deepStrictEqual(calls, ["rides:garmin-%", "activities:garmin-%", "garminViews/garmin-7", "daily_route_profiles/2026-12-05", "sync", "token"]);
   token = { garminUserId: "g1" }; calls.length = 0;
   await run();
   assert.deepStrictEqual(calls, []);
@@ -149,5 +154,13 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   reply = { success: true, allowed: true };
   assert.strictEqual((await w.fetch(claude, {})).status, 200);
   assert.strictEqual(sent.length, 2);
+  // 일지 출처 탭: STRAVA / Garmin(사본 포함, 중복 제거) / STELVIO 분류
+  const win = { fetch: async () => {}, location: { search: "" }, document: { addEventListener: () => {} }, addEventListener: () => {}, URLSearchParams };
+  new Function("window", "URLSearchParams", require("fs").readFileSync(__dirname + "/../../assets/js/garminConnect.js", "utf8"))(win, URLSearchParams);
+  const day = [{ activity_id: "1", source: "strava" }, { activity_id: "garmin-2", source: "strava" }];
+  day._companionStelvioLogs = [{ activity_id: "s1", source: "stelvio" }];
+  const view = (id, run, date) => ({ run, log: { activity_id: id, date } });
+  const g = win.groupLogsBySource(day, [view("garmin-2", false, "d"), view("garmin-3", false, "d"), view("garmin-4", true, "d"), view("garmin-5", false, "x")], "d", false);
+  assert.deepStrictEqual([g.strava, g.garmin, g.stelvio].map((a) => a.map((l) => l.activity_id)), [["1"], ["garmin-2", "garmin-3"], ["s1"]]);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });

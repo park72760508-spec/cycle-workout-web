@@ -40,6 +40,65 @@
     return json;
   }
 
+  // ── 일지 출처 탭 (STRAVA / Garmin / STELVIO) ──
+  var SOURCES = [
+    { key: 'strava', label: 'STRAVA', icon: 'assets/img/strava2.png' },
+    { key: 'garmin', label: 'Garmin' }, // 타일은 최소 88px 지침이 있어 탭에는 글자만
+    { key: 'stelvio', label: 'STELVIO' }
+  ];
+
+  /** 하루치 로그를 출처별로 나눈다. views: Garmin 보기 전용 사본 [{run, log}] */
+  w.groupLogsBySource = function (logs, views, date, run) {
+    logs = logs || [];
+    var seen = {};
+    logs.forEach(function (l) { seen[String(l.activity_id)] = true; });
+    var isStrava = function (l) { return String(l.source || '').toLowerCase() === 'strava'; };
+    var strava = logs.filter(function (l) { return isStrava(l) && !w.isGarminLog(l); });
+    if (logs._companionStelvioLogs) strava._companionStelvioLogs = logs._companionStelvioLogs;
+    return {
+      strava: strava,
+      garmin: logs.filter(w.isGarminLog).concat((views || []).filter(function (v) {
+        return v.run === run && v.log.date === date && !seen[String(v.log.activity_id)];
+      }).map(function (v) { return v.log; })),
+      stelvio: logs.filter(function (l) { return !isStrava(l) && !w.isGarminLog(l); }).concat(logs._companionStelvioLogs || [])
+    };
+  };
+
+  /** 일지 화면용 훅. 반환: { logs: 선택 출처의 로그, source, tabs: 탭 요소 | null } */
+  w.useGarminSourceTabs = function (date, logs, run) {
+    var R = w.React;
+    var viewsState = R.useState([]);
+    var pickState = R.useState('');
+    R.useEffect(function () {
+      var alive = true;
+      var load = function () {
+        // shortcut: 공개 전에는 관리자만 조회(함수 호출 비용). 공개 시 Garmin 연결 회원 기준으로 변경
+        if (String((w.currentUser && w.currentUser.grade) || '') !== '1') return;
+        call('views').then(function (r) { if (alive) viewsState[1](r.views || []); }, function () {});
+      };
+      load();
+      w.addEventListener('journal-training-logs-refresh', load);
+      return function () { alive = false; w.removeEventListener('journal-training-logs-refresh', load); };
+    }, []);
+    return R.useMemo(function () {
+      var groups = w.groupLogsBySource(logs, viewsState[0], date, !!run);
+      // shortcut: 30일 통지 기간에는 관리자와 Garmin 기록이 있는 날에만 탭 표시. 공개 시 이 조건 제거
+      var isAdmin = String((w.currentUser && w.currentUser.grade) || '') === '1';
+      var first = SOURCES.filter(function (s) { return groups[s.key].length; })[0];
+      if (!date || !first || !(isAdmin || groups.garmin.length)) return { logs: logs, source: '', tabs: null };
+      var source = groups[pickState[0]] && groups[pickState[0]].length ? pickState[0] : first.key;
+      var tabs = R.createElement('div', { className: 'source-tabs', role: 'group', 'aria-label': '기록 출처 선택' },
+        SOURCES.map(function (s) {
+          return R.createElement('button', {
+            key: s.key, type: 'button', className: 'source-tab' + (s.key === source ? ' is-active' : ''),
+            disabled: !groups[s.key].length, 'aria-pressed': s.key === source,
+            onClick: function () { pickState[1](s.key); }
+          }, s.icon ? R.createElement('img', { src: s.icon, alt: '' }) : null, s.label);
+        }));
+      return { logs: groups[source], source: source, tabs: tabs };
+    }, [logs, viewsState[0], pickState[0], date]);
+  };
+
   // ── AI 차단 지점 ──
   // AI 호출은 모두 브라우저 fetch 로 나가므로 여기 한 곳에서 막는다. 새 AI 기능도 자동 적용된다.
   var AI_SEND = /generativelanguage\.googleapis\.com\/[^?]*:(streamGenerateContent|generateContent)|api\.anthropic\.com\/v1\/messages/;

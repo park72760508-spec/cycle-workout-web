@@ -23,6 +23,11 @@
     var YearlyChart = window.RunJournalYearlyChart;
     var Sheet = window.RunJournalDetailBottomSheet;
 
+    var bySource = window.useGarminSourceTabs
+      ? window.useGarminSourceTabs(data.selectedDate, data.logsForSelectedDate, true)
+      : { logs: data.logsForSelectedDate, source: '', tabs: null };
+    var routeDoc = bySource.source && bySource.source !== 'strava' ? null : data.dailyRouteDoc;
+
     useLayoutEffect(function () {
       var container = document.getElementById('run-journal-react-root');
       if (container) container.scrollTop = 0;
@@ -53,11 +58,12 @@
         yearlyPacePrByYear: data.yearlyPacePrByYear,
         effortsByActivityId: data.effortsByActivityId
       }) : null,
+      bySource.tabs,
       Summary ? R.createElement(Summary, {
-        key: data.journalSelectionKey || data.selectedDate || 'run-summary',
+        key: (data.journalSelectionKey || data.selectedDate || 'run-summary') + bySource.source,
         selectedDate: data.selectedDate,
-        logs: data.logsForSelectedDate,
-        dailyRouteDoc: data.dailyRouteDoc,
+        logs: bySource.logs,
+        dailyRouteDoc: routeDoc,
         onShowDetail: data.openDetailSheet
       }) : null,
       MonthlySummary ? R.createElement(MonthlySummary, {
@@ -73,7 +79,7 @@
       Sheet ? R.createElement(Sheet, {
         open: data.detailSheetOpen,
         onClose: data.closeDetailSheet,
-        logs: data.logsForSelectedDate,
+        logs: bySource.logs,
         selectedDate: data.selectedDate,
         yearlyPacePrByYear: data.yearlyPacePrByYear
       }) : null

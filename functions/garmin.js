@@ -225,6 +225,29 @@ function slimDetail(item) {
   };
 }
 
+/* ───────── 보기 전용 사본 ───────── */
+
+/**
+ * 일지의 Garmin 탭용 사본(users/{uid}/garminViews, 규칙 없음 = 서버만 접근).
+ * 같은 활동이 Strava 에 있어 rides/activities 에서 빠져도 남는다. 합산·랭킹·AI 입력에는 쓰지 않는다.
+ */
+async function saveGarminView(db, userId, shaped, processStravaActivity) {
+  const activity = { ...shaped.activity }; // 저장 파이프라인이 값을 고치므로 사본을 넘긴다
+  let log;
+  if (shaped.run) {
+    const row = require("./processRunningActivity").mapStravaRunningToActivityRow(activity, userId);
+    log = row && require("./supabaseGroupReader").mapActivityRowToTrainingLog(row);
+  } else {
+    const result = await processStravaActivity(db, 0, activity.id, { userId, prefetched: { ...shaped, activity }, viewOnly: true });
+    if (result && result.error) throw new Error(result.error);
+    log = result && result.logDoc && { ...result.logDoc, earned_points: 0 };
+  }
+  if (!log) return;
+  // 배열 중첩은 Firestore 에 못 넣으므로 문자열로 보관
+  await db.collection("users").doc(userId).collection("garminViews").doc(activity.id)
+    .set({ date: log.date, run: shaped.run, json: JSON.stringify(log) });
+}
+
 /* ───────── 중복(Strava ↔ Garmin) ───────── */
 
 /** 같은 날짜의 같은 활동으로 보이는 외부기기 기록 activity_id 목록. table: rides(라이딩) | activities(러닝) */
@@ -321,6 +344,7 @@ async function deleteGarminData(admin, supabaseDualWriteServer, userId) {
     }
   }
   const idField = admin.firestore.FieldPath.documentId();
+  for (const d of (await userRef.collection("garminViews").get()).docs) await d.ref.delete();
   const logs = await userRef.collection("logs").where(idField, ">=", ID_PREFIX).where(idField, "<", `${ID_PREFIX}\uf8ff`).get();
   for (const d of logs.docs) await d.ref.delete();
   // 합쳐 둔 일별 경로 캐시에도 좌표가 남으므로 삭제(일지는 남은 기록으로 다시 그린다)
@@ -394,7 +418,7 @@ async function hasGarminRecords(supabaseDualWriteServer, uid) {
   return false;
 }
 
-/** 환경설정 화면 API. action: status | start | confirm | disconnect | aiAllowed */
+/** 환경설정 화면 API. action: status | start | confirm | disconnect | views | aiAllowed */
 async function handleConnect(req, res, { admin, verifyAuth, setCors, supabaseDualWriteServer }) {
   setCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).send("");
@@ -412,6 +436,10 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors, supabaseDua
         activityAllowed: !!t && activityAllowed(t),
         expired: !!t && !!t.refreshExpiresAt && t.refreshExpiresAt < Date.now(),
       });
+    }
+    if (action === "views") {
+      const snap = await db.collection("users").doc(uid).collection("garminViews").orderBy("date", "desc").limit(500).get();
+      return res.json({ success: true, views: snap.docs.map((d) => ({ run: !!d.data().run, log: JSON.parse(d.data().json) })) });
     }
     if (action === "aiAllowed") {
       // 관리자·부관리자가 다른 회원을 분석할 때는 그 회원 기록도 확인
@@ -551,6 +579,7 @@ async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processSt
   const userId = owner.docs[0].id;
   const shaped = toStravaShape(JSON.parse(zlib.gunzipSync(data.gz).toString("utf8")));
   if (shaped) {
+    await saveGarminView(db, userId, shaped, processStravaActivity);
     const logLike = {
       activity_id: shaped.activity.id,
       date: shaped.activity.start_date_local.slice(0, 10),

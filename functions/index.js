@@ -2329,6 +2329,9 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
     return { userId, activityId, userTss: 0, isNew: false };
   }
 
+  // Garmin 보기 전용 사본: 같은 항목을 계산만 하고 저장·포인트·랭킹에는 반영하지 않는다
+  if (options.viewOnly) return { userId, activityId, logDoc };
+
   const isNew = !(await stravaLogRead.hasStravaActivityLog(db, userId, activityId, {
     supabaseDualWriteServer,
   }));

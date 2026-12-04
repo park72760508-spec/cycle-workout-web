@@ -44,6 +44,12 @@
     var DetailBottomSheet = window.JournalDetailBottomSheet;
     var MonthlyDashboard = window.JournalMonthlyDashboard;
 
+    var bySource = window.useGarminSourceTabs
+      ? window.useGarminSourceTabs(selectedDate, logsForSelectedDate, false)
+      : { logs: logsForSelectedDate, source: '', tabs: null };
+    // 날짜별 통합 경로는 Strava 코스라 다른 출처 탭에서는 쓰지 않는다
+    var routeDoc = bySource.source && bySource.source !== 'strava' ? null : data.dailyRouteDoc;
+
     useLayoutEffect(function() {
       var container = document.getElementById('journal-react-root');
       if (container) {
@@ -80,11 +86,12 @@
         yearlyPeaksByYear: data.yearlyPeaksByYear,
         userWeightForPr: data.userWeightForPr
       }) : null,
+      bySource.tabs,
       DailySummary ? React.createElement(DailySummary, {
-        key: data.journalSelectionKey || selectedDate || 'journal-summary',
+        key: (data.journalSelectionKey || selectedDate || 'journal-summary') + bySource.source,
         selectedDate: selectedDate,
-        logs: logsForSelectedDate,
-        dailyRouteDoc: data.dailyRouteDoc,
+        logs: bySource.logs,
+        dailyRouteDoc: routeDoc,
         onShowDetail: openDetailSheet,
         userProfile: data.userProfile
       }) : null,
@@ -97,9 +104,9 @@
       DetailBottomSheet ? React.createElement(DetailBottomSheet, {
         open: detailSheetOpen,
         onClose: closeDetailSheet,
-        logs: logsForSelectedDate,
+        logs: bySource.logs,
         selectedDate: selectedDate,
-        dailyRouteDoc: data.dailyRouteDoc,
+        dailyRouteDoc: routeDoc,
         yearlyPeaksByYear: data.yearlyPeaksByYear,
         userWeightForPr: data.userWeightForPr,
         userProfile: data.userProfile
