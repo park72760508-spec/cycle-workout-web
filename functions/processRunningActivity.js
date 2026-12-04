@@ -323,6 +323,17 @@ async function upsertRunningActivityToSupabase(firebaseUid, row) {
     );
     await writeOnce();
   }
+
+  // 같은 러닝이 Strava·Garmin 양쪽에서 오면 하나만 남긴다(Strava 우선)
+  try {
+    const db = admin.firestore();
+    if ((await db.collection("garminTokens").doc(firebaseUid).get()).exists) {
+      const like = { activity_id: row.activity_id, date: row.activity_date, duration_sec: row.duration_sec, distance_km: row.distance_km };
+      await require("./garmin").reconcileDuplicate(db, supabaseDualWriteServer, firebaseUid, like, "activities");
+    }
+  } catch (e) {
+    console.warn("[processRunningActivity] Garmin 중복 정리 실패:", firebaseUid, row.activity_id, e.message || e);
+  }
 }
 
 /**

@@ -19009,7 +19009,12 @@ exports.garminWebhook = onRequest(
 );
 exports.garminInboxProcess = onDocumentCreated(
   supabaseDualWriteServer.appendServiceRoleSecret({ document: "garminInbox/{id}", retry: true, memory: "512MiB", timeoutSeconds: 300 }),
-  (event) => garmin.processInboxDoc(event.data, { admin, supabaseDualWriteServer, processStravaActivity })
+  (event) => garmin.processInboxDoc(event.data, {
+    admin,
+    supabaseDualWriteServer,
+    processStravaActivity,
+    processRunningActivity: require("./processRunningActivity").processRunningActivity,
+  })
 );
 
 /** 가격 조정 요구(네고) — 구매자가 submitMarketNegoRequest(Supabase RPC) 성공 직후 호출 */

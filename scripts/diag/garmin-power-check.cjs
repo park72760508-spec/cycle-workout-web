@@ -19,12 +19,24 @@ const shaped = toStravaShape(slimDetail(item));
 assert.strictEqual(shaped.activity.id, "garmin-7");
 assert.strictEqual(shaped.activity.weighted_average_watts, 200);
 assert.ok(shaped.activity.name.endsWith("Garmin edge840"));
-assert.strictEqual(toStravaShape({ ...item, summary: { ...item.summary, activityType: "RUNNING" } }), null);
+assert.strictEqual(toStravaShape({ ...item, summary: { ...item.summary, activityType: "SWIMMING" } }), null);
+// 러닝: Strava 형식(케이던스 한 발, 1km 구간)과 구간 기록 계산까지
+const runItem = { activityId: 9, summary: { activityType: "TRAIL_RUNNING", startTimeInSeconds: 1764806400, durationInSeconds: 750, distanceInMeters: 2500, averageRunCadenceInStepsPerMinute: 170 },
+  samples: Array.from({ length: 751 }, (_, i) => ({ startTimeInSeconds: i, totalDistanceInMeters: i * (10 / 3), heartRate: 150, stepsPerMinute: 170 })) };
+const rs = toStravaShape(slimDetail(runItem));
+assert.ok(rs.run && rs.activity.type === "Run" && rs.activity.sport_type === "TrailRun" && rs.activity.average_cadence === 85);
+assert.deepStrictEqual(rs.activity.splits_metric.map((x) => x.distance), [1000, 1000, 500]);
+assert.strictEqual(rs.activity.splits_metric[0].elapsed_time, 300);
+const efforts = require("../../functions/calculateAndSaveRunEfforts");
+const effortsPromise = efforts.computeRunEffortsFromActivity(rs.activity, "").then((e) => {
+  assert.ok(Math.abs(e.speed_1k - 10 / 3) < 0.01 && e.cadence_1k === 85 && e.speed_3k === null);
+});
 
 assert.ok(isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 3650, distance_km: 30.4 }));
 assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1800, distance_km: 30 }));
 // 웹훅 → 수신함 → 저장 호출까지 (가짜 Firestore)
 (async () => {
+  await effortsPromise;
   process.env.GARMIN_CLIENT_ID = "cid";
   const garmin = require("../../functions/garmin");
   const inbox = [];

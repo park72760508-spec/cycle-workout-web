@@ -519,8 +519,8 @@ async function computeRunEffortsFromActivity(activity, accessToken) {
 
   /** 2) Streams — 중첩 슬라이딩 윈도우 (42k→…→1k, 포함 관계) */
   const streamThresholdM = minStreamDistanceNeeded(totalDistanceM);
-  if (streamThresholdM != null && accessToken) {
-    const streams = await fetchStravaRunStreams(accessToken, String(activity.id));
+  if (streamThresholdM != null && (activity.prefetched_streams || accessToken)) {
+    const streams = activity.prefetched_streams || (await fetchStravaRunStreams(accessToken, String(activity.id)));
     if (streams.success) {
       const nested = findNestedEffortWindowsFromStreams(
         streams.time,
@@ -619,7 +619,7 @@ async function calculateAndSaveRunEfforts(db, firebaseUid, activity, accessToken
   }
 
   let token = String(accessToken || "").trim();
-  if (!token) {
+  if (!token && !activity.prefetched_streams) {
     const userSnap = await db.collection("users").doc(firebaseUid).get();
     if (!userSnap.exists) throw new Error("user_not_found");
     const userData = userSnap.data() || {};

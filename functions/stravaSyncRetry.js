@@ -288,6 +288,8 @@ function rangeOverlapsYmd(rangeFrom, rangeTo, targetFrom, targetTo) {
  */
 async function markStravaSyncRetryPending(db, userId, meta) {
   if (!db || !userId) return;
+  // Garmin 기록은 Strava API 로 재조회할 수 없다
+  if (String((meta && meta.activityId) || "").startsWith("garmin-")) return;
   try {
     const userSnap = await db.collection("users").doc(userId).get();
     const userData = userSnap.exists ? userSnap.data() || {} : {};

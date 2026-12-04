@@ -37,6 +37,19 @@ const CYCLING_TYPES = {
   E_BIKE_MOUNTAIN: "EMountainBikeRide",
 };
 
+// [Strava type, sport_type] — 러닝은 public.activities 로 간다
+const RUNNING_TYPES = {
+  RUNNING: ["Run", "Run"],
+  STREET_RUNNING: ["Run", "Run"],
+  TRACK_RUNNING: ["Run", "Run"],
+  TREADMILL_RUNNING: ["Run", "Run"],
+  INDOOR_RUNNING: ["Run", "Run"],
+  ULTRA_RUN: ["Run", "Run"],
+  OBSTACLE_RUN: ["Run", "Run"],
+  TRAIL_RUNNING: ["Run", "TrailRun"],
+  VIRTUAL_RUN: ["VirtualRun", "VirtualRun"],
+};
+
 const isGarminId = (id) => String(id || "").startsWith(ID_PREFIX);
 const b64url = (buf) => buf.toString("base64url");
 
@@ -48,8 +61,8 @@ function samplesToStreams(samples) {
     .filter((s) => s && Number.isFinite(Number(s.startTimeInSeconds)))
     .sort((a, b) => a.startTimeInSeconds - b.startTimeInSeconds);
   const has = (k) => list.some((s) => Number.isFinite(s[k]));
-  const keys = { watts: "powerInWatts", heartrate: "heartRate", altitude: "elevationInMeters", distance: "totalDistanceInMeters" };
-  const out = { success: list.length > 0, time: [], watts: null, heartrate: null, altitude: null, distance: null };
+  const keys = { watts: "powerInWatts", heartrate: "heartRate", altitude: "elevationInMeters", distance: "totalDistanceInMeters", cadence: "stepsPerMinute" };
+  const out = { success: list.length > 0, time: [], watts: null, heartrate: null, altitude: null, distance: null, cadence: null };
   const present = Object.entries(keys).filter(([, k]) => has(k));
   present.forEach(([name]) => { out[name] = []; });
   const last = {};
@@ -67,7 +80,31 @@ function samplesToStreams(samples) {
       }
     }
   }
+  // Strava 러닝 케이던스는 한 발 기준(steps/min ÷ 2)
+  if (out.cadence) out.cadence = out.cadence.map((v) => Math.round(v / 2));
   return out;
+}
+
+/** Strava splits_metric 과 같은 모양의 1km 구간 (마지막은 남은 거리) */
+function kmSplits({ time, distance, heartrate }) {
+  if (!Array.isArray(distance) || distance.length < 2) return null;
+  const splits = [];
+  let from = 0;
+  for (let i = 1; i < distance.length; i++) {
+    const meters = distance[i] - distance[from];
+    if (meters < 1000 && !(i === distance.length - 1 && meters >= 50)) continue;
+    const elapsed = time[i] - time[from];
+    const hr = heartrate ? heartrate.slice(from, i + 1).filter((v) => v > 0) : [];
+    splits.push({
+      distance: Math.round(meters),
+      elapsed_time: Math.round(elapsed),
+      average_speed: elapsed > 0 ? Math.round((meters / elapsed) * 100) / 100 : null,
+      average_heartrate: hr.length ? Math.round(hr.reduce((a, b) => a + b, 0) / hr.length) : null,
+      max_heartrate: hr.length ? Math.max(...hr) : null,
+    });
+    from = i;
+  }
+  return splits;
 }
 
 function powerStats(watts) {
@@ -93,10 +130,12 @@ function powerStats(watts) {
   };
 }
 
-/** activityDetails 항목 → processStravaActivity 가 받는 {activity, streamsRes}. 라이딩이 아니면 null. */
+/** activityDetails 항목 → Strava 저장 파이프라인이 받는 {activity, streamsRes, run}. 라이딩·러닝이 아니면 null. */
 function toStravaShape(item) {
   const s = (item && item.summary) || {};
-  const sportType = CYCLING_TYPES[String(s.activityType || "").toUpperCase()];
+  const garminType = String(s.activityType || "").toUpperCase();
+  const run = RUNNING_TYPES[garminType];
+  const sportType = run ? run[1] : CYCLING_TYPES[garminType];
   const activityId = item && (item.activityId || s.activityId);
   if (!sportType || !activityId) return null;
   const streamsRes = samplesToStreams(item.samples);
@@ -107,7 +146,7 @@ function toStravaShape(item) {
   const activity = {
     id: ID_PREFIX + activityId,
     // Garmin 출처 표시(attribution) — 제목이 보이는 모든 화면에 따라간다
-    name: `${s.activityName || "라이딩"} · Garmin${device && device !== "unknown" ? " " + device : ""}`,
+    name: `${s.activityName || (run ? "러닝" : "라이딩")} · Garmin${device && device !== "unknown" ? " " + device : ""}`,
     sport_type: sportType,
     trainer: sportType === "VirtualRide",
     start_date_local: local.toISOString(),
@@ -124,7 +163,16 @@ function toStravaShape(item) {
     kilojoules: p.kj,
     start_latlng: item.hasGps ? [0, 0] : null,
   };
-  return { activity, streamsRes };
+  if (run) {
+    const cadence = Number(s.averageRunCadenceInStepsPerMinute);
+    activity.type = run[0];
+    activity.average_cadence = cadence ? cadence / 2 : null;
+    activity.elapsed_time = streamsRes.time.length ? streamsRes.time[streamsRes.time.length - 1] + 1 : activity.moving_time;
+    activity.splits_metric = kmSplits(streamsRes);
+    // 구간 기록(1~42km)은 Strava 스트림 조회 대신 이 값을 쓴다
+    activity.prefetched_streams = { ...streamsRes, success: !!streamsRes.distance && streamsRes.time.length > 1 };
+  }
+  return { activity, streamsRes, run: !!run };
 }
 
 function isSameRide(a, b) {
@@ -139,7 +187,7 @@ function isSameRide(a, b) {
 
 /** Firestore 1MB 한도에 맞게 필요한 필드만 남긴다. */
 function slimDetail(item) {
-  const keep = ["startTimeInSeconds", "powerInWatts", "heartRate", "elevationInMeters", "totalDistanceInMeters"];
+  const keep = ["startTimeInSeconds", "powerInWatts", "heartRate", "elevationInMeters", "totalDistanceInMeters", "stepsPerMinute"];
   const samples = Array.isArray(item.samples) ? item.samples : [];
   return {
     activityId: item.activityId,
@@ -151,17 +199,17 @@ function slimDetail(item) {
 
 /* ───────── 중복(Strava ↔ Garmin) ───────── */
 
-/** 같은 날짜의 같은 라이딩으로 보이는 외부기기 기록 activity_id 목록 */
-async function findSameRides(supabaseDualWriteServer, userId, logDoc) {
+/** 같은 날짜의 같은 활동으로 보이는 외부기기 기록 activity_id 목록. table: rides(라이딩) | activities(러닝) */
+async function findSameRides(supabaseDualWriteServer, userId, logDoc, table = "rides") {
   const rideUserId = await supabaseDualWriteServer.resolveSupabaseUserIdForFirebaseUid(userId);
   if (!rideUserId) return { rideUserId: null, ids: [] };
   const { data, error } = await supabaseDualWriteServer
     .getSupabaseAdminClient()
-    .from("rides")
+    .from(table)
     .select("activity_id, duration_sec, distance_km")
     .eq("user_id", rideUserId)
     .eq("source", "strava")
-    .eq("ride_date", logDoc.date);
+    .eq(table === "rides" ? "ride_date" : "activity_date", logDoc.date);
   if (error) throw error;
   const ids = (data || [])
     .filter((r) => String(r.activity_id) !== String(logDoc.activity_id) && isSameRide(logDoc, r))
@@ -169,28 +217,28 @@ async function findSameRides(supabaseDualWriteServer, userId, logDoc) {
   return { rideUserId, ids };
 }
 
-async function deleteRide(db, supabaseDualWriteServer, userId, rideUserId, activityId) {
+async function deleteRide(db, supabaseDualWriteServer, userId, rideUserId, activityId, table) {
   const { error } = await supabaseDualWriteServer
     .getSupabaseAdminClient()
-    .from("rides")
+    .from(table) // activities 삭제는 run_activity_efforts 로 cascade
     .delete()
     .eq("user_id", rideUserId)
     .eq("activity_id", activityId);
   if (error) throw error;
-  await db.collection("users").doc(userId).collection("logs").doc(activityId).delete();
+  if (table === "rides") await db.collection("users").doc(userId).collection("logs").doc(activityId).delete();
 }
 
 /**
  * 저장 직후 호출(stravaDualWrite). 원칙: 같은 라이딩은 하나만, Strava 우선.
  * 방금 저장한 것이 Garmin 이고 Strava 기록이 있으면 자신을, Strava 면 겹치는 Garmin 기록을 지운다.
  */
-async function reconcileDuplicate(db, supabaseDualWriteServer, userId, logDoc) {
-  const { rideUserId, ids } = await findSameRides(supabaseDualWriteServer, userId, logDoc);
+async function reconcileDuplicate(db, supabaseDualWriteServer, userId, logDoc, table = "rides") {
+  const { rideUserId, ids } = await findSameRides(supabaseDualWriteServer, userId, logDoc, table);
   if (isGarminId(logDoc.activity_id)) {
-    if (ids.some((id) => !isGarminId(id))) await deleteRide(db, supabaseDualWriteServer, userId, rideUserId, logDoc.activity_id);
+    if (ids.some((id) => !isGarminId(id))) await deleteRide(db, supabaseDualWriteServer, userId, rideUserId, logDoc.activity_id, table);
     return;
   }
-  for (const id of ids.filter(isGarminId)) await deleteRide(db, supabaseDualWriteServer, userId, rideUserId, id);
+  for (const id of ids.filter(isGarminId)) await deleteRide(db, supabaseDualWriteServer, userId, rideUserId, id, table);
 }
 
 /* ───────── Garmin HTTP ───────── */
@@ -343,7 +391,7 @@ async function handleWebhook(req, res, { admin }) {
       await Promise.all(snap.docs.map((x) => x.ref.update({ permissions: c.permissions || [] })));
     }
     for (const item of body.activityDetails || []) {
-      if (!item || !item.userId || !toStravaShape({ ...item, samples: [] })) continue; // 라이딩만
+      if (!item || !item.userId || !toStravaShape({ ...item, samples: [] })) continue; // 라이딩·러닝만
       const gz = zlib.gzipSync(JSON.stringify(slimDetail(item)));
       if (gz.length > 1000000) {
         console.error("[garminWebhook] 활동이 너무 큼, 건너뜀:", item.activityId, gz.length);
@@ -359,7 +407,7 @@ async function handleWebhook(req, res, { admin }) {
 }
 
 /** 수신함 1건 → 훈련 기록 저장. 실패 시 throw(트리거 재시도), 24시간 지나면 포기. */
-async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processStravaActivity }) {
+async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processStravaActivity, processRunningActivity }) {
   const db = admin.firestore();
   const data = snap && snap.data();
   if (!data) return;
@@ -375,8 +423,11 @@ async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processSt
       duration_sec: Math.round(shaped.activity.moving_time),
       distance_km: shaped.activity.distance / 1000,
     };
-    const { ids } = await findSameRides(supabaseDualWriteServer, userId, logLike);
-    if (!ids.length) {
+    const { ids } = await findSameRides(supabaseDualWriteServer, userId, logLike, shaped.run ? "activities" : "rides");
+    if (!ids.length && shaped.run) {
+      const result = await processRunningActivity(db, 0, shaped.activity.id, shaped.activity, { userId });
+      if (result && result.upserted && !result.efforts) throw new Error("run efforts 저장 실패"); // 재시도
+    } else if (!ids.length) {
       // Strava 도 연결한 회원은 같은 라이딩이 Strava 로도 오므로 포인트는 그쪽에서만 적립(이중 적립 방지)
       const user = await db.collection("users").doc(userId).get();
       const result = await processStravaActivity(db, 0, shaped.activity.id, {
@@ -399,5 +450,5 @@ module.exports = {
   processInboxDoc,
   disconnectUser,
   reconcileDuplicate,
-  _test: { samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail },
+  _test: { kmSplits, samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail },
 };
