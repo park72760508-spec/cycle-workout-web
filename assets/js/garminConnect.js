@@ -14,13 +14,13 @@
     });
   };
 
-  async function call(action) {
+  async function call(action, extra) {
     var user = w.authV9 && w.authV9.currentUser;
     if (!user) throw new Error('로그인이 필요합니다.');
     var res = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user.getIdToken()) },
-      body: JSON.stringify({ action: action })
+      body: JSON.stringify(Object.assign({ action: action }, extra))
     });
     var json = await res.json().catch(function () { return {}; });
     if (!res.ok || !json.success) throw new Error(json.error || 'Garmin 서버에 연결하지 못했습니다.');
@@ -91,15 +91,31 @@
     }).observe(block);
   });
 
-  // OAuth 콜백에서 돌아온 경우 (?garmin=connected|failed)
+  // 로그인 복원을 기다린 뒤 연결을 확정한다
+  async function confirmConnection(state) {
+    for (var i = 0; i < 60 && !(w.authV9 && w.authV9.currentUser); i++) {
+      await new Promise(function (r) { w.setTimeout(r, 500); });
+    }
+    try {
+      render(await call('confirm', { state: state }));
+      alert('Garmin 연결이 완료되었습니다.');
+    } catch (e) {
+      alert('Garmin 연결에 실패했습니다. ' + e.message);
+    }
+  }
+
+  // OAuth 콜백에서 돌아온 경우 (?garmin=confirm&gs=... | failed)
   var params = new URLSearchParams(w.location.search);
   var result = params.get('garmin');
   if (result) {
+    var state = params.get('gs');
     params.delete('garmin');
+    params.delete('gs');
     var q = params.toString();
     w.history.replaceState(null, '', w.location.pathname + (q ? '?' + q : '') + w.location.hash);
     w.addEventListener('load', function () {
-      alert(result === 'connected' ? 'Garmin 연결이 완료되었습니다.' : 'Garmin 연결에 실패했습니다. 환경설정에서 다시 시도해 주세요.');
+      if (result === 'confirm' && state) confirmConnection(state);
+      else alert('Garmin 연결에 실패했습니다. 환경설정에서 다시 시도해 주세요.');
     });
   }
 })(window);

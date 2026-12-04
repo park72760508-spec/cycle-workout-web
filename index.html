@@ -4584,7 +4584,7 @@
   <script defer src="assets/js/reactPropTypesBridge.js"></script>
   <script defer src="assets/js/stelvioScreenErrorBoundary.js?v=20260930a"></script>
   <script defer src="https://unpkg.com/recharts@2.10.0/umd/Recharts.js"></script>
-  <script src="assets/js/garminConnect.js?v=20261205state"></script>
+  <script src="assets/js/garminConnect.js?v=20261205open"></script>
   <script defer src="assets/js/useRiderAnalysis.js"></script>
   <script defer src="assets/js/stelvio/stelvioOneHourAbility.js"></script>
   <script defer src="assets/js/dynamicFtpCalculation.js"></script>
@@ -9483,47 +9483,21 @@
           </div>
           <div id="settingsUserList" class="settings-profile-panel-host profile-user-card-scope"></div>
         </div>
-        <!-- Gemini API 키 입력 블럭 -->
-        <div class="card settings-block" style="margin-top: 0;">
-          <div class="form-group" style="margin-bottom: 0;">
-            <div style="margin-bottom: 8px;">
-              <label style="font-size: 0.9em; margin: 0; display: flex; align-items: center; gap: 6px;">
-                <img src="assets/img/gemini-icon.svg?v=20261111" loading="lazy" alt="Google Gemini" style="height: 1.7em; width: 1.7em; vertical-align: middle;" />
-                Gemini API 키 (<a href="javascript:void(0)" role="button" id="settingsGeminiApiKeyIssueLink" style="color: #2e74e8; text-decoration: underline; font-weight: normal; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openStelvioExternalUrl === 'function') { window.openStelvioExternalUrl('https://aistudio.google.com/app/apikey'); } else { window.open('https://aistudio.google.com/app/apikey', '_blank', 'noopener,noreferrer'); } return false;">API 키 발급받기</a>)
-              </label>
-            </div>
-            <input type="password" id="settingsGeminiApiKey" placeholder="API 키를 입력하세요" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px;" />
-            <div style="display: flex; gap: 8px;">
-              <button class="btn btn-default-style btn-with-icon btn-api-reset" id="settingsResetApiKeyBtn" onclick="resetApiKeyFromSettings()" style="flex: 1; white-space: nowrap;" title="키 입력란 활성화">
-                초기화
-              </button>
-              <button class="btn btn-default-style" id="settingsTestApiKeyBtn" onclick="testGeminiApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">
-                API 키 검증
-              </button>
-              <button class="btn btn-secondary btn-refresh" id="settingsSaveApiKeyBtn" onclick="saveGeminiApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">
-                저장
-              </button>
-            </div>
-            <p id="settingsGeminiApiStatusLine" style="font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
+        <!-- Garmin Connect 연동 블럭 (2026-12-05 전체 회원 공개) -->
+        <div class="card settings-block" id="settingsGarminBlock" style="margin-top: 0;">
+          <div style="margin-bottom: 12px; text-align: left;">
+            <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin 계정 연결하기</span>
           </div>
-        </div>
-        <!-- Claude API 키 입력 블럭 (2026-11-11, AI 워크아웃 추천 Claude 유료 API용 — 키는 이 기기에만 저장) -->
-        <div class="card settings-block" style="margin-top: 0;">
-          <div class="form-group" style="margin-bottom: 0;">
-            <div style="margin-bottom: 8px;">
-              <label style="font-size: 0.9em; margin: 0; display: flex; align-items: center; gap: 6px;">
-                <img src="assets/img/claude-icon.svg?v=20261111" loading="lazy" alt="Claude" style="height: 1.7em; width: 1.7em; vertical-align: middle;" />
-                Claude API 키 (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color: #2e74e8; text-decoration: underline; font-weight: normal;">발급받기</a>)
-              </label>
-            </div>
-            <input type="password" id="settingsClaudeApiKey" placeholder="sk-ant-... 키를 입력하세요" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px;" />
-            <div style="display: flex; gap: 8px;">
-              <button class="btn btn-default-style" id="settingsResetClaudeKeyBtn" onclick="resetClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">삭제</button>
-              <button class="btn btn-default-style" id="settingsTestClaudeKeyBtn" onclick="testClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">API 키 검증</button>
-              <button class="btn btn-secondary btn-refresh" id="settingsSaveClaudeKeyBtn" onclick="saveClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">저장</button>
-            </div>
-            <p id="settingsClaudeApiStatusLine" style="font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <!-- Garmin 공식 앱 타일: 변형 금지, 최소 높이 88px (developer.garmin.com/brand-guidelines/connect) -->
+            <img src="assets/img/garmin-connect-tile.png" alt="Garmin Connect" width="88" height="88" style="width: 88px; height: 88px; margin-bottom: 4px;" />
+            <button type="button" class="btn" id="btnConnectGarmin" onclick="connectGarmin()" style="min-width: 200px; height: 48px; padding: 0 20px; border: none; border-radius: 4px; background: #000; color: #fff; font-weight: 700; cursor: pointer;">Garmin Connect 연결하기</button>
+            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin 연결 해제</button>
           </div>
+          <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
+          <p style="text-align: center; font-size: 12px; color: #6b7280; margin: 12px 0 0 0;">
+            연결하면 <a href="/privacy.html" onclick="event.preventDefault(); openPrivacyPolicyModal(); return false;" style="color: #6b7280; text-decoration: underline;">개인정보처리방침</a>에 동의하는 것으로 봅니다. Garmin 데이터는 AI 분석에 사용하지 않습니다.
+          </p>
         </div>
         <!-- CONNECT WITH STRAVA 블럭 (문구 + 버튼) -->
         <div class="card settings-block">
@@ -9547,21 +9521,47 @@
             </button>
           </div>
         </div>
-        <!-- Garmin Connect 연동 블럭 — 공개 전 관리자 전용 (ensureStelvioAdminAccessStatsButton 에서 표시) -->
-        <div class="card settings-block" id="settingsGarminBlock" style="display: none;">
-          <div style="margin-bottom: 12px; text-align: left;">
-            <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin 계정 연결하기</span>
+        <!-- Claude API 키 입력 블럭 (2026-11-11, AI 워크아웃 추천 Claude 유료 API용 — 키는 이 기기에만 저장) -->
+        <div class="card settings-block" style="margin-top: 0;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <div style="margin-bottom: 8px;">
+              <label style="font-size: 0.9em; margin: 0; display: flex; align-items: center; gap: 6px;">
+                <img src="assets/img/claude-icon.svg?v=20261111" loading="lazy" alt="Claude" style="height: 1.7em; width: 1.7em; vertical-align: middle;" />
+                Claude API 키 (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color: #2e74e8; text-decoration: underline; font-weight: normal;">발급받기</a>)
+              </label>
+            </div>
+            <input type="password" id="settingsClaudeApiKey" placeholder="sk-ant-... 키를 입력하세요" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px;" />
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-default-style" id="settingsResetClaudeKeyBtn" onclick="resetClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">삭제</button>
+              <button class="btn btn-default-style" id="settingsTestClaudeKeyBtn" onclick="testClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">API 키 검증</button>
+              <button class="btn btn-secondary btn-refresh" id="settingsSaveClaudeKeyBtn" onclick="saveClaudeApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">저장</button>
+            </div>
+            <p id="settingsClaudeApiStatusLine" style="font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
           </div>
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-            <!-- Garmin 공식 앱 타일: 변형 금지, 최소 높이 88px (developer.garmin.com/brand-guidelines/connect) -->
-            <img src="assets/img/garmin-connect-tile.png" alt="Garmin Connect" width="88" height="88" style="width: 88px; height: 88px; margin-bottom: 4px;" />
-            <button type="button" class="btn" id="btnConnectGarmin" onclick="connectGarmin()" style="min-width: 200px; height: 48px; padding: 0 20px; border: none; border-radius: 4px; background: #000; color: #fff; font-weight: 700; cursor: pointer;">Garmin Connect 연결하기</button>
-            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin 연결 해제</button>
+        </div>
+        <!-- Gemini API 키 입력 블럭 -->
+        <div class="card settings-block" style="margin-top: 0;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <div style="margin-bottom: 8px;">
+              <label style="font-size: 0.9em; margin: 0; display: flex; align-items: center; gap: 6px;">
+                <img src="assets/img/gemini-icon.svg?v=20261111" loading="lazy" alt="Google Gemini" style="height: 1.7em; width: 1.7em; vertical-align: middle;" />
+                Gemini API 키 (<a href="javascript:void(0)" role="button" id="settingsGeminiApiKeyIssueLink" style="color: #2e74e8; text-decoration: underline; font-weight: normal; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openStelvioExternalUrl === 'function') { window.openStelvioExternalUrl('https://aistudio.google.com/app/apikey'); } else { window.open('https://aistudio.google.com/app/apikey', '_blank', 'noopener,noreferrer'); } return false;">API 키 발급받기</a>)
+              </label>
+            </div>
+            <input type="password" id="settingsGeminiApiKey" placeholder="API 키를 입력하세요" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px;" />
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-default-style btn-with-icon btn-api-reset" id="settingsResetApiKeyBtn" onclick="resetApiKeyFromSettings()" style="flex: 1; white-space: nowrap;" title="키 입력란 활성화">
+                초기화
+              </button>
+              <button class="btn btn-default-style" id="settingsTestApiKeyBtn" onclick="testGeminiApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">
+                API 키 검증
+              </button>
+              <button class="btn btn-secondary btn-refresh" id="settingsSaveApiKeyBtn" onclick="saveGeminiApiKeyFromSettings()" style="flex: 1; white-space: nowrap;">
+                저장
+              </button>
+            </div>
+            <p id="settingsGeminiApiStatusLine" style="font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
           </div>
-          <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
-          <p style="text-align: center; font-size: 12px; color: #6b7280; margin: 12px 0 0 0;">
-            연결하면 <a href="/privacy.html" onclick="event.preventDefault(); openPrivacyPolicyModal(); return false;" style="color: #6b7280; text-decoration: underline;">개인정보처리방침</a>에 동의하는 것으로 봅니다. Garmin 데이터는 AI 분석에 사용하지 않습니다.
-          </p>
         </div>
         <!-- 사용자 메뉴얼 블럭 -->
         <div class="card settings-block">
@@ -35403,7 +35403,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261205state"></script>
+  <script src="assets/js/app.js?v=20261205open"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   

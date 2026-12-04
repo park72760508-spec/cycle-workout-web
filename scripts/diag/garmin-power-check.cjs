@@ -93,5 +93,29 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   token = { garminUserId: "g1" }; calls.length = 0;
   await run();
   assert.deepStrictEqual(calls, []);
+  // 로그인 CSRF: 시작한 계정만 확정 가능, 시도 후에는 state 폐기
+  const docs = {};
+  const db3 = {
+    collection: (n) => ({
+      doc: (id) => ({ id, key: n + "/" + id, set: async (d) => { docs[n + "/" + id] = d; } }),
+      where: () => ({ get: async () => ({ docs: [] }) }),
+    }),
+    runTransaction: async (fn) => fn({ get: async (r) => { const v = docs[r.key]; return { exists: !!v, data: () => v }; }, delete: (r) => delete docs[r.key] }),
+  };
+  const state = "s".repeat(32);
+  const confirm = async (uid) => {
+    let out;
+    const r = { status: (c) => ({ json: (j) => (out = [c, j]) }), json: (j) => (out = [200, j]) };
+    await garmin.handleConnect({ method: "POST", body: { action: "confirm", state } }, r, { admin: { firestore: () => db3 }, verifyAuth: async () => ({ uid }), setCors: () => {} });
+    return out[0];
+  };
+  const seed = () => (docs["garminOAuthStates/" + state] = { uid: "attacker", createdAt: Date.now(), result: { garminUserId: "g9", accessToken: "a" } });
+  seed();
+  assert.strictEqual(await confirm("victim"), 403);
+  assert.ok(!docs["garminTokens/victim"] && !docs["garminTokens/attacker"]);
+  assert.strictEqual(await confirm("attacker"), 400);
+  seed();
+  assert.strictEqual(await confirm("attacker"), 200);
+  assert.ok(docs["garminTokens/attacker"]);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });

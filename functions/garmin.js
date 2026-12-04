@@ -354,7 +354,26 @@ async function disconnectUser(db, uid) {
 
 /* ───────── 핸들러 ───────── */
 
-/** 환경설정 화면 API. action: status | start | disconnect */
+const STATE_RE = /^[A-Za-z0-9_-]{20,64}$/;
+const activityAllowed = (t) => !Array.isArray(t.permissions) || t.permissions.includes("ACTIVITY_EXPORT");
+
+function takeState(db, state) {
+  const ref = db.collection("garminOAuthStates").doc(state);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists) tx.delete(ref);
+    return snap.exists ? snap.data() : null;
+  });
+}
+
+async function saveConnection(db, uid, connection) {
+  // 같은 Garmin 계정이 다른 회원에 남아 있으면 제거(한 계정 = 한 회원)
+  const others = await db.collection("garminTokens").where("garminUserId", "==", connection.garminUserId).get();
+  await Promise.all(others.docs.filter((d) => d.id !== uid).map((d) => d.ref.delete()));
+  await db.collection("garminTokens").doc(uid).set({ ...connection, connectedAt: Date.now() });
+}
+
+/** 환경설정 화면 API. action: status | start | confirm | disconnect */
 async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
   setCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).send("");
@@ -369,7 +388,7 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
       return res.json({
         success: true,
         connected: !!t && !t.deregistered,
-        activityAllowed: !!t && (!Array.isArray(t.permissions) || t.permissions.includes("ACTIVITY_EXPORT")),
+        activityAllowed: !!t && activityAllowed(t),
         expired: !!t && !!t.refreshExpiresAt && t.refreshExpiresAt < Date.now(),
       });
     }
@@ -377,14 +396,22 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
       await disconnectUser(db, uid);
       return res.json({ success: true, connected: false });
     }
+    if (action === "confirm") {
+      // 로그인 CSRF 방어: 연결을 시작한 계정과 돌아온 브라우저의 로그인 계정이 같아야 저장한다
+      const state = String((req.body && req.body.state) || "");
+      if (!STATE_RE.test(state)) return res.status(400).json({ success: false, error: "잘못된 요청입니다." });
+      const pending = await takeState(db, state); // 1회용 — 계정이 달라도 폐기
+      if (!pending || !pending.result || Date.now() - pending.createdAt > STATE_TTL_MS) {
+        return res.status(400).json({ success: false, error: "연결 시간이 지났습니다. 다시 연결해 주세요." });
+      }
+      if (pending.uid !== uid) return res.status(403).json({ success: false, error: "연결을 시작한 계정과 로그인 계정이 다릅니다." });
+      await saveConnection(db, uid, pending.result);
+      return res.json({ success: true, connected: true, activityAllowed: activityAllowed(pending.result), expired: false });
+    }
     if (action === "start") {
-      // 공개 전 단계: 관리자(grade=1)만. Garmin 에 30일 전 화면 사전 통지 후 해제한다.
-      const user = await db.collection("users").doc(uid).get();
-      if (String((user.data() || {}).grade) !== "1") return res.status(403).json({ success: false, error: "아직 준비 중인 기능입니다." });
       const state = b64url(crypto.randomBytes(24));
       const verifier = b64url(crypto.randomBytes(48));
       await db.collection("garminOAuthStates").doc(state).set({ uid, verifier, createdAt: Date.now() });
-      // shortcut: state 는 uid 에만 묶임(브라우저에는 안 묶임) — 일반 회원에게 열기 전에 로그인 CSRF 방어(콜백 후 앱에서 확정) 추가
       const url = "https://connect.garmin.com/oauth2Confirm?" + new URLSearchParams({
         response_type: "code",
         client_id: clientIdSecret.value().trim(),
@@ -407,30 +434,22 @@ async function handleOAuthCallback(req, res, { admin }) {
   try {
     const state = String(req.query.state || "");
     const code = String(req.query.code || "");
-    if (!/^[A-Za-z0-9_-]{20,64}$/.test(state)) return back("failed");
+    if (!STATE_RE.test(state)) return back("failed");
     const db = admin.firestore();
-    const stateRef = db.collection("garminOAuthStates").doc(state);
-    const pending = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(stateRef);
-      if (snap.exists) tx.delete(stateRef); // 1회용
-      return snap.exists ? snap.data() : null;
-    });
-    if (!code || !pending || Date.now() - pending.createdAt > STATE_TTL_MS) return back("failed");
+    const pending = await takeState(db, state); // 1회용
+    if (!code || !pending || !pending.verifier || Date.now() - pending.createdAt > STATE_TTL_MS) return back("failed");
     const tokens = await tokenRequest({ grant_type: "authorization_code", code, code_verifier: pending.verifier, redirect_uri: REDIRECT_URI });
     const { userId: garminUserId } = await garminGet("id", tokens.accessToken);
     if (!garminUserId) return back("failed");
     const perms = await garminGet("permissions", tokens.accessToken).catch(() => null);
-    // 같은 Garmin 계정이 다른 회원에 남아 있으면 제거(한 계정 = 한 회원)
-    const others = await db.collection("garminTokens").where("garminUserId", "==", garminUserId).get();
-    await Promise.all(others.docs.filter((d) => d.id !== pending.uid).map((d) => d.ref.delete()));
     const permissions = Array.isArray(perms) ? perms : perms && perms.permissions;
-    await db.collection("garminTokens").doc(pending.uid).set({
-      ...tokens,
-      garminUserId,
-      ...(Array.isArray(permissions) ? { permissions } : {}),
-      connectedAt: Date.now(),
+    // 아직 저장하지 않는다 — 앱이 로그인 상태로 confirm 을 불러야 확정
+    await db.collection("garminOAuthStates").doc(state).set({
+      uid: pending.uid,
+      createdAt: pending.createdAt,
+      result: { ...tokens, garminUserId, ...(Array.isArray(permissions) ? { permissions } : {}) },
     });
-    return back("connected");
+    return back(`confirm&gs=${state}`);
   } catch (e) {
     console.error("[garminOAuthCallback]", e.message);
     return back("failed");

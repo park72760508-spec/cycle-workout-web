@@ -15772,10 +15772,6 @@ function ensureStelvioAdminAccessStatsButton() {
   if (stravaReconnectRow) stravaReconnectRow.style.display = isAdmin ? 'flex' : 'none';
   const instagramAgentBlock = document.getElementById('settingsInstagramAgentAdminBlock');
   if (instagramAgentBlock) instagramAgentBlock.style.display = isAdmin ? '' : 'none';
-  const garminBlock = document.getElementById('settingsGarminBlock');
-  if (garminBlock) {
-    garminBlock.style.display = isAdmin ? '' : 'none'; // 상태 조회는 garminConnect.js 가 화면에 보일 때 수행
-  }
   const existing = document.getElementById('stelvioDynamicAccessStatsBtn');
   if (!isAdmin) {
     host.style.display = 'none';
