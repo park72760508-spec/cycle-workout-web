@@ -591,6 +591,12 @@ async function callGeminiCoach(userProfile, recentLogs, last7DaysTSSFromDashboar
     throw new Error('Gemini API 키가 설정되지 않았습니다. 환경 설정에서 API 키를 입력해주세요.');
   }
 
+  // Garmin 데이터는 AI 에 보내지 않는다. 대시보드 합계에도 섞였을 수 있어 제외가 있으면 남은 로그로 다시 계산.
+  if (window.isGarminLog && (recentLogs || []).some(window.isGarminLog)) {
+    recentLogs = recentLogs.filter(function (l) { return !window.isGarminLog(l); });
+    last7DaysTSSFromDashboard = null;
+  }
+
   // 훈련 횟수·TSS/rTSS: 같은 날 Strava 있으면 Strava만, 없으면 Stelvio만
   recentLogs = (typeof window.buildHistoryWithTSSRuleByDate === 'function')
     ? window.buildHistoryWithTSSRuleByDate(recentLogs || [])

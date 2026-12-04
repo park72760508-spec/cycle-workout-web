@@ -111,6 +111,7 @@ const stravaSyncRetry = require("./stravaSyncRetry");
 const stravaGapDetect = require("./stravaGapDetect");
 const dynamicFtpServer = require("./dynamicFtpServer");
 const stravaLogRead = require("./stravaLogRead");
+const garmin = require("./garmin");
 const rankingReadRouter = require("./rankingReadRouter");
 const rankingReadConfig = require("./rankingReadConfig");
 const supabaseRankingReader = require("./supabaseRankingReader");
@@ -2079,6 +2080,13 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
   const userData = userDoc.data();
   const profileFtp = Number(userData.ftp) || 0;
 
+  // Garmin 등 이미 받은 데이터(options.prefetched)는 Strava 토큰·API 조회를 건너뛴다.
+  let detailRes;
+  let streamsRes;
+  if (options.prefetched) {
+    detailRes = { success: true, activity: options.prefetched.activity };
+    streamsRes = options.prefetched.streamsRes;
+  } else {
   // 만료 5분 전 이내거나 토큰 없을 때만 갱신 (무조건 갱신 시 Rotating Refresh Token 경쟁 조건 방지)
   let accessToken = userData.strava_access_token || "";
   const tokenExpiresAt = Number(userData.strava_expires_at || 0);
@@ -2097,7 +2105,7 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
     }
   }
 
-  let [detailRes, streamsRes] = await Promise.all([
+  [detailRes, streamsRes] = await Promise.all([
     fetchStravaActivityDetail(accessToken, activityId),
     fetchStravaStreams(accessToken, activityId),
   ]);
@@ -2127,6 +2135,8 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
       error: detailRes.error || "활동 상세 조회 실패",
       status: failStatus || (String(detailRes.error || "").includes("429") ? 429 : 0),
     });
+  }
+
   }
 
   const activity = detailRes.activity;
@@ -17225,6 +17235,7 @@ exports.getAllUsersForAdminRead = onRequest(
 );
 
 const deleteUserAccountConfig = supabaseDualWriteServer.appendServiceRoleSecret({
+  secrets: garmin.SECRETS,
   cors: CORS_ORIGINS,
   timeoutSeconds: 120,
   memory: "512MiB",
@@ -17490,6 +17501,7 @@ exports.adminBackfillSpeedPeaksToday = onRequest(
       let q = supabase.from("rides")
         .select("id, user_id, activity_id, activity_type, summary_polyline")
         .eq("ride_date", dateStr).eq("source", "strava")
+        .not("activity_id", "like", "garmin-%")
         .in("activity_type", ["Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "Velomobile"])
         .order("id", { ascending: true }).limit(maxRides);
       if (!force) q = q.is("max_1min_speed_kmh", null);
@@ -18980,6 +18992,24 @@ exports.instagramAgentAdmin = onRequest(
       key: supabaseDualWriteServer.supabaseServiceRoleKey.value(),
     }),
   })
+);
+
+// Garmin Connect 연동 (2026-12-04) — garmin.js
+exports.garminConnect = onRequest(
+  { cors: true, secrets: garmin.SECRETS, invoker: "public" },
+  (req, res) => garmin.handleConnect(req, res, { admin, verifyAuth: verifyRaceRequestAuth, setCors: setCorsHeaders })
+);
+exports.garminOAuthCallback = onRequest(
+  { secrets: garmin.SECRETS, invoker: "public" },
+  (req, res) => garmin.handleOAuthCallback(req, res, { admin })
+);
+exports.garminWebhook = onRequest(
+  { secrets: garmin.SECRETS, invoker: "public", memory: "512MiB", timeoutSeconds: 60 },
+  (req, res) => garmin.handleWebhook(req, res, { admin })
+);
+exports.garminInboxProcess = onDocumentCreated(
+  supabaseDualWriteServer.appendServiceRoleSecret({ document: "garminInbox/{id}", retry: true, memory: "512MiB", timeoutSeconds: 300 }),
+  (event) => garmin.processInboxDoc(event.data, { admin, supabaseDualWriteServer, processStravaActivity })
 );
 
 /** 가격 조정 요구(네고) — 구매자가 submitMarketNegoRequest(Supabase RPC) 성공 직후 호출 */

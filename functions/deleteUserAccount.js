@@ -169,6 +169,8 @@ async function purgeUserAccountAndData(admin, firebaseUid) {
   // 1) 재가입을 막는 자원부터 함께 제거. 실패 시 아무 것도 지우지 않은 채 그대로 throw되어
   //    핸들러가 500으로 응답하고, 사용자는 안전하게 재시도할 수 있다.
   await deleteIdentityRecords(db, admin, uid, phoneDigits);
+  // Garmin 등록 해제 + 토큰 삭제 (privacy.html 약속). 실패해도 삭제는 계속.
+  await require("./garmin").disconnectUser(db, uid).catch((e) => console.warn("[deleteUserAccount] Garmin 해제 실패:", e.message || e));
 
   // 2) 나머지는 재가입 가능 여부와 무관한 뒷정리 — best-effort. 일부가 실패해도 위 1)이
   //    이미 끝난 상태이므로 전체 요청은 성공으로 응답하고, 남은 항목은 warnings로 알린다.

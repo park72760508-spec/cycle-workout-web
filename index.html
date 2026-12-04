@@ -4584,6 +4584,7 @@
   <script defer src="assets/js/reactPropTypesBridge.js"></script>
   <script defer src="assets/js/stelvioScreenErrorBoundary.js?v=20260930a"></script>
   <script defer src="https://unpkg.com/recharts@2.10.0/umd/Recharts.js"></script>
+  <script src="assets/js/garminConnect.js?v=20261204garmin"></script>
   <script defer src="assets/js/useRiderAnalysis.js"></script>
   <script defer src="assets/js/stelvio/stelvioOneHourAbility.js"></script>
   <script defer src="assets/js/dynamicFtpCalculation.js"></script>
@@ -9545,6 +9546,20 @@
               발송하기
             </button>
           </div>
+        </div>
+        <!-- Garmin Connect 연동 블럭 — 공개 전 관리자 전용 (ensureStelvioAdminAccessStatsButton 에서 표시) -->
+        <div class="card settings-block" id="settingsGarminBlock" style="display: none;">
+          <div style="margin-bottom: 12px; text-align: left;">
+            <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin 계정 연결하기</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <button type="button" class="btn" id="btnConnectGarmin" onclick="connectGarmin()" style="min-width: 200px; height: 48px; padding: 0 20px; border: none; border-radius: 4px; background: #000; color: #fff; font-weight: 700; cursor: pointer;">Garmin Connect 연결하기</button>
+            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin 연결 해제</button>
+          </div>
+          <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
+          <p style="text-align: center; font-size: 12px; color: #6b7280; margin: 12px 0 0 0;">
+            연결하면 <a href="/privacy.html" onclick="event.preventDefault(); openPrivacyPolicyModal(); return false;" style="color: #6b7280; text-decoration: underline;">개인정보처리방침</a>에 동의하는 것으로 봅니다. Garmin 데이터는 AI 분석에 사용하지 않습니다.
+          </p>
         </div>
         <!-- 사용자 메뉴얼 블럭 -->
         <div class="card settings-block">
@@ -30312,7 +30327,7 @@
   <script src="assets/js/outdoorSpeedFilter.js?v=20261031ca"></script>
   <script src="assets/js/outdoorWeather.js?v=20261031exp"></script>
   <script src="assets/js/outdoorRide.js?v=20261202subdir"></script>
-  <script src="assets/js/claudeWorkoutRecommend.js?v=20261128cm1"></script>
+  <script src="assets/js/claudeWorkoutRecommend.js?v=20261204garmin"></script>
   <script src="assets/js/clubMissionAi.js?v=20261128cm1"></script>
   <script src="assets/js/rollerRaceMobile.js?v=20261202heat1"></script>
   <!-- OpenRidingScreens.jsx(500KB+)는 브라우저 실시간 Babel 변환 시 코드 생성기가 deoptimize되어
@@ -35386,7 +35401,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261202heat1"></script>
+  <script src="assets/js/app.js?v=20261204garmin"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   
@@ -46024,7 +46039,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <!-- 대시보드 AI: 주간 실적·컨디션 점수 코멘트 일치 (통합 대시보드에서 사용) -->
   <script defer src="assets/js/runDashboard/runTrainingZoneGuide.js"></script>
   <script defer src="assets/js/geminiCoachPrompt.js"></script>
-  <script defer src="assets/js/dashboardCoach.js"></script>
+  <script defer src="assets/js/dashboardCoach.js?v=20261204garmin"></script>
   <script defer src="assets/js/runDashboard/runDashboardCoach.js"></script>
   <script defer src="assets/js/runDashboard/runProfileInsightAnalysis.js"></script>
   <script defer src="assets/js/dashboard/dashboardAICache.js?v=20261009aicache"></script>

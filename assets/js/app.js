@@ -8022,7 +8022,8 @@ function buildHistoryWithTSSRuleByDate(logs) {
       np: Math.round(first.np || first.weighted_watts || first.avg_power || first.avg_watts || 0),
       tss: Math.round(tssSum),
       hr_avg: Math.round(first.hr_avg || first.avg_hr || 0),
-      source: first.source || (useStrava ? 'strava' : '')
+      source: first.source || (useStrava ? 'strava' : ''),
+      has_garmin: chosen.some(function (l) { return !!(window.isGarminLog && window.isGarminLog(l)); })
     });
   }
   return result;
@@ -10095,6 +10096,10 @@ async function handleTrainingDayClick(date, resultData) {
 // Gemini API를 사용한 훈련 분석
 async function analyzeTrainingWithGemini(date, resultData, user, apiKey) {
   const contentDiv = document.getElementById('trainingAnalysisContent');
+  if (window.isGarminLog && [].concat(resultData || []).some(window.isGarminLog)) {
+    if (contentDiv) contentDiv.innerHTML = '<div class="error-message">Garmin에서 가져온 기록은 AI 분석에 사용하지 않습니다.</div>';
+    return;
+  }
   
   // 초기 로딩 메시지 표시 (원래 디자인)
   if (contentDiv) {
@@ -13819,6 +13824,7 @@ async function analyzeAndRecommendWorkouts(date, user, apiKey, options) {
           var ym = monthsToFetch[i];
           var monthLogs = await window.getTrainingLogsByDateRange(user.id, ym.year, ym.month);
           monthLogs.forEach(function(log) {
+            if (window.isGarminLog && window.isGarminLog(log)) return; // AI 입력 제외
             var dateVal = log.date;
             if (dateVal && typeof dateVal.toDate === 'function') {
               dateVal = dateVal.toDate().toISOString().split('T')[0];
@@ -15766,6 +15772,12 @@ function ensureStelvioAdminAccessStatsButton() {
   if (stravaReconnectRow) stravaReconnectRow.style.display = isAdmin ? 'flex' : 'none';
   const instagramAgentBlock = document.getElementById('settingsInstagramAgentAdminBlock');
   if (instagramAgentBlock) instagramAgentBlock.style.display = isAdmin ? '' : 'none';
+  const garminBlock = document.getElementById('settingsGarminBlock');
+  if (garminBlock) {
+    const wasHidden = garminBlock.style.display === 'none';
+    garminBlock.style.display = isAdmin ? '' : 'none';
+    if (isAdmin && wasHidden && typeof window.refreshGarminStatus === 'function') window.refreshGarminStatus();
+  }
   const existing = document.getElementById('stelvioDynamicAccessStatsBtn');
   if (!isAdmin) {
     host.style.display = 'none';
@@ -16518,6 +16530,7 @@ function loadGeminiApiKeyToSettings() {
   }
   if (typeof updateSettingsGeminiApiStatusLine === 'function') updateSettingsGeminiApiStatusLine();
   if (typeof updateSettingsStravaStatusLine === 'function') updateSettingsStravaStatusLine();
+  if (typeof window.refreshGarminStatus === 'function') window.refreshGarminStatus();
 }
 
 function resetApiKeyFromSettings() {

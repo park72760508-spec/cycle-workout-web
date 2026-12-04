@@ -1,0 +1,89 @@
+/**
+ * Garmin Connect 연동 (환경설정) + Garmin 출처 판별.
+ * Garmin 약관: Garmin 데이터(및 파생값)는 AI 분석에 보내지 않는다 → AI 입력 전에 isGarminLog 로 걸러낸다.
+ */
+(function (w) {
+  'use strict';
+  var API = 'https://us-central1-stelvio-ai.cloudfunctions.net/garminConnect';
+
+  w.isGarminLog = function (log) {
+    if (!log) return false;
+    if (log.has_garmin) return true; // 날짜별 합산 결과에 Garmin 이 섞인 경우
+    return [log.activity_id, log.activityId, log.id].some(function (id) {
+      return String(id || '').indexOf('garmin-') === 0;
+    });
+  };
+
+  async function call(action) {
+    var user = w.authV9 && w.authV9.currentUser;
+    if (!user) throw new Error('로그인이 필요합니다.');
+    var res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user.getIdToken()) },
+      body: JSON.stringify({ action: action })
+    });
+    var json = await res.json().catch(function () { return {}; });
+    if (!res.ok || !json.success) throw new Error(json.error || 'Garmin 서버에 연결하지 못했습니다.');
+    return json;
+  }
+
+  function render(state, message) {
+    var line = document.getElementById('settingsGarminStatusLine');
+    var connectBtn = document.getElementById('btnConnectGarmin');
+    var disconnectBtn = document.getElementById('btnDisconnectGarmin');
+    if (!line || !connectBtn || !disconnectBtn) return;
+    var connected = !!(state && state.connected);
+    var needsAction = connected && (state.expired || !state.activityAllowed);
+    connectBtn.hidden = connected && !needsAction;
+    disconnectBtn.hidden = !connected;
+    connectBtn.textContent = needsAction ? 'Garmin 다시 연결하기' : 'Garmin Connect 연결하기';
+    line.style.color = needsAction || message ? '#b45309' : connected ? '#15803d' : '#64748b';
+    line.textContent = message ? message
+      : !connected ? 'Garmin 미연결. 연결하면 이후 라이딩의 파워·심박 기록이 자동으로 들어옵니다.'
+      : state.expired ? '연결이 만료되었습니다. 다시 연결해 주세요.'
+      : !state.activityAllowed ? '활동 기록 공유가 꺼져 있습니다. 다시 연결하면서 허용해 주세요.'
+      : 'Garmin 연결됨. 새 라이딩이 자동으로 수집됩니다.';
+  }
+
+  w.refreshGarminStatus = async function () {
+    var block = document.getElementById('settingsGarminBlock');
+    if (!block || block.style.display === 'none') return;
+    try {
+      render(await call('status'));
+    } catch (e) {
+      render(null, '연결 상태를 확인하지 못했습니다. ' + e.message);
+    }
+  };
+
+  w.connectGarmin = async function () {
+    var btn = document.getElementById('btnConnectGarmin');
+    if (btn) btn.disabled = true;
+    try {
+      w.location.href = (await call('start')).url;
+    } catch (e) {
+      alert(e.message);
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  w.disconnectGarmin = async function () {
+    if (!confirm('Garmin 연결을 해제할까요?\n새 기록 수집이 멈춥니다. 이미 저장된 기록은 남습니다.')) return;
+    try {
+      render(await call('disconnect'));
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  // OAuth 콜백에서 돌아온 경우 (?garmin=connected|failed)
+  var params = new URLSearchParams(w.location.search);
+  var result = params.get('garmin');
+  if (result) {
+    params.delete('garmin');
+    var q = params.toString();
+    w.history.replaceState(null, '', w.location.pathname + (q ? '?' + q : '') + w.location.hash);
+    w.addEventListener('load', function () {
+      alert(result === 'connected' ? 'Garmin 연결이 완료되었습니다.' : 'Garmin 연결에 실패했습니다. 환경설정에서 다시 시도해 주세요.');
+    });
+  }
+})(window);

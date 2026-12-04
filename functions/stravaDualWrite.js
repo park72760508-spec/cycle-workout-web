@@ -57,7 +57,21 @@ function buildFirestoreShadowFields(admin, logDoc, meta) {
  * @param {object} logDoc merge/set 할 최종 필드 (객체 참조 — shadow 필드 주입 가능)
  * @param {() => Promise<unknown>} writePrimaryAsync Firestore 쓰기
  */
-async function dualWriteStravaActivityLog(
+async function dualWriteStravaActivityLog(admin, userId, logDocId, logDoc, writePrimaryAsync) {
+  const result = await writeStravaActivityLog(admin, userId, logDocId, logDoc, writePrimaryAsync);
+  // 같은 라이딩이 Strava·Garmin 양쪽에서 오면 하나만 남긴다(Strava 우선). 모든 외부기기 저장이 여기를 지난다.
+  try {
+    const db = admin.firestore();
+    if ((await db.collection("garminTokens").doc(userId).get()).exists) {
+      await require("./garmin").reconcileDuplicate(db, supabaseDualWriteServer, userId, logDoc);
+    }
+  } catch (e) {
+    console.warn("[stravaDualWrite] Garmin 중복 정리 실패:", userId, logDocId, e.message || e);
+  }
+  return result;
+}
+
+async function writeStravaActivityLog(
   admin,
   userId,
   logDocId,

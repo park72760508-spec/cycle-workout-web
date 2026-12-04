@@ -235,6 +235,7 @@
       while (d <= endD) {
         var logs = await w.getTrainingLogsByDateRange(user.id, d.getFullYear(), d.getMonth());
         (logs || []).forEach(function (log) {
+          if (w.isGarminLog && w.isGarminLog(log)) return; // AI 입력 제외
           var dv = log.date;
           if (dv && typeof dv.toDate === 'function') dv = ymd(dv.toDate());
           else if (dv && typeof dv !== 'string') dv = (dv.toISOString ? ymd(dv) : String(dv).slice(0, 10));
