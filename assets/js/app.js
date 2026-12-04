@@ -15774,9 +15774,7 @@ function ensureStelvioAdminAccessStatsButton() {
   if (instagramAgentBlock) instagramAgentBlock.style.display = isAdmin ? '' : 'none';
   const garminBlock = document.getElementById('settingsGarminBlock');
   if (garminBlock) {
-    const wasHidden = garminBlock.style.display === 'none';
-    garminBlock.style.display = isAdmin ? '' : 'none';
-    if (isAdmin && wasHidden && typeof window.refreshGarminStatus === 'function') window.refreshGarminStatus();
+    garminBlock.style.display = isAdmin ? '' : 'none'; // 상태 조회는 garminConnect.js 가 화면에 보일 때 수행
   }
   const existing = document.getElementById('stelvioDynamicAccessStatsBtn');
   if (!isAdmin) {
@@ -16530,7 +16528,6 @@ function loadGeminiApiKeyToSettings() {
   }
   if (typeof updateSettingsGeminiApiStatusLine === 'function') updateSettingsGeminiApiStatusLine();
   if (typeof updateSettingsStravaStatusLine === 'function') updateSettingsStravaStatusLine();
-  if (typeof window.refreshGarminStatus === 'function') window.refreshGarminStatus();
 }
 
 function resetApiKeyFromSettings() {

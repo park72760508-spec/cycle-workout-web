@@ -34,15 +34,22 @@
     if (!line || !connectBtn || !disconnectBtn) return;
     var connected = !!(state && state.connected);
     var needsAction = connected && (state.expired || !state.activityAllowed);
-    connectBtn.hidden = connected && !needsAction;
+    var done = connected && !needsAction;
     disconnectBtn.hidden = !connected;
-    connectBtn.textContent = needsAction ? 'Garmin 다시 연결하기' : 'Garmin Connect 연결하기';
+    // 연결되면 연결 버튼 자체가 상태 표시가 된다
+    connectBtn.disabled = done;
+    connectBtn.textContent = done ? '✓ Garmin Connect 연결됨' : needsAction ? 'Garmin 다시 연결하기' : 'Garmin Connect 연결하기';
+    connectBtn.style.background = done ? '#ecfdf5' : '#000';
+    connectBtn.style.color = done ? '#15803d' : '#fff';
+    connectBtn.style.border = done ? '1px solid #86efac' : 'none';
+    connectBtn.style.cursor = done ? 'default' : 'pointer';
+    connectBtn.style.opacity = '1';
     line.style.color = needsAction || message ? '#b45309' : connected ? '#15803d' : '#64748b';
     line.textContent = message ? message
       : !connected ? 'Garmin 미연결. 연결하면 이후 라이딩의 파워·심박 기록이 자동으로 들어옵니다.'
       : state.expired ? '연결이 만료되었습니다. 다시 연결해 주세요.'
       : !state.activityAllowed ? '활동 기록 공유가 꺼져 있습니다. 다시 연결하면서 허용해 주세요.'
-      : 'Garmin 연결됨. 새 라이딩이 자동으로 수집됩니다.';
+      : '연결 이후의 새 라이딩이 자동으로 수집됩니다.';
   }
 
   w.refreshGarminStatus = async function () {
@@ -74,6 +81,15 @@
       alert(e.message);
     }
   };
+
+  // 환경설정을 어떤 경로로 열든, 블록이 화면에 보일 때마다 상태를 다시 읽는다
+  w.document.addEventListener('DOMContentLoaded', function () {
+    var block = document.getElementById('settingsGarminBlock');
+    if (!block || !w.IntersectionObserver) return;
+    new IntersectionObserver(function (entries) {
+      if (entries[entries.length - 1].isIntersecting) w.refreshGarminStatus();
+    }).observe(block);
+  });
 
   // OAuth 콜백에서 돌아온 경우 (?garmin=connected|failed)
   var params = new URLSearchParams(w.location.search);
