@@ -117,5 +117,37 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   seed();
   assert.strictEqual(await confirm("attacker"), 200);
   assert.ok(docs["garminTokens/attacker"]);
+  // AI 차단: 가민 기록이 있으면 allowed=false, 클라이언트는 AI 전송만 막는다
+  const ask = async (rows, caller, subject, grade) => {
+    let out;
+    const sds2 = {
+      resolveSupabaseUserIdForFirebaseUid: async (u) => u,
+      getSupabaseAdminClient: () => ({ from: () => { let who; const c = { select: () => c, eq: (_k, v) => { who = v; return c; }, like: () => c, limit: async () => ({ data: rows.includes(who) ? [{}] : [] }) }; return c; } }),
+    };
+    await garmin.handleConnect({ method: "POST", body: { action: "aiAllowed", subject } }, { json: (j) => (out = j) },
+      { admin: { firestore: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ grade }) }) }) }) }) }, verifyAuth: async () => ({ uid: caller }), setCors: () => {}, supabaseDualWriteServer: sds2 });
+    return out.allowed;
+  };
+  assert.strictEqual(await ask([], "member1", "", "2"), true);
+  assert.strictEqual(await ask(["member1"], "member1", "", "2"), false);
+  assert.strictEqual(await ask(["member2"], "admin01", "member2", "1"), false);
+  assert.strictEqual(await ask(["member2"], "member1", "member2", "2"), true);
+
+  const vm = require("vm");
+  const sent = [];
+  let reply = { success: true, allowed: false };
+  const w = { location: { search: "" }, document: { addEventListener() {} }, Response, authV9: { currentUser: { getIdToken: async () => "t" } },
+    fetch: async (url) => { if (String(url).includes("garminConnect")) { if (!reply) throw new Error("net"); return { ok: true, json: async () => reply }; } sent.push(String(url)); return { status: 200 }; } };
+  vm.runInNewContext(require("fs").readFileSync(require.resolve("../../assets/js/garminConnect.js"), "utf8"), { window: w, document: w.document, URLSearchParams });
+  const gem = "https://generativelanguage.googleapis.com/v1beta/models/x:generateContent?key=k";
+  const claude = "https://api.anthropic.com/v1/messages";
+  for (const u of [gem, gem.replace(":generateContent?", ":streamGenerateContent?alt=sse&"), claude]) assert.strictEqual((await w.fetch(u, {})).status, 403);
+  assert.strictEqual(sent.length, 0);
+  await w.fetch("https://generativelanguage.googleapis.com/v1/models?key=k");
+  reply = null;
+  assert.strictEqual((await w.fetch(claude, {})).status, 403);
+  reply = { success: true, allowed: true };
+  assert.strictEqual((await w.fetch(claude, {})).status, 200);
+  assert.strictEqual(sent.length, 2);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });

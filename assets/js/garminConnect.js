@@ -30,7 +30,7 @@
   async function call(action, extra) {
     var user = w.authV9 && w.authV9.currentUser;
     if (!user) throw new Error('로그인이 필요합니다.');
-    var res = await fetch(API, {
+    var res = await w.fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user.getIdToken()) },
       body: JSON.stringify(Object.assign({ action: action }, extra))
@@ -38,6 +38,33 @@
     var json = await res.json().catch(function () { return {}; });
     if (!res.ok || !json.success) throw new Error(json.error || 'Garmin 서버에 연결하지 못했습니다.');
     return json;
+  }
+
+  // ── AI 차단 지점 ──
+  // AI 호출은 모두 브라우저 fetch 로 나가므로 여기 한 곳에서 막는다. 새 AI 기능도 자동 적용된다.
+  var AI_SEND = /generativelanguage\.googleapis\.com\/[^?]*:(streamGenerateContent|generateContent)|api\.anthropic\.com\/v1\/messages/;
+  var BLOCKED = 'Garmin에서 가져온 기록이 있어 AI 분석을 사용할 수 없습니다. Garmin의 서면 승인을 받으면 다시 제공합니다.';
+  var UNKNOWN = 'Garmin 데이터 사용 여부를 확인하지 못해 AI 요청을 보내지 않았습니다. 잠시 후 다시 시도해 주세요.';
+
+  function refuse(message) {
+    return new w.Response(JSON.stringify({ type: 'error', error: { type: 'permission_error', code: 403, message: message } }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  if (typeof w.fetch === 'function') {
+    var nativeFetch = w.fetch;
+    w.fetch = function (input, init) {
+      var url = String((input && input.url) || input || '');
+      if (!AI_SEND.test(url)) return nativeFetch.apply(w, arguments);
+      var args = arguments;
+      var viewer = w.authV9 && w.authV9.currentUser;
+      if (!viewer) return nativeFetch.apply(w, args); // 로그인 전: 훈련 데이터 없음
+      var subject = w.currentUser && w.currentUser.id != null ? String(w.currentUser.id) : '';
+      return call('aiAllowed', { subject: subject }).then(
+        function (r) { return r.allowed === true ? nativeFetch.apply(w, args) : refuse(BLOCKED); },
+        function () { return refuse(UNKNOWN); }
+      );
+    };
   }
 
   function render(state, message) {
