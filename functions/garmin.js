@@ -161,7 +161,7 @@ function toStravaShape(item) {
     weighted_average_watts: p.np,
     max_watts: p.max,
     kilojoules: p.kj,
-    start_latlng: item.hasGps ? [0, 0] : null,
+    map: item.polyline ? { summary_polyline: item.polyline } : null,
   };
   if (run) {
     const cadence = Number(s.averageRunCadenceInStepsPerMinute);
@@ -185,6 +185,34 @@ function isSameRide(a, b) {
   );
 }
 
+/** Google encoded polyline (Strava summary_polyline 과 같은 형식). points: [[lat, lng], ...] */
+function encodePolyline(points) {
+  let out = "";
+  let prev = [0, 0];
+  const put = (delta) => {
+    let v = delta < 0 ? ~(delta << 1) : delta << 1;
+    for (; v >= 0x20; v >>= 5) out += String.fromCharCode((0x20 | (v & 0x1f)) + 63);
+    out += String.fromCharCode(v + 63);
+  };
+  for (const p of points) {
+    const cur = [Math.round(p[0] * 1e5), Math.round(p[1] * 1e5)];
+    put(cur[0] - prev[0]);
+    put(cur[1] - prev[1]);
+    prev = cur;
+  }
+  return out;
+}
+
+function routePolyline(samples) {
+  const pts = samples
+    .filter((s) => s && Number.isFinite(s.latitudeInDegree) && Number.isFinite(s.longitudeInDegree))
+    .map((s) => [s.latitudeInDegree, s.longitudeInDegree]);
+  if (pts.length < 2) return null;
+  // shortcut: 최대 약 500점 균등 추출 — 급커브가 뭉개져 보이면 Douglas-Peucker 로 교체
+  const step = Math.max(1, Math.ceil(pts.length / 500));
+  return encodePolyline(pts.filter((_, i) => i % step === 0 || i === pts.length - 1));
+}
+
 /** Firestore 1MB 한도에 맞게 필요한 필드만 남긴다. */
 function slimDetail(item) {
   const keep = ["startTimeInSeconds", "powerInWatts", "heartRate", "elevationInMeters", "totalDistanceInMeters", "stepsPerMinute"];
@@ -192,7 +220,7 @@ function slimDetail(item) {
   return {
     activityId: item.activityId,
     summary: item.summary,
-    hasGps: samples.some((s) => Number.isFinite(s && s.latitudeInDegree)),
+    polyline: routePolyline(samples), // 좌표 원본은 버리고 경로 문자열만 남긴다
     samples: samples.map((s) => Object.fromEntries(keep.filter((k) => s[k] != null).map((k) => [k, s[k]]))),
   };
 }
@@ -269,11 +297,50 @@ async function garminGet(path, accessToken) {
   return res.json();
 }
 
+/** Garmin 에서 가져온 활동 기록 전부 삭제(Garmin 쪽 연결 해지·삭제 요청). 일별 합계는 DB 트리거가 다시 계산한다. */
+async function deleteGarminData(admin, supabaseDualWriteServer, userId) {
+  const db = admin.firestore();
+  const userRef = db.collection("users").doc(userId);
+  const dates = new Set();
+  const rideDates = new Set();
+  const rideUserId = await supabaseDualWriteServer.resolveSupabaseUserIdForFirebaseUid(userId);
+  if (rideUserId) {
+    const supabase = supabaseDualWriteServer.getSupabaseAdminClient();
+    for (const [table, dateCol] of [["rides", "ride_date"], ["activities", "activity_date"]]) {
+      const { data, error } = await supabase
+        .from(table) // activities 삭제는 run_activity_efforts 로 cascade
+        .delete()
+        .eq("user_id", rideUserId)
+        .like("activity_id", `${ID_PREFIX}%`)
+        .select(dateCol);
+      if (error) throw error;
+      for (const row of data || []) {
+        dates.add(String(row[dateCol]));
+        if (table === "rides") rideDates.add(String(row[dateCol]));
+      }
+    }
+  }
+  const idField = admin.firestore.FieldPath.documentId();
+  const logs = await userRef.collection("logs").where(idField, ">=", ID_PREFIX).where(idField, "<", `${ID_PREFIX}\uf8ff`).get();
+  for (const d of logs.docs) await d.ref.delete();
+  // 합쳐 둔 일별 경로 캐시에도 좌표가 남으므로 삭제(일지는 남은 기록으로 다시 그린다)
+  for (const ymd of dates) await userRef.collection("daily_route_profiles").doc(ymd).delete();
+  for (const ymd of rideDates) {
+    await supabaseDualWriteServer
+      .syncRankingDayBucketsToSupabaseForUser(db, userId, ymd, ymd, true)
+      .catch((e) => console.warn("[garmin] 랭킹 버킷 갱신 실패:", userId, ymd, e.message));
+  }
+  // shortcut: 연간 PR(yearly_peaks)과 적립 포인트는 되돌리지 않음 — 일반 회원 공개 전에 재계산 추가
+  console.log("[garmin] Garmin 데이터 삭제:", userId, { days: dates.size, logs: logs.size });
+}
+
 /** Garmin 등록 해제 + 토큰 삭제. 환경설정 '연결 해제'와 계정 삭제가 함께 쓴다. */
 async function disconnectUser(db, uid) {
   const ref = db.collection("garminTokens").doc(uid);
   const snap = await ref.get();
   if (!snap.exists) return false;
+  // 토큰을 먼저 지운다: 아래 해제 요청에 뒤따르는 Garmin 통지가 '데이터 삭제'로 처리되지 않게
+  await ref.delete();
   try {
     let t = snap.data();
     if (!(t.expiresAt > Date.now())) t = await tokenRequest({ grant_type: "refresh_token", refresh_token: t.refreshToken });
@@ -282,7 +349,6 @@ async function disconnectUser(db, uid) {
   } catch (e) {
     console.warn("[garmin] 등록 해제 실패(토큰은 삭제):", uid, e.message);
   }
-  await ref.delete();
   return true;
 }
 
@@ -302,7 +368,7 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
       const t = snap.exists ? snap.data() : null;
       return res.json({
         success: true,
-        connected: !!t,
+        connected: !!t && !t.deregistered,
         activityAllowed: !!t && (!Array.isArray(t.permissions) || t.permissions.includes("ACTIVITY_EXPORT")),
         expired: !!t && !!t.refreshExpiresAt && t.refreshExpiresAt < Date.now(),
       });
@@ -383,8 +449,12 @@ async function handleWebhook(req, res, { admin }) {
     const body = req.body || {};
     const byGarminId = (id) => db.collection("garminTokens").where("garminUserId", "==", String(id)).get();
     for (const d of body.deregistrations || []) {
+      // 바로 해지 표시(새 활동 차단)하고, 데이터 삭제는 수신함에서 재시도 가능하게 처리
       const snap = await byGarminId(d.userId);
-      await Promise.all(snap.docs.map((x) => x.ref.delete()));
+      for (const x of snap.docs) {
+        await x.ref.update({ deregistered: true });
+        await db.collection("garminInbox").add({ deregister: true, uid: x.id, receivedAt: Date.now() });
+      }
     }
     for (const c of body.userPermissionsChange || []) {
       const snap = await byGarminId(c.userId);
@@ -411,9 +481,17 @@ async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processSt
   const db = admin.firestore();
   const data = snap && snap.data();
   if (!data) return;
+  if (data.deregister) {
+    const tokenRef = db.collection("garminTokens").doc(data.uid);
+    const token = await tokenRef.get();
+    if (token.exists && !token.data().deregistered) return snap.ref.delete(); // 그사이 다시 연결함
+    await deleteGarminData(admin, supabaseDualWriteServer, data.uid);
+    await tokenRef.delete();
+    return snap.ref.delete();
+  }
   if (Date.now() - data.receivedAt > 24 * 3600 * 1000) return snap.ref.delete();
   const owner = await db.collection("garminTokens").where("garminUserId", "==", data.garminUserId).limit(1).get();
-  if (owner.empty) return snap.ref.delete(); // 해제한 사용자
+  if (owner.empty || owner.docs[0].data().deregistered) return snap.ref.delete(); // 해제한 사용자
   const userId = owner.docs[0].id;
   const shaped = toStravaShape(JSON.parse(zlib.gunzipSync(data.gz).toString("utf8")));
   if (shaped) {
@@ -450,5 +528,5 @@ module.exports = {
   processInboxDoc,
   disconnectUser,
   reconcileDuplicate,
-  _test: { kmSplits, samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail },
+  _test: { encodePolyline, kmSplits, samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail },
 };

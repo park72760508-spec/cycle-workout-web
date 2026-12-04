@@ -1,6 +1,6 @@
 // node scripts/diag/garmin-power-check.cjs — Garmin 샘플 → 파워/NP/중복판정 자체 점검
 const assert = require("assert");
-const { samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail } = require("../../functions/garmin")._test;
+const { encodePolyline, samplesToStreams, powerStats, toStravaShape, isSameRide, slimDetail } = require("../../functions/garmin")._test;
 
 const s = (t, w) => ({ startTimeInSeconds: t, ...(w == null ? {} : { powerInWatts: w }), heartRate: 140 });
 // 스마트 기록(5초 간격)은 값 유지, 30초 넘는 공백은 일시정지, 파워 누락은 0
@@ -32,6 +32,11 @@ const effortsPromise = efforts.computeRunEffortsFromActivity(rs.activity, "").th
   assert.ok(Math.abs(e.speed_1k - 10 / 3) < 0.01 && e.cadence_1k === 85 && e.speed_3k === null);
 });
 
+// 경로: Google 문서 예제값과 일치, activity.map.summary_polyline 로 전달, 좌표 없으면 null
+assert.strictEqual(encodePolyline([[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]), "_p~iF~ps|U_ulLnnqC_mqNvxq`@");
+const gps = toStravaShape(slimDetail({ ...item, samples: item.samples.map((x, i) => ({ ...x, latitudeInDegree: 37.5 + i * 1e-4, longitudeInDegree: 127 })) }));
+assert.ok(gps.activity.map.summary_polyline.length > 10 && shaped.activity.map === null);
+assert.ok(!("latitudeInDegree" in slimDetail(item).samples[0]));
 assert.ok(isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 3650, distance_km: 30.4 }));
 assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1800, distance_km: 30 }));
 // 웹훅 → 수신함 → 저장 호출까지 (가짜 Firestore)
@@ -43,7 +48,7 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   const db = { collection: (n) => ({
     add: async (d) => inbox.push(d),
     doc: () => ({ get: async () => ({ data: () => ({}) }) }),
-    where: () => { const q = { get: async () => ({ empty: false, docs: [{ id: "uid1" }] }), limit: () => q }; return q; },
+    where: () => { const q = { get: async () => ({ empty: false, docs: [{ id: "uid1", data: () => ({}) }] }), limit: () => q }; return q; },
   }) };
   const admin = { firestore: () => db };
   let status;
@@ -62,5 +67,31 @@ assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1
   });
   assert.deepStrictEqual(saved, [["garmin-7", "uid1", 200]]);
   assert.ok(deleted);
+  // Garmin 해지 통지: 새 활동 차단 → Garmin 기록만 삭제 → 토큰 삭제. 다시 연결했으면 삭제 안 함
+  const calls = [];
+  let token = { garminUserId: "g1" };
+  const tokenRef = { get: async () => ({ exists: !!token, data: () => token }), update: async (v) => Object.assign(token, v), delete: async () => { token = null; calls.push("token"); } };
+  const empty = { size: 0, docs: [] };
+  const q = { where: () => q, get: async () => empty };
+  const db2 = { collection: (n) => ({
+    add: async (d) => inbox.push(d),
+    where: () => ({ get: async () => ({ docs: [{ id: "uid1", ref: tokenRef }] }) }),
+    doc: () => (n === "garminTokens" ? tokenRef : { collection: (c) => ({ where: q.where, doc: (d) => ({ delete: async () => calls.push(c + "/" + d) }) }) }),
+  }) };
+  const admin2 = { firestore: Object.assign(() => db2, { FieldPath: { documentId: () => "__name__" } }) };
+  inbox.length = 0;
+  await garmin.handleWebhook({ method: "POST", get: () => "cid", headers: {}, body: { deregistrations: [{ userId: "g1" }] } }, res, { admin: admin2 });
+  assert.ok(token.deregistered && inbox.length === 1 && inbox[0].uid === "uid1");
+  const sds = {
+    resolveSupabaseUserIdForFirebaseUid: async () => "ru",
+    getSupabaseAdminClient: () => ({ from: (t) => { const c = { delete: () => c, eq: () => c, like: (_k, v) => { calls.push(t + ":" + v); return c; }, select: async (col) => ({ data: [{ [col]: "2026-12-05" }] }) }; return c; } }),
+    syncRankingDayBucketsToSupabaseForUser: async () => calls.push("sync"),
+  };
+  const run = () => garmin.processInboxDoc({ data: () => inbox[0], ref: { delete: async () => {} } }, { admin: admin2, supabaseDualWriteServer: sds });
+  await run();
+  assert.deepStrictEqual(calls, ["rides:garmin-%", "activities:garmin-%", "daily_route_profiles/2026-12-05", "sync", "token"]);
+  token = { garminUserId: "g1" }; calls.length = 0;
+  await run();
+  assert.deepStrictEqual(calls, []);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });
