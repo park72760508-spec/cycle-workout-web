@@ -40515,3 +40515,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .device-wheel-select { min-width: 0; flex: 1 1 160px; }
 .device-wheel-custom { width: 110px; }
 .device-wheel-note { flex: 1 0 100%; margin: 0; font-size: 12px; color: #6b7280; }
+
+/* Garmin 출처 표시 (Garmin API Brand Guidelines) */
+.garmin-attribution { font-size: 12px; font-weight: 600; color: #475569; margin: 0 0 6px; padding: 0 2px; text-align: left; }
+.garmin-data-note { flex-shrink: 0; font-size: 11px; line-height: 1.4; color: #64748b; text-align: center; padding: 4px 12px; }

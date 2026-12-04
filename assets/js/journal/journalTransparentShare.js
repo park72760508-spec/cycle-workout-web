@@ -664,6 +664,8 @@
     var canvasW = ctx.canvas.width || 1080;
     var cx = canvasW / 2;
     var sub = formatShareHeaderSub(log);
+    var garmin = shareGarminAttribution(log, logs);
+    if (garmin) sub = sub ? sub + ' · ' + garmin : garmin;
     var title = formatShareHeaderTitle(log, logs);
     var logoBottomY = SHARE_LOGO_TOP_Y;
     if (logoImg) logoBottomY = drawShareLogoTop(ctx, log, logoImg, opts);
@@ -677,6 +679,12 @@
     drawCanvasTextLine(ctx, cx, titleY, title, SHARE_FONT_TITLE, 'center');
   }
 
+  /** Garmin 출처 표시 — 지침상 모든 이미지에 보여야 한다 */
+  function shareGarminAttribution(log, logs) {
+    if (!global.garminAttribution) return '';
+    return global.garminAttribution(logs || (log && log._logsForShare) || log);
+  }
+
   function drawShareStatsOnBottomCanvas(ctx, log, opts) {
     if (!ctx || !log) return;
     var canvasW = ctx.canvas.width || 1080;
@@ -688,6 +696,8 @@
     for (i = 0; i < cols; i++) {
       drawStatCellCentered(ctx, SHARE_PAD_X + colW * i + colW / 2, cells[i], SHARE_SPLIT_Y);
     }
+    var garmin = shareGarminAttribution(log, opts && opts.logs);
+    if (garmin) drawCanvasTextLine(ctx, canvasW / 2, SHARE_STATS_VALUE_Y - SHARE_SPLIT_Y + 70, garmin, SHARE_FONT_SUB, 'center');
   }
 
   function drawShareBottomOnCanvas(ctx, log, logs, svgImg, opts) {

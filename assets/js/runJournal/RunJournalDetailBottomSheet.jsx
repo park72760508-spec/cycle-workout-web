@@ -156,6 +156,7 @@
           R.createElement('h3', { className: 'journal-bottom-sheet-title' }, 'RUN 상세 기록'),
           R.createElement('button', { type: 'button', className: 'journal-bottom-sheet-close', onClick: onClose, 'aria-label': '닫기' }, '×')
         ),
+        (window.garminAttribution && window.garminAttribution(logs)) ? R.createElement('div', { className: 'garmin-attribution' }, window.garminAttribution(logs)) : null,
         R.createElement('div', { className: 'journal-bottom-sheet-body run-journal-detail-body' },
           !logs.length
             ? R.createElement('p', null, '표시할 기록이 없습니다.')

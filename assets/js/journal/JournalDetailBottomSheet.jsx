@@ -1358,6 +1358,7 @@
             onClick: onClose
           }, '\u00D7')
         ),
+        (window.garminAttribution && window.garminAttribution(logs)) ? React.createElement('div', { className: 'garmin-attribution' }, window.garminAttribution(logs)) : null,
         React.createElement('div', { className: 'journal-bottom-sheet-tabs' },
           tabs.map(function(t) {
             return React.createElement('button', {

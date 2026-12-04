@@ -409,6 +409,9 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
       return res.json({ success: true, connected: true, activityAllowed: activityAllowed(pending.result), expired: false });
     }
     if (action === "start") {
+      // Garmin 30일 사전 통지 기간: 관리자(grade=1)만. 통지 후 30일이 지나면 이 두 줄과 app.js 의 표시 토글을 제거
+      const user = await db.collection("users").doc(uid).get();
+      if (String((user.data() || {}).grade) !== "1") return res.status(403).json({ success: false, error: "아직 준비 중인 기능입니다." });
       const state = b64url(crypto.randomBytes(24));
       const verifier = b64url(crypto.randomBytes(48));
       await db.collection("garminOAuthStates").doc(state).set({ uid, verifier, createdAt: Date.now() });

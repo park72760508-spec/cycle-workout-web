@@ -139,6 +139,7 @@
     return R.createElement('div', {
       className: 'card journal-daily-summary journal-daily-summary--with-route'
     },
+      (window.garminAttribution && window.garminAttribution(logs)) ? R.createElement('div', { className: 'garmin-attribution' }, window.garminAttribution(logs)) : null,
       R.createElement('div', { className: 'journal-daily-summary-header' },
         R.createElement('h3', { className: 'journal-daily-summary-title' }, formatDateHeading(selectedDate, logs)),
         R.createElement('button', {

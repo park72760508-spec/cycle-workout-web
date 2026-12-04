@@ -15772,6 +15772,8 @@ function ensureStelvioAdminAccessStatsButton() {
   if (stravaReconnectRow) stravaReconnectRow.style.display = isAdmin ? 'flex' : 'none';
   const instagramAgentBlock = document.getElementById('settingsInstagramAgentAdminBlock');
   if (instagramAgentBlock) instagramAgentBlock.style.display = isAdmin ? '' : 'none';
+  const garminBlock = document.getElementById('settingsGarminBlock');
+  if (garminBlock) garminBlock.style.display = isAdmin ? '' : 'none';
   const existing = document.getElementById('stelvioDynamicAccessStatsBtn');
   if (!isAdmin) {
     host.style.display = 'none';

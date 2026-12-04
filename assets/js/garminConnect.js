@@ -14,6 +14,19 @@
     });
   };
 
+  /** Garmin 브랜드 지침의 출처 표시: "Garmin [기기명]" (기기명을 모르면 "Garmin"). Garmin 기록이 없으면 ''. */
+  w.garminAttribution = function (logs) {
+    var list = [].concat(logs || []).filter(w.isGarminLog);
+    if (!list.length) return '';
+    var names = [];
+    list.forEach(function (log) {
+      var m = /· (Garmin(?: [^·]+)?)\s*$/.exec(String(log.title || ''));
+      var name = m ? m[1].trim() : 'Garmin';
+      if (names.indexOf(name) < 0) names.push(name);
+    });
+    return names.join(', ');
+  };
+
   async function call(action, extra) {
     var user = w.authV9 && w.authV9.currentUser;
     if (!user) throw new Error('로그인이 필요합니다.');
@@ -38,7 +51,7 @@
     disconnectBtn.hidden = !connected;
     // 연결되면 연결 버튼 자체가 상태 표시가 된다
     connectBtn.disabled = done;
-    connectBtn.textContent = done ? '✓ Garmin Connect 연결됨' : needsAction ? 'Garmin 다시 연결하기' : 'Garmin Connect 연결하기';
+    connectBtn.textContent = done ? '✓ Garmin Connect 연결됨' : needsAction ? 'Garmin Connect 다시 연결하기' : 'Garmin Connect 연결하기';
     connectBtn.style.background = done ? '#ecfdf5' : '#000';
     connectBtn.style.color = done ? '#15803d' : '#fff';
     connectBtn.style.border = done ? '1px solid #86efac' : 'none';
@@ -46,7 +59,7 @@
     connectBtn.style.opacity = '1';
     line.style.color = needsAction || message ? '#b45309' : connected ? '#15803d' : '#64748b';
     line.textContent = message ? message
-      : !connected ? 'Garmin 미연결. 연결하면 이후 라이딩의 파워·심박 기록이 자동으로 들어옵니다.'
+      : !connected ? 'Garmin Connect 미연결. 연결하면 이후 라이딩의 파워·심박 기록이 자동으로 들어옵니다.'
       : state.expired ? '연결이 만료되었습니다. 다시 연결해 주세요.'
       : !state.activityAllowed ? '활동 기록 공유가 꺼져 있습니다. 다시 연결하면서 허용해 주세요.'
       : '연결 이후의 새 라이딩이 자동으로 수집됩니다.';
@@ -74,7 +87,7 @@
   };
 
   w.disconnectGarmin = async function () {
-    if (!confirm('Garmin 연결을 해제할까요?\n새 기록 수집이 멈춥니다. 이미 저장된 기록은 남습니다.')) return;
+    if (!confirm('Garmin Connect 연결을 해제할까요?\n새 기록 수집이 멈춥니다. 이미 저장된 기록은 남습니다.')) return;
     try {
       render(await call('disconnect'));
     } catch (e) {

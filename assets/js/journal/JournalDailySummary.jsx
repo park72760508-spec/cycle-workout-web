@@ -329,6 +329,7 @@
         'card journal-daily-summary journal-daily-summary--with-route' +
         (showWorkoutGraph ? ' journal-daily-summary--with-workout-graph' : '')
     },
+      (window.garminAttribution && window.garminAttribution(logs)) ? React.createElement('div', { className: 'garmin-attribution' }, window.garminAttribution(logs)) : null,
       React.createElement('div', { className: 'journal-daily-summary-header' },
         React.createElement('h3', { className: 'journal-daily-summary-title' },
           formatDailySummaryHeading(selectedDate, logs)

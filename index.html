@@ -4111,7 +4111,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261202subrow3" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261205attr" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
@@ -4584,7 +4584,7 @@
   <script defer src="assets/js/reactPropTypesBridge.js"></script>
   <script defer src="assets/js/stelvioScreenErrorBoundary.js?v=20260930a"></script>
   <script defer src="https://unpkg.com/recharts@2.10.0/umd/Recharts.js"></script>
-  <script src="assets/js/garminConnect.js?v=20261205open"></script>
+  <script src="assets/js/garminConnect.js?v=20261205attr"></script>
   <script defer src="assets/js/useRiderAnalysis.js"></script>
   <script defer src="assets/js/stelvio/stelvioOneHourAbility.js"></script>
   <script defer src="assets/js/dynamicFtpCalculation.js"></script>
@@ -5499,6 +5499,7 @@
   <!-- 오픈 라이딩방 (헤더·뒤로가기는 React OpenRidingRoomApp에서 처리) -->
   <div id="openRidingRoomScreen" class="screen open-riding-room-screen-root" style="display: none;">
     <div id="open-riding-react-root" class="open-riding-react-root" aria-live="polite"></div>
+    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
   </div>
 
   <!-- 제휴사 화면 (React AffiliateApp) -->
@@ -9000,6 +9001,7 @@
       <h1 style="margin: 0; flex: 1; text-align: center; font-weight: bold;"><img src="assets/img/calendar_n.gif" loading="lazy" alt="캘린더" class="calendar-title-icon"> 라이딩 기록</h1>
       <span style="width: 2.5em; flex-shrink: 0;"></span>
     </div>
+    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
     <p class="subtitle" style="margin-top: 0; margin-bottom: 0; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
       <span>나의 라이딩 기록을 확인하세요 <span id="journalSubtitleCount" aria-live="polite">( )</span></span>
     </p>
@@ -9100,6 +9102,7 @@
       <h1 style="margin: 0; flex: 1; text-align: center; font-weight: bold;"><img src="assets/img/running1.gif" loading="lazy" alt="러닝" class="calendar-title-icon"> Run 기록</h1>
       <span style="width: 2.5em; flex-shrink: 0;"></span>
     </div>
+    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
     <p class="subtitle run-journal-screen-subtitle">
       <span class="run-journal-subtitle-text">나의 Run 기록을 확인하세요 <span id="runJournalSubtitleCount" aria-live="polite">( )</span></span>
       <button type="button" id="runJournalStravaSyncBtn" class="run-journal-strava-sync-btn" aria-label="Strava MMP 동기화" title="Strava MMP 동기화">
@@ -9483,16 +9486,16 @@
           </div>
           <div id="settingsUserList" class="settings-profile-panel-host profile-user-card-scope"></div>
         </div>
-        <!-- Garmin Connect 연동 블럭 (2026-12-05 전체 회원 공개) -->
-        <div class="card settings-block" id="settingsGarminBlock" style="margin-top: 0;">
+        <!-- Garmin Connect 연동 블럭 — 30일 사전 통지 기간 동안 관리자 전용 (ensureStelvioAdminAccessStatsButton 에서 표시) -->
+        <div class="card settings-block" id="settingsGarminBlock" style="margin-top: 0; display: none;">
           <div style="margin-bottom: 12px; text-align: left;">
-            <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin 계정 연결하기</span>
+            <span style="font-size: 0.9em; font-weight: bold; color: inherit;">Garmin Connect 계정 연결하기</span>
           </div>
           <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
             <!-- Garmin 공식 앱 타일: 변형 금지, 최소 높이 88px (developer.garmin.com/brand-guidelines/connect) -->
             <img src="assets/img/garmin-connect-tile.png" alt="Garmin Connect" width="88" height="88" style="width: 88px; height: 88px; margin-bottom: 4px;" />
             <button type="button" class="btn" id="btnConnectGarmin" onclick="connectGarmin()" style="min-width: 200px; height: 48px; padding: 0 20px; border: none; border-radius: 4px; background: #000; color: #fff; font-weight: 700; cursor: pointer;">Garmin Connect 연결하기</button>
-            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin 연결 해제</button>
+            <button type="button" class="btn" id="btnDisconnectGarmin" onclick="disconnectGarmin()" hidden style="min-width: 200px; height: 44px; padding: 0 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; cursor: pointer;">Garmin Connect 연결 해제</button>
           </div>
           <p id="settingsGarminStatusLine" role="status" style="text-align: center; font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.45;"></p>
           <p style="text-align: center; font-size: 12px; color: #6b7280; margin: 12px 0 0 0;">
@@ -30077,7 +30080,7 @@
   <!-- ========== 라이딩 일지 React 리팩터링 (useJournalData + JournalCalendarWidget + JournalDailySummary) ========== -->
   <!-- defer: 헤더의 React(react.production.min.js)도 defer 이므로, 동기 로드 시 React 미준비 상태에서 훅이 먼저 실행되어 경고가 남 -->
   <script defer src="assets/js/journal/stravaPolylineUtils.js"></script>
-  <script defer src="assets/js/journal/journalTransparentShare.js"></script>
+  <script defer src="assets/js/journal/journalTransparentShare.js?v=20261205attr"></script>
   <script src="assets/js/journal/JournalTransparentShareComposer.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/journal/journalCalendarLogsFetch.js"></script>
   <script defer src="assets/js/journal/useJournalData.js?v=20261117race"></script>
@@ -30086,18 +30089,18 @@
   <script src="assets/js/journal/JournalCourseMapPreview.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/journalWorkoutGraphUtils.js?v=20261119sfb"></script>
   <script src="assets/js/journal/JournalWorkoutGraphPreview.jsx?v=flow-20261119sfb" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/journal/JournalDailySummary.jsx?v=20261119sfb" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/journal/JournalDetailBottomSheet.jsx?v=20261119sfb" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/journal/JournalDailySummary.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/journal/JournalDetailBottomSheet.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/JournalMonthlyDashboard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/TrainingJournalScreen.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <!-- RUN 기록 일지 (CYCLE 라이딩 기록과 분리) -->
   <script defer src="assets/js/runJournal/runJournalPrUtils.js?v=20261026r365"></script>
   <script defer src="assets/js/runJournal/useRunJournalData.js?v=20261026r365"></script>
   <script src="assets/js/runJournal/RunJournalCalendarWidget.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runJournal/RunJournalDailySummary.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runJournal/RunJournalDailySummary.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunJournalMonthlySummary.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunJournalYearlyChart.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runJournal/RunJournalDetailBottomSheet.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runJournal/RunJournalDetailBottomSheet.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunTrainingJournalScreen.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <!-- 러닝 랭킹보드 -->
   <script defer src="assets/js/openRiding/ridingGroupCategory.js"></script>
@@ -35403,7 +35406,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261205open"></script>
+  <script src="assets/js/app.js?v=20261205attr"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   
@@ -37081,6 +37084,7 @@
       <!-- Dashboard Root Container: 대시보드 본 화면만 포함, 스피너와 별도 -->
       <div id="performance-dashboard-container" style="width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none;">
         <div id="dashboard-root"></div>
+        <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
       </div>
     </div>
   </div>
@@ -37105,6 +37109,7 @@
       </div>
       <div id="run-dashboard-container" style="width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none;">
         <div id="run-dashboard-root"></div>
+        <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
       </div>
     </div>
   </div>
@@ -44826,6 +44831,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
       </div>
       <span style="width: 2.5em; flex-shrink: 0;"></span>
     </div>
+    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
     <div id="stelvioRankingScrollArea" class="stelvio-ranking-screen-scroll stelvio-ranking-modal-content stelvio-ranking-modal-content-relative">
       <div id="stelvioOvertakeLoading" class="stelvio-overtake-loading hidden">
         <div class="stelvio-overtake-spinner weekly-top10-spinner" role="img" aria-label="분석 중"></div>
@@ -45043,6 +45049,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
       </div>
       <span style="width: 2.5em; flex-shrink: 0;"></span>
     </div>
+    <div class="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
     <div id="runningRankingScrollArea" class="stelvio-ranking-screen-scroll stelvio-ranking-modal-content stelvio-ranking-modal-content-relative">
       <div id="running-ranking-react-mount"></div>
     </div>
