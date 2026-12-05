@@ -19877,7 +19877,6 @@ function OpenRidingRoomApp(props) {
           )}
         </div>
       </div>
-      <div className="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
       {/* 스크롤 전용 본문: pseudo는 pointer-events:none. 메인·필터는 글래스 하단 네비만큼 하단 여백(style.css) */}
       <div
         className={
