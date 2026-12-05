@@ -37715,7 +37715,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 /* 상단 헤더 */
 #bluetoothIndividualScreen .indiv-header {
   background: linear-gradient(90deg, #0b1020, #121a33) !important; border-bottom: 0 !important; position: relative;
-  box-shadow: 0 2px 0 var(--lv-line, #ff3b3b), 0 6px 18px color-mix(in srgb, var(--lv-line, #ff3b3b) 18%, transparent);
+  box-shadow: 0 2px 0 var(--lv-line, #eab308), 0 6px 18px color-mix(in srgb, var(--lv-line, #eab308) 18%, transparent);
 }
 #bluetoothIndividualScreen .indiv-timer, #bluetoothIndividualScreen #indiv-main-timer {
   font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -37809,7 +37809,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 }
 #mobileDashboardScreen .mobile-dashboard-header {
   background: linear-gradient(90deg, #0b1020, #121a33) !important; border-bottom: 0 !important;
-  box-shadow: 0 2px 0 var(--lv-line, #ff3b3b), 0 6px 18px color-mix(in srgb, var(--lv-line, #ff3b3b) 18%, transparent);
+  box-shadow: 0 2px 0 var(--lv-line, #eab308), 0 6px 18px color-mix(in srgb, var(--lv-line, #eab308) 18%, transparent);
 }
 #mobileDashboardScreen #mobile-main-timer {
   font-family: 'Barlow Semi Condensed', sans-serif !important; font-style: italic; font-weight: 800 !important; font-variant-numeric: tabular-nums;
@@ -40858,7 +40858,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   padding: calc(var(--indiv-head-lift) / 2) 0;
 }
 
-/* 훈련 화면 상단 구분선: 왼쪽 흰색 하이라이트 → 레벨 색(미측정은 빨강). box-shadow 선 위에 덮어 그림 */
+/* 훈련 화면 상단 구분선: 왼쪽 흰색 하이라이트 → 레벨 색(미측정은 노랑). box-shadow 선 위에 덮어 그림 */
 #mobileDashboardScreen .mobile-dashboard-header::after,
 #bluetoothIndividualScreen .indiv-header::after {
   content: "";
@@ -40868,5 +40868,5 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   bottom: -2px;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, #fff 0, #fff 12%, var(--lv-line, #ff3b3b) 36%);
+  background: linear-gradient(90deg, #fff 0, #fff 12%, var(--lv-line, #eab308) 36%);
 }
