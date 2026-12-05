@@ -328,7 +328,7 @@ async function upsertRunningActivityToSupabase(firebaseUid, row) {
   try {
     const db = admin.firestore();
     if ((await db.collection("garminTokens").doc(firebaseUid).get()).exists) {
-      const like = { activity_id: row.activity_id, date: row.activity_date, duration_sec: row.duration_sec, distance_km: row.distance_km };
+      const like = { activity_id: row.activity_id, date: row.activity_date, duration_sec: row.duration_sec, distance_km: row.distance_km, start_date_local: row.start_date };
       await require("./garmin").reconcileDuplicate(db, supabaseDualWriteServer, firebaseUid, like, "activities");
     }
   } catch (e) {

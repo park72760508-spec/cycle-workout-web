@@ -177,6 +177,14 @@ function toStravaShape(item) {
 
 function isSameRide(a, b) {
   const dur = Number(a.duration_sec) || 0;
+  // 시작 시각을 둘 다 알면 시간대 겹침으로 판정(실내 훈련은 기기·앱마다 거리·이동시간이 다르다)
+  const sa = Date.parse(a.start_date_local);
+  const sb = Date.parse(b.start_date_local);
+  const durB = Number(b.duration_sec) || 0;
+  if (Number.isFinite(sa) && Number.isFinite(sb) && dur > 0 && durB > 0) {
+    const overlap = Math.min(sa + dur * 1000, sb + durB * 1000) - Math.max(sa, sb);
+    return overlap >= 500 * Math.min(dur, durB); // 짧은 쪽의 절반 이상
+  }
   const dist = Number(a.distance_km) || 0;
   return (
     dur > 0 &&
@@ -251,20 +259,27 @@ async function saveGarminView(db, userId, shaped, processStravaActivity) {
 /* ───────── 중복(Strava ↔ Garmin) ───────── */
 
 /** 같은 날짜의 같은 활동으로 보이는 외부기기 기록 activity_id 목록. table: rides(라이딩) | activities(러닝) */
-async function findSameRides(supabaseDualWriteServer, userId, logDoc, table = "rides") {
+/** rides 에는 시작 시각 열이 없어 Garmin 연결 회원만 따로 적어 둔다. */
+const startRef = (db, userId, activityId) => db.collection("users").doc(userId).collection("activityStarts").doc(String(activityId));
+
+async function findSameRides(db, supabaseDualWriteServer, userId, logDoc, table = "rides") {
   const rideUserId = await supabaseDualWriteServer.resolveSupabaseUserIdForFirebaseUid(userId);
   if (!rideUserId) return { rideUserId: null, ids: [] };
   const { data, error } = await supabaseDualWriteServer
     .getSupabaseAdminClient()
     .from(table)
-    .select("activity_id, duration_sec, distance_km")
+    .select(table === "rides" ? "activity_id, duration_sec, distance_km" : "activity_id, duration_sec, distance_km, start_date")
     .eq("user_id", rideUserId)
     .eq("source", "strava")
     .eq(table === "rides" ? "ride_date" : "activity_date", logDoc.date);
   if (error) throw error;
-  const ids = (data || [])
-    .filter((r) => String(r.activity_id) !== String(logDoc.activity_id) && isSameRide(logDoc, r))
-    .map((r) => String(r.activity_id));
+  const ids = [];
+  for (const r of data || []) {
+    if (String(r.activity_id) === String(logDoc.activity_id)) continue;
+    let start = r.start_date;
+    if (table === "rides") start = ((await startRef(db, userId, r.activity_id).get()).data() || {}).start;
+    if (isSameRide(logDoc, { ...r, start_date_local: start })) ids.push(String(r.activity_id));
+  }
   return { rideUserId, ids };
 }
 
@@ -284,7 +299,8 @@ async function deleteRide(db, supabaseDualWriteServer, userId, rideUserId, activ
  * 방금 저장한 것이 Garmin 이고 Strava 기록이 있으면 자신을, Strava 면 겹치는 Garmin 기록을 지운다.
  */
 async function reconcileDuplicate(db, supabaseDualWriteServer, userId, logDoc, table = "rides") {
-  const { rideUserId, ids } = await findSameRides(supabaseDualWriteServer, userId, logDoc, table);
+  if (table === "rides" && logDoc.start_date_local) await startRef(db, userId, logDoc.activity_id).set({ start: logDoc.start_date_local });
+  const { rideUserId, ids } = await findSameRides(db, supabaseDualWriteServer, userId, logDoc, table);
   if (isGarminId(logDoc.activity_id)) {
     if (ids.some((id) => !isGarminId(id))) await deleteRide(db, supabaseDualWriteServer, userId, rideUserId, logDoc.activity_id, table);
     return;
@@ -347,6 +363,7 @@ async function deleteGarminData(admin, supabaseDualWriteServer, userId) {
   for (const d of (await userRef.collection("garminViews").get()).docs) await d.ref.delete();
   const logs = await userRef.collection("logs").where(idField, ">=", ID_PREFIX).where(idField, "<", `${ID_PREFIX}\uf8ff`).get();
   for (const d of logs.docs) await d.ref.delete();
+  for (const d of logs.docs) await startRef(db, userId, d.id).delete();
   // 합쳐 둔 일별 경로 캐시에도 좌표가 남으므로 삭제(일지는 남은 기록으로 다시 그린다)
   for (const ymd of dates) await userRef.collection("daily_route_profiles").doc(ymd).delete();
   for (const ymd of rideDates) {
@@ -583,10 +600,11 @@ async function processInboxDoc(snap, { admin, supabaseDualWriteServer, processSt
     const logLike = {
       activity_id: shaped.activity.id,
       date: shaped.activity.start_date_local.slice(0, 10),
+      start_date_local: shaped.activity.start_date_local,
       duration_sec: Math.round(shaped.activity.moving_time),
       distance_km: shaped.activity.distance / 1000,
     };
-    const { ids } = await findSameRides(supabaseDualWriteServer, userId, logLike, shaped.run ? "activities" : "rides");
+    const { ids } = await findSameRides(db, supabaseDualWriteServer, userId, logLike, shaped.run ? "activities" : "rides");
     if (!ids.length && shaped.run) {
       const result = await processRunningActivity(db, 0, shaped.activity.id, shaped.activity, { userId });
       if (result && result.upserted && !result.efforts) throw new Error("run efforts 저장 실패"); // 재시도

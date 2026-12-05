@@ -2288,6 +2288,7 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
     time_in_zones: timeInZones || mapped.time_in_zones,
     earned_points: mapped.earned_points,
     workout_id: mapped.workout_id,
+    start_date_local: activity.start_date_local || activity.start_date || null, // Garmin 중복 판정용
     tss_applied: true,
     tss_applied_at: tssAppliedAt,
     created_at: mapped.created_at,

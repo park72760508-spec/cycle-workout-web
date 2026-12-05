@@ -39,6 +39,10 @@ assert.ok(gps.activity.map.summary_polyline.length > 10 && shaped.activity.map =
 assert.ok(!("latitudeInDegree" in slimDetail(item).samples[0]));
 assert.ok(isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 3650, distance_km: 30.4 }));
 assert.ok(!isSameRide({ duration_sec: 3600, distance_km: 30 }, { duration_sec: 1800, distance_km: 30 }));
+// 실내: 거리·시간이 달라도 시간대가 겹치면 같은 훈련, 같은 날이라도 겹치지 않으면 별개
+const at = (h, sec, km) => ({ start_date_local: `2026-12-05T${h}:00:00Z`, duration_sec: sec, distance_km: km });
+assert.ok(isSameRide(at("07", 3600, 0), at("07", 3000, 28)));
+assert.ok(!isSameRide(at("07", 3600, 30), at("19", 3600, 30)));
 // 웹훅 → 수신함 → 저장 호출까지 (가짜 Firestore)
 (async () => {
   await effortsPromise;
