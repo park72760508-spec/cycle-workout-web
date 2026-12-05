@@ -104,6 +104,34 @@
     }
   }
 
+  var LEVEL_ID = 'runningRankAvatarZoomLevel';
+
+  /* 분석 화면과 같은 계산: 랭킹 행의 구간 기록 중 빠른 10k 환산 페이스. 비공개 회원은 본인만 */
+  function fillLevel(userId, rows) {
+    var level = window.stelvioLevel;
+    var pace = window.runDashboardPace;
+    var data = window.runningRankingData;
+    if (!level || !pace || typeof pace.computeThresholdPaceFromPeaks !== 'function' || !data) return;
+    var uid = String(userId || '').toLowerCase();
+    /* 행의 회원 정보는 row.user_info 아래에 있음 */
+    var row = (rows || []).filter(function (r) {
+      var ui = (r && r.user_info) || {};
+      return String(ui.user_id || '').toLowerCase() === uid;
+    })[0];
+    var ui = (row && row.user_info) || {};
+    var priv = ui.is_private === true || ui.is_private === 'true' || ui.is_private === 1;
+    var identity = data.getViewerIdentity ? data.getViewerIdentity(rows) : {};
+    var isMe = String(identity.boardUserId || '').toLowerCase() === uid;
+    if (!row || (priv && !isMe)) {
+      level.fill(LEVEL_ID, null);
+      return;
+    }
+    var secs = [row.peak_performances, row.profile_peak_performances]
+      .map(function (p) { return p ? pace.computeThresholdPaceFromPeaks(p).secPerKm : null; })
+      .filter(function (v) { return v > 0; });
+    level.fill(LEVEL_ID, secs.length ? level.run(Math.min.apply(null, secs)) : null);
+  }
+
   function loadProfilePanels(userId, displayName, ageCategory, gen) {
     var backdrop = el(BACKDROP_ID);
     var l1 = el(LINE_IDS[0]);
@@ -140,6 +168,7 @@
 
     function applyRows(rows) {
       if (!isStale()) return;
+      fillLevel(userId, rows);
       var lines = buildProfileLines(userId, rows, displayName, ageCategory);
       if (lines) {
         finish(lines);
@@ -193,6 +222,7 @@
     img.src = imageSrc;
 
     var uidTrim = meta.userId != null ? String(meta.userId).trim() : '';
+    if (window.stelvioLevel) window.stelvioLevel.fill(LEVEL_ID, null);
 
     /* RUN 랭킹 행의 data-stelvio-rank-user-id는 Supabase board UUID(user_info.user_id)이지
      * window.currentUser.id는 Firebase uid라 직접 비교하면 절대 일치하지 않는다(자기 아바타에도

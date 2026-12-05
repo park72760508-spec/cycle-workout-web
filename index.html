@@ -4111,7 +4111,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261205level" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261205lvpop" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
@@ -18023,6 +18023,11 @@
       img.src = imageSrc;
 
       var uidTrim = meta.userId != null ? String(meta.userId).trim() : '';
+      if (window.stelvioLevel) {
+        window.stelvioLevel.fillCyclePopup('stelvioRankAvatarZoomLevel', uidTrim, function () {
+          return Number(backdrop.getAttribute('data-stelvio-rank-zoom-gen')) !== seq;
+        });
+      }
 
       var cameraBtn = document.getElementById('stelvioRankAvatarZoomCameraBtn');
       if (cameraBtn) {
@@ -30110,7 +30115,7 @@
   <script defer src="assets/js/runningRanking/runningRankingData.js"></script>
   <script defer src="assets/js/runningRanking/runningRankingMovement.js?v=20261025absmv"></script>
   <script defer src="assets/js/runningRanking/runningRankingRankChange.js?v=run-rank-change-20260706e"></script>
-  <script defer src="assets/js/runningRanking/runningRankingAvatarOverlay.js?v=viewer-identity-fix-20260818v1"></script>
+  <script defer src="assets/js/runningRanking/runningRankingAvatarOverlay.js?v=20261205lvpop"></script>
   <script defer src="assets/js/runningRanking/runningRankingSocial.js"></script>
   <script defer src="assets/js/runningRanking/runningRankingCrew.js"></script>
   <script defer src="assets/js/runningRanking/runningRankingCrewTab.js?v=20260808globalSegRank1"></script>
@@ -45010,6 +45015,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
             onclick="event.stopPropagation();var __u=this.getAttribute('data-target-uid')||'';if(typeof stelvioCloseRankAvatarZoom==='function')stelvioCloseRankAvatarZoom();typeof stelvioOpenProfilePhotoPicker==='function'&&stelvioOpenProfilePhotoPicker(__u);"
           ></button>
         </div>
+        <div id="stelvioRankAvatarZoomLevel" class="stelvio-rank-avatar-zoom-level hidden"></div>
         <div id="stelvioRankAvatarZoomProfile" class="stelvio-rank-avatar-zoom-profile hidden">
           <div
             id="stelvioRankAvatarZoomRankSpinner"
@@ -45082,6 +45088,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
             onclick="event.stopPropagation();var __u=this.getAttribute('data-target-uid')||'';if(typeof closeRunningRankAvatarZoom==='function')closeRunningRankAvatarZoom();typeof stelvioOpenProfilePhotoPicker==='function'&&stelvioOpenProfilePhotoPicker(__u);"
           ></button>
         </div>
+        <div id="runningRankAvatarZoomLevel" class="stelvio-rank-avatar-zoom-level hidden"></div>
         <div id="runningRankAvatarZoomProfile" class="stelvio-rank-avatar-zoom-profile hidden">
           <div
             id="runningRankAvatarZoomRankSpinner"
@@ -46063,7 +46070,8 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script src="assets/js/dashboard/components/StelvioOctagonRanksCard.jsx?v=20261101tierdim" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/dashboard/components/StelvioSpeedHeptagonCard.jsx?v=20261101tierdim" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/dashboard/components/DashboardDetailTabs.jsx?v=20261205tabbar" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/dashboard/PerformanceDashboard.jsx?v=20261205level" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script defer src="assets/js/stelvioLevelBadge.js?v=20261205lvpop"></script>
+  <script src="assets/js/dashboard/PerformanceDashboard.jsx?v=20261205lvpop" type="text/babel" data-presets="stelvio-react-classic"></script>
   <!-- RUN Dashboard (러닝 분석) -->
   <script defer src="assets/js/runDashboard/pmcCalculator.js"></script>
   <script defer src="assets/js/runDashboard/runFitnessTrend.js"></script>
@@ -46078,7 +46086,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script src="assets/js/runDashboard/components/RunHexagonTendencyCard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/runDashboard/stelvioHexagonRankLog.js"></script>
   <script src="assets/js/runDashboard/components/StelvioHexagonRanksCard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runDashboard/RunDashboard.jsx?v=20261205note" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runDashboard/RunDashboard.jsx?v=20261205lvpop" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/stelvio/StelvioRankingDistributionChart.jsx?v=20261026spdmax" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/competition/competitionApi.js"></script>
   <script defer src="assets/js/competition/competitionBottomSheet.js?v=applicants-popup-20260906"></script>

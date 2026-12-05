@@ -21,40 +21,6 @@
   var useLayoutEffect = ReactObj.useLayoutEffect || ReactObj.useEffect;
   var useEffect = ReactObj.useEffect;
 
-  function renderRunHeaderTierBadge(stats, size) {
-    var badge = { badgeSrc: 'assets/img/G.svg', levelName: '등급', unavailable: true };
-    if (window.runDashboardPace && typeof window.runDashboardPace.resolveRunHexagonTierBadge === 'function') {
-      badge = window.runDashboardPace.resolveRunHexagonTierBadge(stats);
-    } else if (stats && stats.hexagonTierBadgeSrc) {
-      badge = {
-        badgeSrc: stats.hexagonTierBadgeSrc,
-        levelName: stats.hexagonTierLevelName || '등급',
-        unavailable: false
-      };
-    }
-    var s = size || 40;
-    var paceDisplay = stats && (stats.thresholdPaceDisplay || stats.thresholdPaceValue);
-    var title = badge.levelName;
-    if (paceDisplay) {
-      title += ' · 10k ' + paceDisplay + ' min/km (90일)';
-    } else if (badge.unavailable) {
-      title = '10k 페이스 기록 없음';
-    }
-    return ReactObj.createElement('img', {
-      key: badge.badgeSrc + '-' + (stats && stats.thresholdPaceSec),
-      src: badge.badgeSrc,
-      alt: badge.levelName,
-      title: title,
-      className: 'object-contain shrink-0' + (badge.unavailable ? ' opacity-50' : ''),
-      style: { width: s + 'px', height: s + 'px' },
-      width: s,
-      height: s,
-      loading: 'lazy',
-      decoding: 'async',
-      draggable: false
-    });
-  }
-
   function formatPoints(points) {
     var num = Math.round(Number(points) || 0);
     if (num >= 1000) {
@@ -236,15 +202,9 @@
         {/* Header */}
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
           <div className="flex items-center justify-between">
-            <span className="w-10 shrink-0" aria-hidden="true" />
-            <div className="flex items-center gap-3 flex-1 justify-center">
-              {renderRunHeaderTierBadge(stats, 40)}
-              <div>
-                <div className="font-semibold text-gray-900">{userProfile.name || '사용자'}</div>
-                <div className="text-xs text-gray-500">{getGradeBadge(userProfile.grade)}</div>
-              </div>
-            </div>
-            <span className="w-10 shrink-0" aria-hidden="true" />
+            <div className="flex flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: window.stelvioLevel
+              ? window.stelvioLevel.html(window.stelvioLevel.run(stats.thresholdPaceSec), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
+              : '' }} />
           </div>
         </header>
         <div className="garmin-data-note">일부 수치에는 Garmin 기기에서 수집한 데이터가 반영될 수 있습니다.</div>
