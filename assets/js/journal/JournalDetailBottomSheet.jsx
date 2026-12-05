@@ -1389,11 +1389,17 @@
             return React.createElement(t.C, Object.assign({ key: t.id }, p));
           })
         ),
-        merged && String(merged.source || '').toLowerCase() === 'strava'
-          ? React.createElement('div', { className: 'journal-bottom-sheet-footer' },
-              React.createElement('img', { src: 'assets/img/api_strava.png', alt: 'Powered by Strava', style: { height: 12 } })
-            )
-          : null
+        (function () {
+          // Garmin 기록은 source 가 'strava' 로 저장되므로 activity_id 로 구분해 로고를 고른다
+          var isGarmin = window.isGarminLog || function () { return false; };
+          var garmin = logs.some(isGarmin);
+          var strava = merged && String(merged.source || '').toLowerCase() === 'strava' && !(garmin && logs.every(isGarmin));
+          if (!garmin && !strava) return null;
+          return React.createElement('div', { className: 'journal-bottom-sheet-footer' },
+            strava ? React.createElement('img', { src: 'assets/img/api_strava.png', alt: 'Powered by Strava', style: { height: 12 } }) : null,
+            garmin ? React.createElement('img', { src: 'assets/img/Garmin_connect_with.png', alt: 'Works with Garmin Connect', className: 'garmin-footer-badge' }) : null
+          );
+        })()
       )
     );
   }

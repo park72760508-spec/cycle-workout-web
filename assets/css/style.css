@@ -40883,3 +40883,6 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #segmentPreview > .training-ready-clear-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 #segmentPreview .training-ready-card .workout-card__title { padding-right: 36px; } /* 삭제 버튼 자리 */
 .stelvio-exit-confirm-message { white-space: pre-line; word-break: keep-all; }
+
+/* shortcut: Garmin 배지 최소 높이(88px)보다 작게 표시 — 30일 통지 검토 결과에 따라 조정 */
+.garmin-footer-badge { display: block; height: 32px; width: auto; max-width: 100%; margin: 0 6px; object-fit: contain; }

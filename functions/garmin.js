@@ -142,7 +142,8 @@ function toStravaShape(item) {
   const p = powerStats(streamsRes.watts);
   const hr = Number(s.averageHeartRateInBeatsPerMinute) || null;
   const local = new Date((Number(s.startTimeInSeconds) + Number(s.startTimeOffsetInSeconds || 0)) * 1000);
-  const device = String(s.deviceName || "").trim();
+  // 기기명이 "Garmin Edge 530" 처럼 오면 출처 표시가 "Garmin Garmin" 이 되므로 앞의 Garmin 은 뗀다
+  const device = String(s.deviceName || "").trim().replace(/^(garmin\b\s*)+/i, "");
   const activity = {
     id: ID_PREFIX + activityId,
     // Garmin 출처 표시(attribution) — 제목이 보이는 모든 화면에 따라간다

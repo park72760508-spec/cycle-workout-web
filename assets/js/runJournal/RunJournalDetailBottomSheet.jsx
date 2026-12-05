@@ -125,8 +125,11 @@
     var MapPreview = window.JournalCourseMapPreview;
     var year = selectedDate ? String(selectedDate).slice(0, 4) : String(new Date().getFullYear());
     var yearlyBest = yearlyPacePrByYear[year] || {};
+    // Garmin 기록은 source 가 'strava' 로 저장되므로 activity_id 로 구분해 로고를 고른다
+    var isGarmin = window.isGarminLog || function () { return false; };
+    var showGarminFooter = logs.some(isGarmin);
     var showStravaFooter = logs.some(function (log) {
-      return String(log && log.source != null ? log.source : 'strava').toLowerCase() === 'strava';
+      return !isGarmin(log) && String(log && log.source != null ? log.source : 'strava').toLowerCase() === 'strava';
     });
 
     useEffect(function () {
@@ -164,13 +167,18 @@
               return RunLogCard(log, yearlyBest, MapPreview);
             })
         ),
-        showStravaFooter
+        showStravaFooter || showGarminFooter
           ? R.createElement('div', { className: 'journal-bottom-sheet-footer run-journal-detail-footer' },
-            R.createElement('img', {
+            showStravaFooter ? R.createElement('img', {
               src: 'assets/img/api_strava.png',
               alt: 'Powered by Strava',
               className: 'run-journal-strava-logo'
-            })
+            }) : null,
+            showGarminFooter ? R.createElement('img', {
+              src: 'assets/img/Garmin_connect_with.png',
+              alt: 'Works with Garmin Connect',
+              className: 'garmin-footer-badge'
+            }) : null
           )
           : null
       )
