@@ -45,7 +45,8 @@ console.log('OK popup');
 
 // 20분 파워 조회(캐시·실패 처리)와 훈련 화면 칩
 assert.strictEqual(level.cycle(3.84, '20분').unit, '20분 W/kg');
-assert.ok(level.chipHtml('홍', level.cycle(3.84)).includes('<i>상급</i> 3.84'));
+assert.ok(level.chipHtml('홍', level.cycle(3.84)).includes('3.84<small>W/kg</small>'));
+assert.ok(!level.chipHtml('홍', level.cycle(3.84)).includes('상급'));
 assert.ok(!level.chipHtml('<img>', null).includes('<img'));
 /* 훈련 버튼의 6단계 바는 랭킹 팝업과 같은 마크업 */
 const ladder = (h) => h.slice(h.indexOf('<span class="wkg-level-step'), h.lastIndexOf('</span>'));

@@ -157,10 +157,11 @@
     var has = !!(m && m.hasValue);
     var shown = has ? m : cycle(0);
     var tone = !has ? '#94a3b8' : (m.level.key === 'pro' ? '#e8c14a' : m.level.color);
+    /* 등급명 없이 2줄: 이름 + W/kg(레벨 색) / 6단계 바 */
     return '<b class="lvc-back" aria-hidden="true">&lsaquo;</b>' +
       '<b class="lvc-text wkg-level--' + shown.level.key + '" style="--lv:' + tone + '">' +
-      '<b class="lvc-name">' + esc(name) + '</b>' +
-      '<b class="lvc-sub">' + (has ? '<i>' + m.level.label + '</i> ' + m.value + '<small>W/kg</small>' : '<i>레벨 미측정</i>') + '</b>' +
+      '<b class="lvc-line"><b class="lvc-name">' + esc(name) + '</b>' +
+      '<b class="lvc-val">' + (has ? m.value + '<small>W/kg</small>' : '-') + '</b></b>' +
       ladderHtml(shown) + '</b>';
   }
 

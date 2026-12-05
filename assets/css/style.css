@@ -40756,6 +40756,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #mobileDashboardScreen .mobile-dashboard-user-name-wrap.has-lv,
 #bluetoothIndividualScreen .indiv-bluetooth-user-name-wrap.has-lv {
   position: relative;
+  min-width: 101px; /* 2글자 이름도 이름+수치가 들어가도록 3글자 이름 폭을 최소로 */
   background: transparent !important;
   clip-path: none;
   box-shadow: none;
@@ -40769,8 +40770,8 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   inset: 0;
   display: flex;
   align-items: stretch;
-  gap: 4px;
-  padding: 0 0 0 2px;
+  gap: 3px;
+  padding: 0 0 0 1px;
   font-style: inherit;
   text-align: left;
 }
@@ -40782,62 +40783,61 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  width: 10px;
   color: #fff;
-  font-size: 22px;
+  font-size: 27px;
   line-height: 1;
 }
 .has-lv:active .lvc-back {
-  background: rgba(255, 255, 255, 0.26);
+  opacity: 0.5;
 }
 .lvc .lvc-text {
   display: flex;
   flex: 1;
   flex-direction: column;
   justify-content: center;
+  gap: 3px;
   min-width: 0;
 }
-.lvc .lvc-name,
-.lvc .lvc-sub {
+.lvc .lvc-line {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  color: #fff;
+  line-height: 16px;
+  white-space: nowrap;
+}
+/* 이름이 길면 이름만 줄이고 수치는 항상 전부 표시 */
+.lvc .lvc-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #fff;
+  min-width: 0;
+  font-size: 14px;
+  letter-spacing: -0.03em;
 }
-.lvc .lvc-name {
-  font-size: 12px;
-  line-height: 13px;
-}
-.lvc .lvc-sub {
-  margin-bottom: 1px;
-  font-size: 10px;
-  line-height: 11px;
+.lvc .lvc-val {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--lv) 55%, #fff);
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.lvc .lvc-sub i {
-  color: color-mix(in srgb, var(--lv) 60%, #fff);
-  font-style: inherit;
-}
-.lvc .lvc-sub small {
+.lvc .lvc-val small {
   margin-left: 1px;
   font-size: 8px;
-  opacity: 0.7;
 }
 .lvc .wkg-level-ladder {
   flex-shrink: 0;
   gap: 2px;
-  height: 5px;
+  height: 9px;
 }
 .lvc .wkg-level-step {
-  height: 3px;
+  height: 6px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 .lvc .wkg-level-step.is-current {
-  height: 5px;
+  height: 9px;
 }
 .lvc .wkg-level--pro .wkg-level-step.is-current {
   box-shadow: inset 0 0 0 1px #f5d978;
