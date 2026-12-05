@@ -188,7 +188,7 @@
           controller.abort();
         }, timeoutMs);
 
-        var res = await fetch(url, {
+        var res = await window.stelvioGeminiFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),

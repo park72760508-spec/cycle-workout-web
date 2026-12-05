@@ -821,7 +821,7 @@
         } catch (abortErr) {}
       }, tMs);
     }
-    return fetch(url, fetchOpts)
+    return window.stelvioGeminiFetch(url, fetchOpts)
       .then(function (res) {
         if (timerId) {
           clearTimeout(timerId);

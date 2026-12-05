@@ -10625,7 +10625,7 @@ ${pastSummary}
       };
       
       try {
-        let response = await fetch(apiUrl, {
+        let response = await window.stelvioGeminiFetch(apiUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -10638,7 +10638,7 @@ ${pastSummary}
           console.log('v1beta API 실패, v1 시도 중...');
           currentApiVersion = 'v1';
           apiUrl = `https://generativelanguage.googleapis.com/${currentApiVersion}/models/${modelName}:generateContent?key=${apiKey}`;
-          response = await fetch(apiUrl, {
+          response = await window.stelvioGeminiFetch(apiUrl, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -14617,7 +14617,7 @@ ${hasBasis ? `고정: 표시 카테고리 ${promptCategoryLabel}, 필터 Zone "$
             await new Promise(resolve => setTimeout(resolve, waitTime));
           }
           
-          const response = await fetch(url, {
+          const response = await window.stelvioGeminiFetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

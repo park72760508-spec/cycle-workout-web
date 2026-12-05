@@ -130,7 +130,7 @@
               }
               var text = useClaude
                 ? await window.stelvioAI.insightRun(analysis, profileForAi)
-                : await fetchFn(analysis, profileForAi, { timeoutMs: 12000, maxRetries: 2 });
+                : await fetchFn(analysis, profileForAi, { timeoutMs: 60000, maxRetries: 2 });
               if (isMounted) {
                 setAiComment(text);
                 setAiError(false);

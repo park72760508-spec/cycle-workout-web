@@ -560,6 +560,8 @@ function buildDeterministicCoachResponse(ctx) {
     });
   } else if (ctx.apiFailed) {
     out.coach_comment += ' (AI 서버 연결이 잠시 불안정하여 규칙 기반 안내로 표시합니다.)';
+    // error_reason: 카드에 원인·"다시 분석" 표시, 실패 결과는 캐시하지 않음
+    out.error_reason = ctx.apiErrorMessage || 'Gemini 응답을 받지 못했습니다.';
   }
   return out;
 }
@@ -901,7 +903,7 @@ Output Format (JSON Only):
       // 1) 스트리밍 시도 (저사양/안드로이드: 연결 유지로 타임아웃 방지)
       if (useStreaming && attempt === 1) {
         try {
-          var streamRes = await fetch(streamApiUrl, buildFetchOptions()).catch(function (err) {
+          var streamRes = await window.stelvioGeminiFetch(streamApiUrl, buildFetchOptions()).catch(function (err) {
             if (timeoutId) clearTimeout(timeoutId);
             if (err && err.name === 'AbortError') {
               var e = new Error('요청 시간 초과 (' + Math.round(timeoutMs / 1000) + '초). 네트워크가 불안정할 수 있습니다. 다시 시도해 주세요.');
@@ -972,7 +974,7 @@ Output Format (JSON Only):
                     var chunkData = JSON.parse(jsonStr);
                     var cand = chunkData.candidates?.[0];
                     if (cand && cand.finishReason) lastFinishReason = cand.finishReason;
-                    var delta = cand?.content?.parts?.[0]?.text || '';
+                    var delta = window.stelvioGeminiFetch.text(chunkData);
                     if (delta) {
                       responseText += delta;
                       if (typeof onChunk === 'function') onChunk(delta, responseText);
@@ -988,7 +990,7 @@ Output Format (JSON Only):
                   var tailData = JSON.parse(tailJson);
                   var tailCand = tailData.candidates?.[0];
                   if (tailCand && tailCand.finishReason) lastFinishReason = tailCand.finishReason;
-                  var tailDelta = tailCand?.content?.parts?.[0]?.text || '';
+                  var tailDelta = window.stelvioGeminiFetch.text(tailData);
                   if (tailDelta) {
                     responseText += tailDelta;
                     if (typeof onChunk === 'function') onChunk(tailDelta, responseText);
@@ -1010,7 +1012,7 @@ Output Format (JSON Only):
         controller = null;
         timeoutId = null;
         var fetchOptions = buildFetchOptions();
-        var response = await fetch(restApiUrl, fetchOptions).catch(function (err) {
+        var response = await window.stelvioGeminiFetch(restApiUrl, fetchOptions).catch(function (err) {
           if (timeoutId) clearTimeout(timeoutId);
           if (err && err.name === 'AbortError') {
             var e = new Error('요청 시간 초과 (' + Math.round(timeoutMs / 1000) + '초)');
@@ -1158,6 +1160,7 @@ Output Format (JSON Only):
   return buildDeterministicCoachResponse(
     Object.assign({}, deterministicCtx, {
       apiFailed: true,
+      apiErrorMessage: String((lastError && lastError.message) || (lastErrInfo && lastErrInfo.message) || '').slice(0, 300),
       quotaExceeded: !!(lastErrInfo && lastErrInfo.isQuotaExceeded),
       retryAfterSec:
         lastErrInfo && lastErrInfo.retryAfterSec
