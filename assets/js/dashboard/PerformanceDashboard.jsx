@@ -37,6 +37,75 @@
     return '등급 ' + grade;
   }
 
+  /** W/kg 등급 사다리 — 경계값은 index.html getWkgGradeInfo 와 동일해야 함 (scripts/diag/wkg-level-check.cjs 가 대조) */
+  var WKG_LEVELS = [
+    { key: 'novice', label: '입문', min: 0, color: '#eab308', ink: '#854d0e' },
+    { key: 'beginner', label: '초급', min: 2.5, color: '#65a30d', ink: '#3f6212' },
+    { key: 'intermediate', label: '중급', min: 3.2, color: '#7c3aed', ink: '#5b21b6' },
+    { key: 'advanced', label: '상급', min: 3.7, color: '#ea580c', ink: '#9a3412' },
+    { key: 'elite', label: '엘리트', min: 4.2, color: '#dc2626', ink: '#991b1b' },
+    { key: 'pro', label: 'PRO', min: 5.0, color: '#17171a', ink: '#17171a' }
+  ];
+
+  function getWkgLevelProgress(wkg) {
+    var v = Number(wkg) || 0;
+    var i = 0;
+    while (i < WKG_LEVELS.length - 1 && v >= WKG_LEVELS[i + 1].min) i++;
+    var cur = WKG_LEVELS[i];
+    var next = WKG_LEVELS[i + 1] || null;
+    return {
+      index: i,
+      level: cur,
+      next: next,
+      hasValue: v > 0,
+      fill: next ? Math.max(0, Math.min(1, (v - cur.min) / (next.min - cur.min))) : 1,
+      /* 올림: 표시한 만큼 올리면 실제로 다음 등급이 되도록 */
+      remain: next ? Math.ceil((next.min - v) * 100 - 1e-6) / 100 : 0
+    };
+  }
+
+  function WkgLevelHeader(props) {
+    var p = getWkgLevelProgress(props.wkg);
+    var value = p.hasValue ? Number(props.wkg).toFixed(2) : '-';
+    var nextText = !p.hasValue
+      ? 'FTP·체중 입력 필요'
+      : (p.next ? p.next.label + '까지 +' + p.remain.toFixed(2) : '최고 레벨');
+    return (
+      <div className={'wkg-level wkg-level--' + p.level.key} style={p.hasValue ? { '--lv': p.level.color, '--lv-ink': p.level.ink } : { '--lv': '#94a3b8', '--lv-ink': '#475569' }}>
+        <div className="wkg-level-emblem" aria-hidden="true">
+          <div className="wkg-level-emblem-core">
+            <strong>{value}</strong>
+            <span>W/kg</span>
+          </div>
+        </div>
+        <div className="wkg-level-body">
+          <div className="wkg-level-who">
+            <span className="wkg-level-name">{props.name}</span>
+            <span className="wkg-level-role">{props.role}</span>
+          </div>
+          <div className="wkg-level-rank">
+            <span className="wkg-level-chip">{p.hasValue ? 'Lv.' + (p.index + 1) + ' ' + p.level.label : '레벨 미측정'}</span>
+            <span className="wkg-level-next">{nextText}</span>
+          </div>
+          <div
+            className="wkg-level-ladder"
+            role="img"
+            aria-label={p.hasValue ? '6단계 중 ' + (p.index + 1) + '단계 ' + p.level.label + ', ' + value + ' W/kg, ' + nextText : '레벨 미측정'}
+          >
+            {WKG_LEVELS.map(function(lv, i) {
+              var width = !p.hasValue || i > p.index ? 0 : (i < p.index ? 1 : p.fill);
+              return (
+                <span key={lv.key} className={'wkg-level-step' + (p.hasValue && i === p.index ? ' is-current' : '')} style={{ '--step': lv.color }}>
+                  <i style={{ width: (width * 100) + '%' }} />
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function getSeoulYmdFromUnknown(dateLike) {
     if (!dateLike) return '';
     try {
@@ -196,19 +265,12 @@
     var DailyQuickStats = window.DailyQuickStats;
     var DashboardDetailTabs = window.DashboardDetailTabs;
     var CircularProgress = window.DashboardCircularProgress;
-    var WkgGradeIndicator = window.WkgGradeIndicator;
     var DashboardCard = window.DashboardCard;
     if (!DashboardCard) {
       DashboardCard = function(p) {
         return React.createElement('div', { className: 'bg-white rounded-2xl p-4 shadow-sm border border-gray-100' + (p.className ? ' ' + p.className : '') }, p.title && React.createElement('h3', { className: 'text-sm font-semibold text-gray-600 mb-3' }, p.title), p.children);
       };
     }
-    if (!WkgGradeIndicator) {
-      WkgGradeIndicator = function(p) {
-        return React.createElement('div', { className: 'rounded-full bg-gray-200 flex items-center justify-center', style: { width: p.size || 40, height: p.size || 40 } }, React.createElement('span', { className: 'text-gray-600 font-bold' }, p.letter || '-'));
-      };
-    }
-
     if (loading) {
       return (
         <div className="max-w-[480px] mx-auto min-h-screen bg-gray-50 flex items-center justify-center">
@@ -242,18 +304,7 @@
         {/* Header */}
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
           <div className="flex items-center justify-between">
-            <span className="w-10 shrink-0" aria-hidden="true" />
-            <div className="flex items-center gap-3 flex-1 justify-center">
-              {WkgGradeIndicator && React.createElement(WkgGradeIndicator, {
-                wkg: stats.wkg,
-                size: 40,
-                letter: (stats.wkg != null && stats.wkg !== '') ? Number(stats.wkg).toFixed(2) : '-'
-              })}
-              <div>
-                <div className="font-semibold text-gray-900">{userProfile.name || '사용자'}</div>
-                <div className="text-xs text-gray-500">{getGradeBadge(userProfile.grade)}</div>
-              </div>
-            </div>
+            <WkgLevelHeader wkg={stats.wkg} name={userProfile.name || '사용자'} role={getGradeBadge(userProfile.grade)} />
             <button
               className="p-2 rounded-lg hover:bg-gray-100 active:opacity-80 transition-all opacity-50 cursor-not-allowed"
               aria-label="프로필 편집 (추후 구현)"

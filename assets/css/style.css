@@ -40590,3 +40590,130 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .source-tab:disabled .source-tab-value { font-weight: 500; }
 .source-tab:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .source-tab { transition: none; } }
+
+/* 라이딩 분석 헤더 — W/kg 레벨 엠블럼(육각) + 6단계 사다리 */
+.wkg-level {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.wkg-level-emblem,
+.wkg-level-emblem-core {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wkg-level-emblem {
+  flex-shrink: 0;
+  width: 62px;
+  height: 70px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--lv) 45%, #fff), var(--lv) 55%, color-mix(in srgb, var(--lv) 75%, #000));
+}
+.wkg-level-emblem-core {
+  flex-direction: column;
+  width: 52px;
+  height: 59px;
+  background: #fff;
+  color: var(--lv-ink);
+  font-variant-numeric: tabular-nums;
+}
+.wkg-level-emblem-core strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 19px;
+  letter-spacing: -0.02em;
+}
+.wkg-level-emblem-core span {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+  opacity: 0.75;
+}
+.wkg-level--pro .wkg-level-emblem {
+  background: linear-gradient(160deg, #f5d978, #c9a227 55%, #8a6d12);
+}
+.wkg-level--pro .wkg-level-emblem-core {
+  background: #17171a;
+  color: #f5d978;
+}
+.wkg-level-body {
+  flex: 1;
+  min-width: 0;
+  max-width: 230px;
+}
+.wkg-level-who {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.wkg-level-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+}
+.wkg-level-role {
+  flex-shrink: 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+.wkg-level-rank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.wkg-level-chip {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--lv-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+}
+.wkg-level--pro .wkg-level-chip {
+  color: #f5d978;
+}
+.wkg-level-next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wkg-level-ladder {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+  height: 8px;
+}
+.wkg-level-step {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--step) 18%, #e2e8f0);
+}
+.wkg-level-step.is-current {
+  height: 8px;
+  box-shadow: inset 0 0 0 1px var(--step);
+}
+.wkg-level-step i {
+  display: block;
+  height: 100%;
+  background: var(--step);
+}
