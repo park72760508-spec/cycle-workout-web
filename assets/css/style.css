@@ -40834,7 +40834,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .lvc .wkg-level-step {
   height: 6px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.24);
+  background: #dde2ea; /* 미도달 단계: 연회색 */
 }
 .lvc .wkg-level-step.is-current {
   height: 9px;
