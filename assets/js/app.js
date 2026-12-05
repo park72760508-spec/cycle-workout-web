@@ -15796,7 +15796,7 @@ function ensureStelvioAdminAccessStatsButton() {
   const instagramAgentBlock = document.getElementById('settingsInstagramAgentAdminBlock');
   if (instagramAgentBlock) instagramAgentBlock.style.display = isAdmin ? '' : 'none';
   const garminBlock = document.getElementById('settingsGarminBlock');
-  if (garminBlock) garminBlock.style.display = isAdmin ? '' : 'none';
+  if (garminBlock) garminBlock.style.display = ''; // 2026-12-05 전체 회원 공개
   const existing = document.getElementById('stelvioDynamicAccessStatsBtn');
   if (!isAdmin) {
     host.style.display = 'none';
