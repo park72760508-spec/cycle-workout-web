@@ -33,7 +33,7 @@
 </head>
 <body>
     <h1>Privacy Policy</h1>
-    <p>Last Updated: December 5, 2026</p>
+    <p>Last Updated: December 6, 2026</p>
 
     <h2>1. Introduction</h2>
     <p>STELVIO AI ("we", "us", or "our") provides an indoor cycling training platform. This Privacy Policy explains how we handle your personal data when you use our service and connect with Strava or Garmin Connect.</p>
@@ -44,7 +44,7 @@
         <li><strong>Profile Information:</strong> Name, Profile Picture (to identify you in the app).</li>
         <li><strong>Activity Data:</strong> Cycling logs, Power data, Heart rate, Speed (to analyze your training load and FTP).</li>
     </ul>
-    <p><strong>Specific Note on Data Usage:</strong> We use this data solely to visualize your training history and calculate metrics for indoor workouts. <strong>We do not use your data to train any Artificial Intelligence (AI) or Machine Learning (ML) models.</strong> We do not sell or share your Strava data with third parties.</p>
+    <p><strong>Specific Note on Data Usage:</strong> We use this data solely to visualize your training history and calculate metrics for indoor workouts. <strong>We do not use your data to train any Artificial Intelligence (AI) or Machine Learning (ML) models.</strong> We do not sell your Strava data, and we do not share it with third parties except for our infrastructure providers (Google Firebase / Google Cloud and Supabase) and the AI providers described in Section 4 when you use an AI analysis feature.</p>
 
     <h2>3. Garmin Connect Data</h2>
     <p>If you choose to connect your Garmin Connect account, you authorize STELVIO to receive your data from Garmin through the Garmin Connect Developer Program (OAuth). Connecting is optional, and you can disconnect at any time.</p>
@@ -67,12 +67,40 @@
     <ul>
         <li><strong>Disconnect:</strong> Settings (환경설정) → disconnect Garmin. We immediately stop collecting new data and delete your Garmin access credentials. You can also revoke STELVIO's access in your Garmin Connect account settings.</li>
         <li><strong>Access, correct or export your data:</strong> you can view your activities in your training journal. To request a correction or a copy (export) of your data, email stelvio.ai.kr@gmail.com from your account contact details; we respond after verifying your identity.</li>
-        <li><strong>Delete Garmin-sourced data or your whole account:</strong> use the in-app deletion path or the web and email options in Section 4. We delete the Garmin data we hold and deregister your account from the Garmin Connect Developer Program.</li>
+        <li><strong>Delete Garmin-sourced data or your whole account:</strong> use the in-app deletion path or the web and email options in Section 5. We delete the Garmin data we hold and deregister your account from the Garmin Connect Developer Program.</li>
         <li>If Garmin notifies us that you have deregistered or requested deletion, we delete your Garmin data accordingly.</li>
     </ul>
     <p>Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries. STELVIO is not affiliated with or endorsed by Garmin.</p>
 
-    <h2>4. Data Retention and Deletion</h2>
+    <h2>4. AI Analysis Features (Google Gemini and Anthropic Claude)</h2>
+    <p>STELVIO offers optional AI analysis (condition analysis, AI Coach insights, training analysis, workout and training-plan recommendations, and comparison comments). These features use an API key that <strong>you</strong> obtain from Google (Gemini) or Anthropic (Claude) and save in Settings. If you do not save a key, your data is not sent to that provider.</p>
+    <p><strong>How data is sent:</strong> when you run an AI feature (some screens generate a comment when you open them once a key is saved), your browser or app sends the data over HTTPS directly to the provider, under your own API account. Provider charges, if any, are billed to you.</p>
+    <p><strong>What is sent:</strong></p>
+    <ul>
+        <li><strong>Profile values:</strong> age, gender, weight, FTP or threshold pace, training goal and level. Gemini requests may also include your name or nickname. Claude analysis requests do not include your name or contact details.</li>
+        <li><strong>Training data:</strong> activity dates and titles, duration, distance, power, speed or pace, heart rate, training load (TSS/rTSS), personal-best values and metrics calculated from them (including activities synced from Strava).</li>
+        <li><strong>Your choices:</strong> today's condition, goal, event date and available time that you select.</li>
+    </ul>
+    <p>Heart-rate and body data can be health information. Do not use the AI features if you do not want it sent. Activity records received from Garmin are covered by Section 3.</p>
+    <p><strong>Recipients (outside your country):</strong></p>
+    <ul>
+        <li><strong>Google LLC (Gemini API), United States and other Google locations.</strong> On the free (unpaid) tier, Google may use what you send and the responses to improve its products and machine learning technologies, and human reviewers may read them. Paid-tier use is not used for that purpose but is logged for a limited period for abuse detection. See the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.</li>
+        <li><strong>Anthropic, PBC (Claude API), United States and other Anthropic locations.</strong> By default API inputs and outputs are not used to train models and are deleted within 30 days, with exceptions such as content flagged for policy violations or legal requirements. See <a href="https://privacy.claude.com">Anthropic's Privacy Center</a>.</li>
+    </ul>
+    <p><strong>Purpose and retention:</strong> the data is sent only to produce the analysis you asked for. Providers keep it under their own policies above. STELVIO keeps analysis results and recommended workouts for as long as needed to show them to you (some only on your device).</p>
+    <p><strong>How to refuse or stop:</strong> do not save an API key, or delete it in Settings (환경설정); you can also revoke the key in your Google or Anthropic account. All other STELVIO features keep working. Data already sent is handled under the provider's policy.</p>
+
+    <h3>AI 분석 기능의 개인정보 처리 안내 (국문)</h3>
+    <ul>
+        <li><strong>이용 조건:</strong> 회원이 직접 발급받은 Gemini 또는 Claude API 키를 환경설정에 저장한 경우에만 전송합니다. AI 기능을 실행할 때(키를 저장한 뒤에는 일부 화면을 열 때 자동 생성되는 코멘트 포함) 회원의 브라우저·앱에서 해당 업체로 직접 전송하며, 사용 요금은 회원 계정에 청구됩니다.</li>
+        <li><strong>전송 항목:</strong> 나이, 성별, 체중, FTP·역치 페이스, 훈련 목표·등급, 활동 일자·제목·시간·거리·파워·속도(페이스)·심박수·훈련 부하·최고 기록과 이를 계산한 지표(Strava 연동 활동 포함), 회원이 선택한 컨디션·목표·대회일·가능 시간. Gemini 요청에는 이름 또는 닉네임이 포함될 수 있으며, Claude 분석 요청에는 이름과 연락처를 포함하지 않습니다.</li>
+        <li><strong>이전받는 자와 국가:</strong> Google LLC(Gemini API), Anthropic PBC(Claude API) — 미국 및 각 사의 서버 소재국. 암호화된 통신(HTTPS)으로 전송합니다.</li>
+        <li><strong>업체의 이용·보관:</strong> Gemini 무료 등급은 보낸 내용과 응답이 Google 제품·머신러닝 개선에 사용될 수 있고 사람 검토자가 읽을 수 있습니다. 유료 등급은 그 목적으로 쓰지 않으며 오남용 탐지를 위해 한시적으로 기록됩니다. Claude API는 기본적으로 모델 학습에 쓰지 않고 30일 이내에 삭제하며, 정책 위반으로 분류된 경우나 법령상 필요한 경우는 예외입니다.</li>
+        <li><strong>목적:</strong> 회원이 요청한 분석·추천의 생성.</li>
+        <li><strong>거부 방법:</strong> API 키를 저장하지 않거나 환경설정에서 삭제하면 전송되지 않으며, 다른 기능은 그대로 이용할 수 있습니다. 심박·신체 정보 전송을 원하지 않으면 AI 기능을 사용하지 마세요.</li>
+    </ul>
+
+    <h2>5. Data Retention and Deletion</h2>
     <p>We only retain data necessary for the functionality of the app. You have the right to request deletion of your account and associated personal data at any time.</p>
     <ul>
         <li><strong>In-app deletion (recommended):</strong> Log in → open <strong>Settings (환경설정)</strong> → tap <strong>「계정 및 데이터 삭제」</strong> → type <strong>삭제</strong> to confirm.</li>
@@ -82,7 +110,7 @@
     </ul>
     <p>Upon confirmed deletion, we remove your Firebase authentication account, profile, Strava and Garmin tokens, training logs (including Garmin-sourced data), and related personal data from our servers, typically within 7 business days for email requests and immediately for in-app deletion.</p>
 
-    <h2>5. Contact Us</h2>
+    <h2>6. Contact Us</h2>
     <p>If you have any questions about this Privacy Policy, please contact us at: <a href="mailto:stelvio.ai.kr@gmail.com">stelvio.ai.kr@gmail.com</a></p>
 </body>
 </html>

@@ -816,7 +816,7 @@ Output Format (JSON Only):
     ? JSON.stringify(hexagonContext.hexagon || hexagonContext, null, 2)
     : '{}';
   const prompt = systemPrompt
-    .replace('{{userProfile}}', JSON.stringify(userProfile, null, 2))
+    .replace('{{userProfile}}', JSON.stringify(userProfile, ['name', 'age', 'gender', 'sex', 'birth_year', 'birthYear', 'weight', 'ftp', 'challenge', 'run_challenge', 'category', 'sport_category', 'grade', 'threshold_pace', 'threshold_pace_sec', 'vo2max_estimate'], 2)) // 허용 항목만 — 토큰·연락처는 AI 에 보내지 않는다
     .replace('{{recentLogs}}', JSON.stringify(recentLogs, null, 2))
     .replace('{{userName}}', userName)
     .replace(/\{\{last7DaysTSS\}\}/g, String(last7DaysTSS))
