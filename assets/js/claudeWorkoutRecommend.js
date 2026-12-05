@@ -464,7 +464,12 @@
     w.__claudeRecoBusy = true;
     var modal = $('workoutRecommendationModal'), content = $('workoutRecommendationContent');
     if (modal) { modal.style.display = 'flex'; modal.classList.remove('hidden'); }
-    function status(msg) { if (content) content.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><div class="loading-text">' + esc(msg) + '</div></div>'; }
+    function status(msg) {
+      if (!content) return;
+      var t = content.querySelector('[data-claude-status]'); // 다시 그리면 진행률이 0 부터 시작하므로 문구만 바꾼다
+      if (t) { t.textContent = msg; return; }
+      content.innerHTML = '<div style="padding:24px 0;text-align:center;"><stelvio-progress est="90"></stelvio-progress><div data-claude-status style="margin-top:12px;font-size:14px;color:#374151;">' + esc(msg) + '</div></div>';
+    }
     try {
       // 하루 1회: 다른 기기·직전 클릭으로 이미 생성됐다면 토큰을 쓰지 않고 그 결과를 보여줌
       var already = await loadToday(user);

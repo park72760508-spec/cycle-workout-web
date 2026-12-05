@@ -116,9 +116,7 @@
         'div',
         { className: 'rounded-2xl p-8 shadow-lg border border-gray-100 overflow-hidden', style: { background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfeff 50%, #f0f9ff 100%)' } },
         React.createElement('div', { className: 'text-center py-10' },
-          React.createElement('div', {
-            className: 'w-20 h-20 mx-auto mb-4 rounded-full border-4 border-emerald-200 border-t-emerald-500 animate-spin'
-          }),
+          React.createElement('stelvio-progress', { key: engine, est: engine === 'claude' ? '100' : '25' }),
           React.createElement('div', { className: 'text-base font-semibold text-gray-700' }, 'AI가 컨디션을 분석하고 있습니다'),
           React.createElement('div', { className: 'text-sm text-gray-500 mt-1' }, engine === 'claude' ? 'Claude 심층 분석은 1~3분 걸릴 수 있습니다' : '잠시만 기다려 주세요...'),
           vo2Display != null && React.createElement('div', { className: 'text-xs text-gray-500 mt-4' },
@@ -254,7 +252,7 @@
             className: 'inline-block w-2 h-4 ml-0.5 align-middle bg-blue-500 animate-pulse'
           }))
         ),
-        ai && React.createElement(ai.Report, { data: coachData }),
+        ai && ai.Report && React.createElement(ai.Report, { data: coachData, userProfile: userProfile, sport: 'run' }),
         isQuotaInfo &&
           React.createElement(
             'div',

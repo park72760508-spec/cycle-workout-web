@@ -69,25 +69,6 @@
       }, (engine === 'claude' ? 'Claude' : 'Gemini') + '로 다시 분석') : null);
   }
 
-  /** Claude 심층 분석의 항목별 내용. Gemini 결과에는 sections 가 없어 아무것도 그리지 않는다. */
-  function Report(props) {
-    var h = w.React.createElement, d = props.data || {};
-    var sections = Array.isArray(d.sections) ? d.sections : [];
-    var actions = Array.isArray(d.actions) ? d.actions : [];
-    if (!sections.length && !actions.length) return null;
-    var body = { fontSize: 13.5, color: '#374151', lineHeight: 1.75, whiteSpace: 'pre-wrap', wordBreak: 'keep-all', margin: 0 };
-    return h('div', { style: { textAlign: 'left', marginBottom: 24 } },
-      sections.map(function (s, i) {
-        return h('details', { key: i, open: i === 0, style: { borderBottom: '1px solid #e5e7eb' } },
-          h('summary', { style: { cursor: 'pointer', padding: '12px 2px', fontSize: 14, fontWeight: 700, color: '#111827' } }, s.title),
-          h('p', { style: Object.assign({ padding: '0 2px 14px' }, body) }, s.body));
-      }),
-      actions.length ? h('div', { style: { marginTop: 16 } },
-        h('div', { style: { fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 6 } }, '지금 할 일'),
-        h('ol', { style: { margin: 0, paddingLeft: 20, listStyle: 'decimal' } },
-          actions.map(function (a, i) { return h('li', { key: i, style: body }, a); }))) : null);
-  }
-
   /* ---------------- 장기 데이터 요약(12주·1년) ---------------- */
   function dateStr(d) {
     if (d && typeof d.toDate === 'function') d = d.toDate();
@@ -99,7 +80,7 @@
   /** 최근 12주 주간 합계(0 = 이번 7일). 평균 파워·심박은 시간 가중 */
   function weeklyTotals(logs, now) {
     var weeks = [];
-    for (var i = 0; i < 12; i++) weeks.push({ weeks_ago: i, sessions: 0, minutes: 0, tss: 0, km: 0, p: 0, pm: 0, hr: 0, hm: 0 });
+    for (var i = 0; i < 12; i++) weeks.push({ weeks_ago: i, sessions: 0, minutes: 0, tss: 0, km: 0, p: 0, pm: 0, hr: 0, hm: 0, ep: 0, eh: 0, ek: 0, eb: 0 });
     var today = new Date(dateStr(new Date(now || Date.now())) + 'T00:00:00');
     (logs || []).forEach(function (l) {
       var ds = dateStr(l.date || l.completed_at);
@@ -115,28 +96,35 @@
       wk.km += Number(l.distance_km) || 0;
       if (np) { wk.p += np * min; wk.pm += min; }
       if (hr) { wk.hr += hr * min; wk.hm += min; }
+      // 효율: 파워(거리)와 심박이 함께 있는 기록만
+      if (np && hr) { wk.ep += np * min; wk.eh += hr * min; }
+      if (Number(l.distance_km) > 0 && hr) { wk.ek += Number(l.distance_km) * 1000; wk.eb += hr * min; }
     });
     return weeks.map(function (x) {
       return {
         weeks_ago: x.weeks_ago, sessions: x.sessions, minutes: Math.round(x.minutes), tss: Math.round(x.tss),
         km: x.km ? Math.round(x.km * 10) / 10 : undefined,
         np_w: x.pm ? Math.round(x.p / x.pm) : undefined,
-        hr: x.hm ? Math.round(x.hr / x.hm) : undefined
+        hr: x.hm ? Math.round(x.hr / x.hm) : undefined,
+        np_per_hr: x.eh ? Math.round((x.ep / x.eh) * 100) / 100 : undefined,
+        m_per_beat: x.eb ? Math.round((x.ek / x.eb) * 100) / 100 : undefined
       };
     });
   }
 
-  async function history(userProfile, isRun) {
-    var out = { hasGarmin: false, data: {} };
+  /** includeGarmin: 화면 그래프용(회원 본인에게만 표시). AI 로 보낼 때는 넣지 않는다 */
+  async function history(userProfile, isRun, includeGarmin) {
+    var out = { hasGarmin: false, data: {}, logs: [] };
     try {
       if (!userProfile || !userProfile.id || typeof w.getUserTrainingLogs !== 'function') return out;
       var raw = (await w.getUserTrainingLogs(userProfile.id, { limit: 400 })) || [];
       if (w.isGarminLog) {
         out.hasGarmin = raw.some(w.isGarminLog);
-        raw = raw.filter(function (l) { return !w.isGarminLog(l); });
+        if (!includeGarmin) raw = raw.filter(function (l) { return !w.isGarminLog(l); });
       }
       if (typeof w.isRunTrainingLog === 'function') raw = raw.filter(function (l) { return !!w.isRunTrainingLog(l) === isRun; });
       if (w.dedupeTrainingLogsByDateStravaFirst) raw = w.dedupeTrainingLogsByDateStravaFirst(raw);
+      out.logs = raw;
       out.data.weekly_12 = weeklyTotals(raw);
       var today = daysAgo(0);
       if (!isRun && w.aggregateMMPFromLogs) {
@@ -195,13 +183,23 @@
   function coachSchema(allowed) {
     return {
       type: 'object', additionalProperties: false,
-      required: ['training_status', 'coach_comment', 'sections', 'actions', 'recommended_workout'],
+      required: ['training_status', 'coach_comment', 'sections', 'plan', 'actions', 'recommended_workout'],
       properties: {
         training_status: { type: 'string', description: '현재 상태를 나타내는 짧은 말(12자 이내)' },
         coach_comment: { type: 'string', description: '가장 중요한 결론과 그 근거 3~5문장' },
         sections: {
           type: 'array',
-          items: { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: STR, body: STR } }
+          items: {
+            type: 'object', additionalProperties: false, required: ['key', 'title', 'body'],
+            properties: { key: { type: 'string', enum: ['load', 'trend', 'intensity', 'efficiency', 'limiter', 'recovery', 'plan', 'run_program'] }, title: STR, body: STR }
+          }
+        },
+        plan: {
+          type: 'array', description: '오늘부터 7일, 하루 1개',
+          items: {
+            type: 'object', additionalProperties: false, required: ['day', 'intensity', 'session'],
+            properties: { day: { type: 'string', description: '요일 한 글자' }, intensity: { type: 'string', enum: ['rest', 'easy', 'moderate', 'hard'] }, session: { type: 'string', description: '8자 이내' } }
+          }
         },
         actions: { type: 'array', items: STR, description: '우선순위 순 실행 항목 3~5개' },
         recommended_workout: { type: 'string', enum: allowed }
@@ -218,6 +216,7 @@
       'sections 는 다음 순서로 작성하고 항목마다 4~8문장: 부하와 피로(급성·만성 부하, 준비도) / 12주 훈련 추세 / 강도 분포 / ' +
       (isRun ? '심박 대비 페이스 효율' : '파워 프로필과 심박 효율') + ' / 한계 요인과 성장 기회 / 회복과 부상 위험 / 앞으로 7일 계획' +
       (isRun ? ' / 오늘의 러닝 프로그램(웜업·본운동·쿨다운을 단계별 시간과 페이스로)' : '') + '.\n' +
+      'key 는 위 순서대로 load, trend, intensity, efficiency, limiter, recovery, plan' + (isRun ? ', run_program' : '') + ' 입니다. 화면에는 항목마다 그래프가 함께 표시됩니다. plan 배열에는 7일 계획을 하루씩 넣습니다.\n' +
       'recommended_workout 은 허용 목록 중 하나를 그대로 고릅니다. condition_score·VO2max 는 주어진 값을 그대로 인용합니다.';
     var r = await ask(system, {
       today: daysAgo(0),
@@ -242,6 +241,7 @@
       coach_comment: r.coach_comment,
       recommended_workout: r.recommended_workout,
       sections: r.sections,
+      plan: r.plan,
       actions: r.actions,
       analysis_engine: 'claude'
     };
@@ -300,7 +300,7 @@
   }
 
   w.stelvioAI = {
-    get: get, set: set, hasKey: hasKey, Switch: Switch, Report: Report,
+    get: get, set: set, hasKey: hasKey, Switch: Switch, history: history,
     coach: coach, insightCycle: insightCycle, insightRun: insightRun, startWorkout: startWorkout,
     weeklyTotals: weeklyTotals, autoOptions: autoOptions
   };

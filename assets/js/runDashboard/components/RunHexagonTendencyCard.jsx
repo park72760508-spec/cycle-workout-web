@@ -302,18 +302,7 @@
               ? React.createElement(
                   'div',
                   { className: 'text-center py-8' },
-                  React.createElement('div', {
-                    className: 'relative w-28 h-28 mx-auto mb-4'
-                  },
-                    React.createElement('div', {
-                      className: 'absolute inset-0 rounded-full',
-                      style: { border: '8px solid #bbf7d0' }
-                    }),
-                    React.createElement('div', {
-                      className: 'absolute inset-0 rounded-full border-t-transparent animate-spin',
-                      style: { border: '8px solid #22c55e', borderTopColor: 'transparent' }
-                    })
-                  ),
+                  React.createElement('stelvio-progress', { est: aiEngine === 'claude' ? '80' : '12' }),
                   React.createElement('div', { className: 'text-base font-semibold text-gray-800' }, 'AI 러닝 인사이트 분석 중...')
                 )
               : !aiComment
@@ -344,14 +333,9 @@
                 : React.createElement(
                     'div',
                     null,
-                    React.createElement(
-                      'p',
-                      {
-                        className: 'text-sm text-gray-700 leading-relaxed whitespace-pre-wrap',
-                        style: { overflow: 'visible', wordBreak: 'keep-all' }
-                      },
-                      aiComment
-                    ),
+                    window.stelvioAI && window.stelvioAI.Insight
+                      ? React.createElement(window.stelvioAI.Insight, { text: aiComment })
+                      : React.createElement('p', { className: 'text-sm text-gray-700 leading-relaxed whitespace-pre-wrap' }, aiComment),
                     aiError
                       ? React.createElement(
                           'div',

@@ -12801,10 +12801,7 @@ function showWorkoutRecommendationModal() {
     modal.style.display = 'flex';
     document.getElementById('workoutRecommendationContent').innerHTML = `
       <div class="ai-loading-container">
-        <div class="ai-workout-spinner-wrap">
-          <div class="ai-workout-spinner"></div>
-          <span class="ai-workout-spinner-inner">분석 중...</span>
-        </div>
+        <stelvio-progress est="25"></stelvio-progress>
         <div class="ai-loading-text">
           <div class="ai-title">AI 퍼포먼스 분석 중...</div>
           <div class="ai-status">

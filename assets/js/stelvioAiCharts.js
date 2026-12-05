@@ -1,0 +1,331 @@
+/*
+ * AI 분석 화면의 도식(2026-12-06): 항목별 그래프 + 설명 접기/펼치기, 진행률 스피너.
+ * 그래프 값은 AI 가 아니라 회원의 기록에서 직접 계산한다. stelvioAiEngine.js 뒤에 로드.
+ */
+(function (w) {
+  'use strict';
+
+  var ai = w.stelvioAI;
+  if (!ai) return;
+
+  var NOW = '#2a78d6', SECOND = '#eb6834', PREV = '#c3c9d3', INK = '#111827', MUTED = '#6b7280', GRID = '#e5e7eb';
+  var PLAN = {
+    rest: { label: '휴식', color: '#e5e7eb', h: 8 },
+    easy: { label: '가볍게', color: '#b7d3f5', h: 24 },
+    moderate: { label: '중간', color: '#5e9be3', h: 40 },
+    hard: { label: '강하게', color: '#1c5cab', h: 56 }
+  };
+
+  /* ---------------- 진행률 스피너 ---------------- */
+  /** 실제 진행률을 알 수 없어 예상 시간으로 환산: 예상 시간에 90%, 이후 99% 에 천천히 접근 */
+  function percent(elapsedSec, estSec) {
+    var e = Math.max(0, elapsedSec), est = Math.max(1, estSec);
+    return Math.floor(e <= est ? (90 * e) / est : 90 + 9 * (1 - Math.exp(-(e - est) / est)));
+  }
+
+  if (w.customElements && !w.customElements.get('stelvio-progress')) {
+    w.customElements.define('stelvio-progress', class extends w.HTMLElement {
+      connectedCallback() {
+        var self = this, est = Number(this.getAttribute('est')) || 30, start = this._start || (this._start = Date.now());
+        this.innerHTML = '<style>@keyframes stelvioSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.stelvio-spin{animation:none!important}}</style>' +
+          '<div role="progressbar" aria-label="예상 진행률" aria-valuemin="0" aria-valuemax="100" style="position:relative;width:112px;height:112px;margin:0 auto;">' +
+          '<svg width="112" height="112" viewBox="0 0 112 112" style="transform:rotate(-90deg)"><circle cx="56" cy="56" r="48" fill="none" stroke="' + GRID + '" stroke-width="8"/>' +
+          '<circle data-arc cx="56" cy="56" r="48" fill="none" stroke="' + NOW + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6" style="transition:stroke-dashoffset .5s linear"/></svg>' +
+          '<div class="stelvio-spin" style="position:absolute;inset:12px;border-radius:50%;border:2px solid transparent;border-top-color:' + NOW + ';opacity:.55;animation:stelvioSpin 1.1s linear infinite;"></div>' +
+          '<div data-pct style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:' + INK + ';font-variant-numeric:tabular-nums;">0%</div></div>' +
+          '<div style="text-align:center;font-size:11px;color:' + MUTED + ';margin-top:6px;">예상 시간 기준 진행률</div>';
+        function tick() {
+          var p = percent((Date.now() - start) / 1000, est);
+          self.querySelector('[data-pct]').textContent = p + '%';
+          self.querySelector('[data-arc]').style.strokeDashoffset = String(301.6 * (1 - p / 100));
+          self.firstElementChild.nextElementSibling.setAttribute('aria-valuenow', p);
+        }
+        tick();
+        this._timer = setInterval(tick, 500);
+      }
+      disconnectedCallback() { clearInterval(this._timer); }
+    });
+  }
+
+  /* ---------------- 데이터 ---------------- */
+  function round(v, d) { var m = Math.pow(10, d || 0); return Math.round(v * m) / m; }
+  function sum(a) { return a.reduce(function (s, v) { return s + (Number(v) || 0); }, 0); }
+  function md(daysBack, now) { var d = new Date(now); d.setDate(d.getDate() - daysBack); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function change(cur, prev) { return prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null; }
+  function signed(v, unit) { return (v > 0 ? '+' : '') + v + (unit || ''); }
+
+  /** 최근 days 일의 일별 부하(마지막 = 오늘) */
+  function dailyLoad(logs, days, now) {
+    var out = [], i;
+    for (i = 0; i < days; i++) out.push(0);
+    var today = new Date(now); today.setHours(0, 0, 0, 0);
+    (logs || []).forEach(function (l) {
+      var d = l.date || l.completed_at;
+      if (d && typeof d.toDate === 'function') d = d.toDate();
+      var day = d instanceof Date ? new Date(d) : new Date(String(d || '').slice(0, 10) + 'T00:00:00');
+      day.setHours(0, 0, 0, 0);
+      var age = Math.round((today - day) / 86400000), tss = Number(l.tss) || 0;
+      if (age >= 0 && age < days && tss > 0 && tss < 1200) out[days - 1 - age] += tss;
+    });
+    return out;
+  }
+
+  /** 만성(42일)·급성(7일) 부하. 앞 42일 평균으로 초기화한 추정치 */
+  function fitnessFatigue(daily) {
+    var seed = sum(daily.slice(0, 42)) / 42, ctl = seed, atl = seed;
+    return daily.map(function (t) {
+      ctl += (t - ctl) / 42; atl += (t - atl) / 7;
+      return { ctl: round(ctl, 1), atl: round(atl, 1) };
+    });
+  }
+
+  function zoneShares(zones, keys) {
+    var total = sum(keys.map(function (k) { return zones && zones[k]; }));
+    return keys.map(function (k) { return total ? Math.round(((Number(zones[k]) || 0) / total) * 100) : 0; });
+  }
+
+  /** key → { title, stat, statLabel, kind, ... }. 데이터가 없는 항목은 만들지 않는다. */
+  function buildCharts(hist, isRun, now) {
+    now = now || Date.now();
+    var out = {}, data = (hist && hist.data) || {}, logs = (hist && hist.logs) || [];
+    if (!logs.length) return out;
+    var unit = isRun ? 'rTSS' : 'TSS';
+    var daily = dailyLoad(logs, 84, now);
+    var ff = fitnessFatigue(daily).slice(-42);
+    var last = ff[ff.length - 1];
+    out.load = {
+      title: '부하와 피로', kind: 'line', stat: signed(Math.round(last.ctl - last.atl)), statLabel: '현재 준비도(체력 − 피로)',
+      labels: ff.map(function (_, i) { return md(41 - i, now); }),
+      series: [
+        { name: '체력(42일 평균)', color: NOW, values: ff.map(function (p) { return p.ctl; }) },
+        { name: '피로(7일 평균)', color: SECOND, values: ff.map(function (p) { return p.atl; }) }
+      ]
+    };
+    var weeks = (data.weekly_12 || []).slice().reverse(); // 오래된 주 → 이번 7일
+    var weekLabels = weeks.map(function (x) { return md(x.weeks_ago * 7 + 6, now) + '~'; });
+    if (weeks.length) {
+      var tss = weeks.map(function (x) { return x.tss; });
+      var recent = sum(tss.slice(-4)), before = sum(tss.slice(-8, -4)), pct = change(recent, before);
+      out.trend = {
+        title: '12주 훈련 추세', kind: 'bar', stat: pct == null ? Math.round(recent) + '' : signed(pct, '%'),
+        statLabel: pct == null ? '최근 4주 ' + unit : '최근 4주 부하(직전 4주 대비)', unit: unit, labels: weekLabels, values: tss
+      };
+      var eff = weeks.map(function (x) { return (isRun ? x.m_per_beat : x.np_per_hr) || null; });
+      var known = eff.filter(function (v) { return v != null; });
+      if (known.length >= 2) {
+        out.efficiency = {
+          title: isRun ? '심박 대비 주행 효율' : '심박 대비 파워 효율', kind: 'line', fit: true,
+          stat: String(known[known.length - 1]), statLabel: isRun ? '심박 1회당 이동 거리(m), 최근 주' : '평균 심박 1당 파워(W), 최근 주',
+          labels: weekLabels, series: [{ name: '효율', color: NOW, values: eff }]
+        };
+      }
+    }
+    var cur = data.time_in_zones_sec_last_4_weeks, prev = data.time_in_zones_sec_previous_4_weeks;
+    if (cur) {
+      var usePower = !isRun && sum(Object.keys(cur.power || {}).map(function (k) { return cur.power[k]; })) > 0;
+      var field = usePower ? 'power' : 'hr';
+      var keys = usePower ? ['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7'] : ['z1', 'z2', 'z3', 'z4', 'z5'];
+      var a = zoneShares(cur[field], keys), b = zoneShares(prev && prev[field], keys);
+      if (sum(a) > 0) {
+        out.intensity = {
+          title: usePower ? '강도 분포(파워 존)' : '강도 분포(심박 존)', kind: 'pairs',
+          stat: (a[0] + a[1]) + '%', statLabel: '최근 4주 저강도(Z1~Z2) 비율', unit: '%',
+          names: ['최근 4주', '직전 4주'],
+          rows: keys.map(function (k, i) { return { label: k.toUpperCase(), a: a[i], b: b[i] }; })
+        };
+      }
+    }
+    var p4 = data.peak_power_last_4_weeks, py = data.peak_power_last_year;
+    if (!isRun && p4 && py) {
+      var rows = [['max_watts', '최대'], ['max_1min_watts', '1분'], ['max_5min_watts', '5분'], ['max_20min_watts', '20분'], ['max_60min_watts', '60분']]
+        .filter(function (d) { return Number(py[d[0]]) > 0; })
+        .map(function (d) { return { label: d[1], a: Math.round(Number(p4[d[0]]) || 0), b: Math.round(Number(py[d[0]])) }; });
+      if (rows.length) {
+        var weakest = rows.slice().sort(function (x, y) { return x.a / x.b - y.a / y.b; })[0];
+        out.limiter = {
+          title: '파워 프로필', kind: 'pairs', unit: 'W',
+          stat: weakest.a >= weakest.b ? '100%' : weakest.label,
+          statLabel: weakest.a >= weakest.b ? '전 구간이 1년 최고 수준' : '1년 최고 대비 가장 낮은 구간',
+          names: ['최근 4주', '최근 1년'], rows: rows
+        };
+      }
+    } else if (isRun && weeks.some(function (x) { return x.km; })) {
+      var km = weeks.map(function (x) { return x.km || 0; });
+      out.limiter = { title: '주간 주행 거리', kind: 'bar', stat: String(round(km[km.length - 1], 1)), statLabel: '최근 7일 km', unit: 'km', labels: weekLabels, values: km };
+    }
+    var d28 = daily.slice(-28);
+    out.recovery = {
+      title: '회복 리듬', kind: 'bar', stat: d28.filter(function (v) { return !v; }).length + '일', statLabel: '최근 28일 중 휴식일',
+      unit: unit, labels: d28.map(function (_, i) { return md(27 - i, now); }), values: d28.map(Math.round)
+    };
+    return out;
+  }
+
+  /* ---------------- 그래프 ---------------- */
+  var W = 320, H = 120;
+
+  /** 막대·선 공용: 누르거나 올리면 그 지점의 값을 위에 표시 */
+  function Plot(props) {
+    var React = w.React, h = React.createElement, c = props.chart;
+    var sel = React.useState(c.labels.length - 1), i = Math.min(sel[0], c.labels.length - 1);
+    var n = c.labels.length, step = W / n;
+    var all = c.kind === 'bar' ? c.values : [].concat.apply([], c.series.map(function (s) { return s.values; })).filter(function (v) { return v != null; });
+    var max = Math.max.apply(null, all.concat([1])), min = c.fit ? Math.min.apply(null, all) : 0;
+    if (c.fit) { var pad = (max - min) * 0.15 || 0.1; max += pad; min -= pad; }
+    function x(k) { return step * k + step / 2; }
+    function y(v) { return H - 4 - ((v - min) / (max - min || 1)) * (H - 12); }
+    var marks = [0.5, 1].map(function (f) {
+      return h('line', { key: 'g' + f, x1: 0, x2: W, y1: y(min + (max - min) * f), y2: y(min + (max - min) * f), stroke: GRID, strokeWidth: 1 });
+    });
+    marks.push(h('line', { key: 'base', x1: 0, x2: W, y1: H - 4, y2: H - 4, stroke: '#9ca3af', strokeWidth: 1 }));
+    if (c.kind === 'bar') {
+      c.values.forEach(function (v, k) {
+        var bw = Math.max(2, step - 2), top = y(v), r = Math.min(4, bw / 2, H - 4 - top);
+        if (v > 0) marks.push(h('path', { key: 'b' + k, d: 'M' + (x(k) - bw / 2) + ',' + (H - 4) + 'V' + (top + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'h' + (bw - 2 * r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + (H - 4) + 'Z', fill: NOW, opacity: k === i ? 1 : 0.55 }));
+      });
+    } else {
+      c.series.forEach(function (s, si) {
+        var d = '', pen = false;
+        s.values.forEach(function (v, k) {
+          if (v == null) { pen = false; return; }
+          d += (pen ? 'L' : 'M') + x(k) + ',' + y(v);
+          pen = true;
+        });
+        marks.push(h('path', { key: 'l' + si, d: d, fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' }));
+        if (s.values[i] != null) marks.push(h('circle', { key: 'd' + si, cx: x(i), cy: y(s.values[i]), r: 4, fill: s.color, stroke: '#fff', strokeWidth: 2 }));
+      });
+      marks.push(h('line', { key: 'cross', x1: x(i), x2: x(i), y1: 4, y2: H - 4, stroke: '#9ca3af', strokeDasharray: '3 3' }));
+    }
+    function pick(e) {
+      var box = e.currentTarget.getBoundingClientRect();
+      sel[1](Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
+    }
+    var readout = c.kind === 'bar'
+      ? [h('span', { key: 'v' }, h('b', { style: { color: INK } }, String(c.values[i])), ' ' + c.unit)]
+      : c.series.map(function (s) {
+        return h('span', { key: s.name, style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
+          h('i', { style: { width: 10, height: 3, borderRadius: 2, background: s.color } }), s.name, ' ',
+          h('b', { style: { color: INK } }, s.values[i] == null ? '–' : String(s.values[i])));
+      });
+    var axis = { fontSize: 11, color: MUTED, display: 'flex', justifyContent: 'space-between' };
+    return h('div', null,
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11.5, color: MUTED, marginBottom: 6, fontVariantNumeric: 'tabular-nums' } },
+        h('span', { key: 't' }, c.labels[i]), readout),
+      h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': c.title + ' 그래프', onPointerMove: pick, onPointerDown: pick, style: { display: 'block', touchAction: 'pan-y', cursor: 'crosshair' } }, marks),
+      h('div', { style: axis }, h('span', null, c.labels[0]), h('span', null, c.labels[n - 1])));
+  }
+
+  /** 두 기간을 나란히 비교하는 가로 막대 */
+  function Pairs(props) {
+    var h = w.React.createElement, c = props.chart;
+    var max = Math.max.apply(null, c.rows.map(function (r) { return Math.max(r.a, r.b); }).concat([1]));
+    function bar(v, color, thin) { return h('div', { style: { height: thin ? 5 : 9, width: Math.max(v ? 1 : 0, (v / max) * 100) + '%', background: color, borderRadius: '0 4px 4px 0' } }); }
+    return h('div', null,
+      h('div', { style: { display: 'flex', gap: 12, fontSize: 11.5, color: MUTED, marginBottom: 8 } },
+        [NOW, PREV].map(function (col, k) {
+          return h('span', { key: k, style: { display: 'inline-flex', alignItems: 'center', gap: 5 } }, h('i', { style: { width: 10, height: 10, borderRadius: 3, background: col } }), c.names[k]);
+        })),
+      c.rows.map(function (r) {
+        return h('div', { key: r.label, style: { display: 'grid', gridTemplateColumns: '34px 1fr 86px', alignItems: 'center', gap: 8, marginBottom: 7 } },
+          h('span', { style: { fontSize: 11.5, fontWeight: 700, color: INK } }, r.label),
+          h('div', { style: { display: 'grid', gap: 2 } }, bar(r.a, NOW), bar(r.b, PREV, true)),
+          h('span', { style: { fontSize: 11.5, color: MUTED, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } },
+            h('b', { style: { color: INK } }, r.a + c.unit), ' / ' + r.b + c.unit));
+      }));
+  }
+
+  function PlanStrip(props) {
+    var h = w.React.createElement;
+    return h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(' + props.plan.length + ',1fr)', gap: 4, alignItems: 'end' } },
+      props.plan.map(function (d, i) {
+        var p = PLAN[d.intensity] || PLAN.easy;
+        return h('div', { key: i, style: { textAlign: 'center', minWidth: 0 } },
+          h('div', { style: { height: 56, display: 'flex', alignItems: 'flex-end' } }, h('div', { style: { width: '100%', height: p.h, background: p.color, borderRadius: '4px 4px 0 0' } })),
+          h('div', { style: { fontSize: 12, fontWeight: 700, color: INK, marginTop: 5 } }, d.day),
+          h('div', { style: { fontSize: 10.5, color: MUTED } }, p.label),
+          h('div', { style: { fontSize: 10.5, color: INK, wordBreak: 'keep-all', lineHeight: 1.35, marginTop: 3 } }, d.session));
+      }));
+  }
+
+  /** 설명 접기/펼치기(+ / −) */
+  function Fold(props) {
+    var React = w.React, h = React.createElement;
+    var open = React.useState(false);
+    return h('div', null,
+      h('button', {
+        type: 'button', 'aria-expanded': open[0],
+        onClick: function (e) { e.preventDefault(); e.stopPropagation(); open[1](!open[0]); },
+        style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: 0, border: 0, background: 'none', cursor: 'pointer', color: INK, fontSize: 13, fontWeight: 600 }
+      },
+        h('span', { 'aria-hidden': 'true', style: { width: 22, height: 22, borderRadius: '50%', border: '1.5px solid #9ca3af', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, lineHeight: 1 } }, open[0] ? '−' : '+'),
+        props.label || (open[0] ? '설명 접기' : '설명 보기')),
+      open[0] ? h('p', { style: { fontSize: 13.5, color: '#374151', lineHeight: 1.75, whiteSpace: 'pre-wrap', wordBreak: 'keep-all', margin: '4px 0 0' } }, props.text) : null);
+  }
+
+  var ORDER = ['load', 'trend', 'intensity', 'efficiency', 'limiter', 'recovery', 'plan', 'run_program'];
+
+  /** 컨디션 분석 결과: 항목마다 숫자 → 그래프 → 접을 수 있는 설명. Gemini 결과는 그래프만 표시. */
+  function Report(props) {
+    var React = w.React, h = React.createElement, d = props.data || {};
+    var isRun = props.sport === 'run';
+    var user = props.userProfile || {};
+    var state = React.useState(null);
+    React.useEffect(function () {
+      var live = true;
+      ai.history(user, isRun, true).then(function (hist) {
+        if (live) state[1]({ charts: buildCharts(hist, isRun), hasGarmin: hist.hasGarmin });
+      });
+      return function () { live = false; };
+    }, [user.id, isRun]);
+    var charts = (state[0] && state[0].charts) || {};
+    var sections = Array.isArray(d.sections) ? d.sections : [];
+    var actions = Array.isArray(d.actions) ? d.actions : [];
+    var plan = Array.isArray(d.plan) ? d.plan : [];
+    var used = {};
+    var blocks = ORDER.map(function (key) {
+      var s = sections.filter(function (x) { return x.key === key; })[0];
+      var c = charts[key];
+      if (s) used[sections.indexOf(s)] = true;
+      if (key === 'plan' && plan.length) c = { title: '앞으로 7일 계획', kind: 'plan' };
+      return s || c ? { key: key, chart: c, section: s } : null;
+    }).filter(Boolean).concat(sections.map(function (s, i) { return used[i] ? null : { key: 'x' + i, section: s }; }).filter(Boolean));
+    var body = { fontSize: 13.5, color: '#374151', lineHeight: 1.75, wordBreak: 'keep-all' };
+    return h('div', { style: { textAlign: 'left', marginBottom: 24 } },
+      state[0] ? null : h('p', { style: { fontSize: 12, color: MUTED, textAlign: 'center' } }, '그래프를 불러오는 중입니다'),
+      blocks.map(function (b) {
+        var c = b.chart;
+        return h('section', { key: b.key, style: { borderTop: '1px solid ' + GRID, padding: '16px 0 8px' } },
+          h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginBottom: 10 } },
+            h('h3', { style: { margin: 0, fontSize: 15, fontWeight: 800, color: INK, wordBreak: 'keep-all' } }, c ? c.title : b.section.title),
+            c && c.stat != null ? h('div', { style: { textAlign: 'right' } },
+              h('div', { style: { fontSize: 24, fontWeight: 800, color: INK, lineHeight: 1.1 } }, c.stat),
+              h('div', { style: { fontSize: 11, color: MUTED } }, c.statLabel)) : null),
+          !c ? null : c.kind === 'plan' ? h(PlanStrip, { plan: plan }) : c.kind === 'pairs' ? h(Pairs, { chart: c }) : h(Plot, { chart: c }),
+          b.section ? h(Fold, { text: b.section.body }) : null);
+      }),
+      state[0] && state[0].hasGarmin && d.analysis_engine === 'claude'
+        ? h('p', { style: { fontSize: 11.5, color: MUTED } }, '그래프에는 Garmin 기록이 포함되고, AI 설명은 Garmin 기록을 제외한 값입니다.') : null,
+      actions.length ? h('div', { style: { borderTop: '1px solid ' + GRID, paddingTop: 16 } },
+        h('h3', { style: { margin: '0 0 6px', fontSize: 15, fontWeight: 800, color: INK } }, '지금 할 일'),
+        h('ol', { style: { margin: 0, paddingLeft: 20, listStyle: 'decimal' } },
+          actions.map(function (a, i) { return h('li', { key: i, style: body }, a); }))) : null);
+  }
+
+  /** "[소제목] 본문" 형식의 인사이트를 접을 수 있는 항목으로. 형식이 아니면 그대로 표시 */
+  function splitInsight(text) {
+    var parts = String(text || '').split(/^\s*\[([^\]\n]{2,30})\]\s*/m);
+    var items = [];
+    for (var i = 1; i < parts.length; i += 2) items.push({ title: parts[i], body: (parts[i + 1] || '').trim() });
+    return items.length >= 2 ? { lead: parts[0].trim(), items: items } : { lead: String(text || ''), items: [] };
+  }
+  function Insight(props) {
+    var h = w.React.createElement, s = splitInsight(props.text);
+    return h('div', null,
+      s.lead ? h('p', { style: { fontSize: 14, color: '#374151', lineHeight: 1.7, whiteSpace: 'pre-wrap', wordBreak: 'keep-all', margin: 0 } }, s.lead) : null,
+      s.items.map(function (it, i) { return h('div', { key: i, style: { borderTop: '1px solid ' + GRID } }, h(Fold, { label: it.title, text: it.body })); }));
+  }
+
+  ai.Report = Report;
+  ai.Insight = Insight;
+  ai.charts = { buildCharts: buildCharts, percent: percent, dailyLoad: dailyLoad, splitInsight: splitInsight };
+})(window);
