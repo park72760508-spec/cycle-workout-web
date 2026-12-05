@@ -25,6 +25,18 @@
   if (core() && core().keyReady) core().keyReady.then(notify);
 
   /* ---------------- 화면 ---------------- */
+  /** 환경설정을 열고 Claude API 키 입력칸으로 이동 */
+  function openKeySettings() {
+    if (typeof w.openSettingsModal !== 'function') { alert('환경설정에서 Claude API 키를 등록해 주세요.'); return; }
+    w.openSettingsModal();
+    setTimeout(function () {
+      var input = document.getElementById('settingsClaudeApiKey');
+      if (!input) return;
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus({ preventScroll: true });
+    }, 300);
+  }
+
   function Switch(props) {
     var React = w.React, h = React.createElement;
     var tick = React.useState(0), bump = tick[1];
@@ -57,16 +69,20 @@
     var stale = props.onRerun && props.resultEngine && props.resultEngine !== engine;
     return h('div', { style: { width: '100%', maxWidth: 320, margin: '0 auto 12px' } },
       h('div', { role: 'radiogroup', 'aria-label': 'AI 분석 엔진', style: { display: 'flex', gap: 4, padding: 4, background: '#eef0f4', borderRadius: 999 } },
-        option('gemini', 'Gemini', 'gemini-icon.svg', false),
-        option('claude', 'Claude', 'claude-icon.svg', !key)),
+        option('gemini', '기본분석', 'gemini-icon.svg', false),
+        option('claude', '심층분석', 'claude-icon.svg', !key)),
       h('div', { style: { fontSize: 11, color: '#6b7280', textAlign: 'center', marginTop: 6, lineHeight: 1.5, wordBreak: 'keep-all' } },
-        !key ? '환경설정에 Claude API 키를 저장하면 Claude 분석을 쓸 수 있습니다.'
-          : engine === 'claude' ? '훈련 기록이 내 API 키로 Anthropic에 전송되며 사용량만큼 요금이 부과됩니다.' : ''),
+        '심층분석을 위해서는 유료 API 키 등록이 필요합니다. ',
+        h('button', {
+          type: 'button',
+          onClick: function (e) { e.preventDefault(); e.stopPropagation(); openKeySettings(); },
+          style: { border: 0, background: 'none', padding: '6px 2px', color: '#1d4ed8', fontSize: 11, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }
+        }, '(API키 등록하기)')),
       stale ? h('button', {
         type: 'button',
         onClick: function (e) { e.preventDefault(); e.stopPropagation(); props.onRerun(); },
         style: { display: 'block', margin: '6px auto 0', minHeight: 36, padding: '0 16px', borderRadius: 999, border: '1px solid #cbd5e1', background: '#fff', color: '#111827', fontSize: 13, fontWeight: 700, cursor: 'pointer' }
-      }, (engine === 'claude' ? 'Claude' : 'Gemini') + '로 다시 분석') : null);
+      }, (engine === 'claude' ? '심층분석' : '기본분석') + '으로 다시 분석') : null);
   }
 
   /* ---------------- 장기 데이터 요약(12주·1년) ---------------- */
