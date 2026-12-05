@@ -40829,3 +40829,25 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   line-height: 10px;
   font-variant-numeric: tabular-nums;
 }
+/* 훈련 화면 레벨 칩: 3px 올리고 바로 아래 얇은 6색 레벨 띠 */
+.mobile-dashboard-header > .has-lv,
+.indiv-header > .has-lv {
+  top: -3px;
+}
+.lvc-bar {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  height: 3px;
+  pointer-events: none;
+}
+.lvc-bar i {
+  background: var(--c);
+  opacity: 0.85;
+}
+.lvc-bar i.is-current {
+  opacity: 1;
+  box-shadow: 0 0 0 1px #fff;
+  position: relative;
+}

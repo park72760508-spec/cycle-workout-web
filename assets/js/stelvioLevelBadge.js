@@ -195,6 +195,32 @@
     }
   ];
 
+  /** 칩 바로 아래 6색 레벨 띠. 현재 레벨 칸만 밝게(미측정이면 전부 흐리게) */
+  function barHtml(m) {
+    var current = m && m.hasValue ? m.index : -1;
+    return CYCLE.map(function (lv, i) {
+      /* PRO 의 검정은 어두운 헤더에서 안 보여 금색으로 */
+      return '<i class="' + (i === current ? 'is-current' : '') + '" style="--c:' + (lv.key === 'pro' ? '#e8c14a' : lv.color) + '"></i>';
+    }).join('');
+  }
+
+  /** 띠는 칩 밖(헤더)에 절대 위치로 둠 — 칩의 clip-path 에 잘리지 않고 헤더 크기도 그대로 */
+  function placeBar(wrap) {
+    var bar = wrap._lvBar;
+    if (!bar || !wrap.offsetWidth) return;
+    var slant = w.getComputedStyle(wrap).clipPath.indexOf('polygon') === 0 ? 8 : 0;
+    bar.style.left = wrap.offsetLeft + 'px';
+    /* offsetTop 은 .has-lv 의 -3px 이동이 이미 반영된 값 */
+    bar.style.top = (wrap.offsetTop + wrap.offsetHeight) + 'px';
+    bar.style.width = (wrap.offsetWidth - slant) + 'px';
+  }
+
+  function drawChip(wrap, over, name, m) {
+    over.innerHTML = chipHtml(name, m);
+    wrap._lvBar.innerHTML = barHtml(m);
+    placeBar(wrap);
+  }
+
   function renderChip(cfg) {
     var doc = w.document;
     var screen = doc.getElementById(cfg.screen);
@@ -212,11 +238,16 @@
       over.className = 'lvc';
       wrap.appendChild(over);
       wrap.classList.add('has-lv');
+      wrap._lvBar = doc.createElement('em');
+      wrap._lvBar.className = 'lvc-bar';
+      wrap._lvBar.setAttribute('aria-hidden', 'true');
+      wrap.parentNode.insertBefore(wrap._lvBar, wrap.nextSibling);
+      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { placeBar(wrap); }).observe(wrap);
     }
-    over.innerHTML = chipHtml(name, who.fallback ? cycle(who.fallback) : null);
+    drawChip(wrap, over, name, who.fallback ? cycle(who.fallback) : null);
     fetch20(who.id).then(function (wkg) {
       if (wrap.getAttribute('data-lv-key') !== key || !wkg) return;
-      over.innerHTML = chipHtml(name, cycle(wkg));
+      drawChip(wrap, over, name, cycle(wkg));
     });
   }
 
@@ -237,6 +268,6 @@
     else watchChips();
   }
 
-  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, CYCLE: CYCLE, RUN: RUN };
+  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, barHtml: barHtml, CYCLE: CYCLE, RUN: RUN };
   w.stelvioLevel = api;
 })(window);

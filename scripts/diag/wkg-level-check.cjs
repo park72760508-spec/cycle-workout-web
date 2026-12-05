@@ -61,3 +61,8 @@ assert.ok(!level.chipHtml('<img>', null).includes('<img'));
   assert.strictEqual(await w.stelvioLevel.fetch20(''), null);
   console.log('OK 20min');
 })();
+
+// 칩 아래 6색 띠: 항상 6칸, 현재 레벨 칸만 강조
+assert.strictEqual((level.barHtml(level.cycle(3.84)).match(/<i /g) || []).length, 6);
+assert.strictEqual(level.barHtml(level.cycle(3.84)).split('<i ').findIndex((x) => x.startsWith('class="is-current"')), 4);
+assert.ok(!level.barHtml(null).includes('is-current'));
