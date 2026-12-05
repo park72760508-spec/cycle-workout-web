@@ -1142,6 +1142,7 @@
             maxRetries: 2,
             useStreaming: quotaCooldownSec <= 0,
             forceApi: retryCoach > 0,
+            engine: window.stelvioAI ? window.stelvioAI.get() : 'gemini',
             sportCategory: 'run',
             hexagonContext: hexagonCoachContext,
             weeklyRtssGoal: currentStats.weeklyRtssGoal,

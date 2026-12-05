@@ -1136,6 +1136,7 @@
             maxRetries: 2,
             useStreaming: quotaCooldownSec <= 0,
             forceApi: retryCoach > 0,
+            engine: window.stelvioAI ? window.stelvioAI.get() : 'gemini',
             onChunk: function(delta, fullText) {
               try {
                 var match = fullText.match(/"coach_comment"\s*:\s*"((?:[^"\\]|\\.)*)/);

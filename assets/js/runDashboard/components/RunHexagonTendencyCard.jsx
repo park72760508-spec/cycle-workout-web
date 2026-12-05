@@ -58,6 +58,9 @@
     var _runAi = useState(false);
     var runAICommentAnalysis = _runAi[0];
     var setRunAICommentAnalysis = _runAi[1];
+    var _eng = useState(window.stelvioAI ? window.stelvioAI.get() : 'gemini');
+    var aiEngine = _eng[0];
+    var setAiEngine = _eng[1];
 
     var analysis = useMemo(function () {
       if (typeof window.analyzeStelvioHexagon !== 'function') return null;
@@ -86,6 +89,8 @@
           typeof window.buildRunHexagonInsightSignature === 'function'
             ? window.buildRunHexagonInsightSignature(analysis)
             : '';
+        var useClaude = aiEngine === 'claude' && !!window.stelvioAI;
+        if (useClaude) hexSig += '|claude';
 
         if (!runAICommentAnalysis) {
           var cached =
@@ -123,7 +128,9 @@
               if (typeof fetchFn !== 'function') {
                 throw new Error('fetchRunProfileInsightAnalysis 없음');
               }
-              var text = await fetchFn(analysis, profileForAi, { timeoutMs: 12000, maxRetries: 2 });
+              var text = useClaude
+                ? await window.stelvioAI.insightRun(analysis, profileForAi)
+                : await fetchFn(analysis, profileForAi, { timeoutMs: 12000, maxRetries: 2 });
               if (isMounted) {
                 setAiComment(text);
                 setAiError(false);
@@ -139,7 +146,7 @@
                 typeof window.buildDeterministicRunInsight === 'function'
                   ? window.buildDeterministicRunInsight(analysis, userProfile)
                   : window.FALLBACK_RUN_INSIGHT || '분석을 불러올 수 없습니다.';
-              setAiComment(fallback);
+              setAiComment(useClaude ? (e && e.message) : fallback);
               setAiError(true);
             }
           } finally {
@@ -153,7 +160,7 @@
           isMounted = false;
         };
       },
-      [analysis, runAICommentAnalysis, userProfile, stats.thresholdPaceDisplay, stats.thresholdPaceValue, stats.vo2maxEstimate]
+      [analysis, runAICommentAnalysis, userProfile, stats.thresholdPaceDisplay, stats.thresholdPaceValue, stats.vo2maxEstimate, aiEngine]
     );
 
     var svg = useMemo(function () {
@@ -286,6 +293,11 @@
               ),
               React.createElement('span', { className: 'text-sm font-semibold text-gray-700' }, 'AI Coach')
             ),
+            window.stelvioAI && !aiLoading
+              ? React.createElement(window.stelvioAI.Switch, {
+                  onChange: function (v) { setAiComment(''); setAiError(false); setAiEngine(v); }
+                })
+              : null,
             aiLoading
               ? React.createElement(
                   'div',

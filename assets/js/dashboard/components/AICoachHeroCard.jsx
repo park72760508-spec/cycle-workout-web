@@ -85,6 +85,29 @@
     var setRetryCoach = p.setRetryCoach;
     var userProfile = p.userProfile || {};
     var CircularProgress = p.CircularProgress;
+    var engineState = React.useState(0); // 엔진 전환 시 버튼 문구 갱신
+    var ai = window.stelvioAI;
+    var engine = ai ? ai.get() : 'gemini';
+
+    function rerun() {
+      try {
+        var uid = String((userProfile && userProfile.id) || '');
+        if (uid) {
+          Object.keys(localStorage).forEach(function(k) {
+            if (k.indexOf('stelvio_dashboard_ai_coach_') === 0 && k.indexOf('_' + uid + '_') !== -1) localStorage.removeItem(k);
+          });
+        }
+      } catch (e2) {}
+      if (typeof setRetryCoach === 'function') setRetryCoach(function(prev) { return (prev || 0) + 1; });
+      if (typeof setRunConditionAnalysis === 'function') setRunConditionAnalysis(true);
+    }
+    function engineSwitch(resultEngine) {
+      return ai ? React.createElement(ai.Switch, {
+        onChange: function() { engineState[1](function(n) { return n + 1; }); },
+        resultEngine: resultEngine,
+        onRerun: resultEngine ? rerun : null
+      }) : null;
+    }
 
     if (aiLoading) {
       return React.createElement(
@@ -95,7 +118,7 @@
             className: 'w-20 h-20 mx-auto mb-4 rounded-full border-4 border-emerald-200 border-t-emerald-500 animate-spin'
           }),
           React.createElement('div', { className: 'text-base font-semibold text-gray-700' }, 'AI가 컨디션을 분석하고 있습니다'),
-          React.createElement('div', { className: 'text-sm text-gray-500 mt-1' }, '잠시만 기다려 주세요...')
+          React.createElement('div', { className: 'text-sm text-gray-500 mt-1' }, engine === 'claude' ? 'Claude 심층 분석은 1~3분 걸릴 수 있습니다' : '잠시만 기다려 주세요...')
         )
       );
     }
@@ -108,6 +131,7 @@
           React.createElement('div', { className: 'text-5xl mb-4' }, '🧠'),
           React.createElement('div', { className: 'text-lg font-semibold text-gray-800 mb-2' }, '컨디션 분석하기'),
           React.createElement('p', { className: 'text-sm text-gray-500 mb-6 max-w-xs mx-auto' }, '훈련 데이터를 분석해 오늘의 추천 워크아웃을 알려드립니다'),
+          engineSwitch(),
           React.createElement('div', { className: 'flex justify-center' },
             React.createElement('button', {
               type: 'button',
@@ -153,6 +177,7 @@
         }
       },
       React.createElement('div', { className: 'p-6 sm:p-8' },
+        engineSwitch(coachData.analysis_engine || 'gemini'),
         React.createElement('div', { className: 'flex flex-col items-center' },
           React.createElement('div', { className: 'mb-6' }, CircularEl),
           React.createElement('div', { className: 'text-center mb-1' },
@@ -216,6 +241,7 @@
             className: 'inline-block w-2 h-4 ml-0.5 align-middle bg-blue-500 animate-pulse'
           }))
         ),
+        ai && React.createElement(ai.Report, { data: coachData }),
         isQuotaInfo &&
           React.createElement(
             'div',
@@ -244,7 +270,7 @@
           className: 'mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200'
         },
           React.createElement('p', { className: 'text-xs text-amber-800' }, '원인: ' + (coachData.error_reason || '')),
-          (String(coachData.error_reason || '').indexOf('API 키') !== -1 || String(coachData.error_reason || '').indexOf('geminiApiKey') !== -1) &&
+          String(coachData.error_reason || '').indexOf('Claude') === -1 && (String(coachData.error_reason || '').indexOf('API 키') !== -1 || String(coachData.error_reason || '').indexOf('geminiApiKey') !== -1) &&
           React.createElement('p', { className: 'text-xs text-gray-600 mt-1' }, '환경 설정에서 Gemini API 키를 입력한 뒤 "다시 분석"을 눌러 주세요.')
         ),
         React.createElement('div', { className: 'flex flex-col items-center gap-3' },
@@ -261,7 +287,7 @@
               className: 'stelvio-ranking-board-entry-btn min-h-[52px]'
             },
               React.createElement('span', { className: 'flex flex-col items-center leading-tight text-center' },
-                React.createElement('span', { className: 'text-sm' }, '추천 워크 아웃'),
+                React.createElement('span', { className: 'text-sm' }, engine === 'claude' ? 'Claude 추천 워크아웃' : '추천 워크 아웃'),
                 React.createElement('span', { className: 'text-base font-bold' }, workoutType)
               )
             )

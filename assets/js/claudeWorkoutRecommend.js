@@ -13,6 +13,7 @@
   var KEY_NAME = 'claudeApiKey';
   var PREF_NAME = 'claudeRecoPrefs';
   var MODEL = 'claude-sonnet-5-5';
+  var WORKOUT_MODEL = 'claude-opus-5-5'; // 개인 워크아웃 추천. MODEL 은 클럽 미션 생성이 계속 사용
   var API_URL = 'https://api.anthropic.com/v1/messages';
 
   var GRADES = [
@@ -186,7 +187,9 @@
   function openOptionsModal() {
     var m = ensureModal('claudeRecoOptionsModal');
     var p = loadPrefs();
-    var st = { cond: p.cond || '보통', goal: p.goal || 'fitness', time: Number(p.time) || 90, date: p.date || '' };
+    var b = w.__claudeCoachBasis, sc = b && b.date === ymd(new Date()) ? Number(b.condition_score) : 0;
+    var scored = sc >= 85 ? '최상' : sc >= 75 ? '좋음' : sc >= 60 ? '보통' : sc > 0 ? '나쁨' : '';
+    var st = { cond: scored || p.cond || '보통', goal: p.goal || 'fitness', time: Number(p.time) || 90, date: p.date || '' };
     function render() {
       var goal = GOALS.filter(function (g) { return g.id === st.goal; })[0];
       var min = ymd(new Date(Date.now() + 86400000));
@@ -361,7 +364,9 @@
       (daysToEvent != null ? '[대회/이벤트 일자] ' + ctx.date + ' (D-' + daysToEvent + '일) — 위 D-day 주기화 규칙의 해당 단계를 적용\n' : '') +
       '[오늘 가능 시간] ' + tm.label + ' → 총 시간 ' + tm.minMin + '~' + tm.maxMin + '분 범위(절대 ' + tm.maxMin + '분 초과 금지)\n' +
       '[최근 30일 훈련 요약(ctl_est/atl_est/tsb_est 는 30일 기록 기반 추정치)]\n' + JSON.stringify(ctx.summary) + '\n' +
-      (ctx.summary.sessions === 0 ? '(최근 30일 기록 없음: 보수적으로 시작)\n' : '');
+      (ctx.summary.sessions === 0 ? '(최근 30일 기록 없음: 보수적으로 시작)\n' : '') +
+      (ctx.basis ? '[오늘 몸상태 AI 분석] 카테고리와 1순위 워크아웃은 이 분석의 recommended_workout 훈련 존을 따르고 why 에 분석 근거를 인용하세요. 단, 위 컨디션·시간·IF 한도·부하 관리 규칙과 충돌하면 안전한 쪽을 우선하세요.\n' +
+        JSON.stringify({ condition_score: ctx.basis.condition_score, training_status: ctx.basis.training_status, recommended_workout: ctx.basis.recommended_workout, summary: ctx.basis.summary, detail: ctx.basis.detail, actions: ctx.basis.actions }) + '\n' : '');
     return { sys: sys, user: user };
   }
 
@@ -426,9 +431,11 @@
   function callClaude(key, body, timeoutMs) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 90000) : null;
+    var headers = { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+    if (body.fallbacks) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
     return fetch(API_URL, {
       method: 'POST', signal: ctrl ? ctrl.signal : undefined,
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      headers: headers,
       body: JSON.stringify(body)
     }).then(function (r) {
       return r.json().catch(function (e) { if (e && e.name === 'AbortError') throw e; return {}; }).then(function (j) {
@@ -474,11 +481,13 @@
         time: TIMES.filter(function (t) { return t.id === opts.time; })[0] || TIMES[1],
         date: opts.date, summary: summarizeLogs(logs)
       };
+      var basis = w.__claudeCoachBasis; // 대시보드 "추천 워크 아웃"에서 넘어온 몸상태 분석
+      if (basis && basis.userId === user.id && basis.date === ymd(new Date())) ctx.basis = basis;
       var pr = buildPrompt(ctx);
       var messages = [{ role: 'user', content: pr.user }], result = null, lastErr = '';
       for (var attempt = 0; attempt < 2 && !result; attempt++) {
         status('Claude가 맞춤 워크아웃을 설계 중입니다...' + (attempt ? ' (보정 중)' : ''));
-        var res = await callClaude(key, { model: MODEL, max_tokens: 12000, output_config: { effort: 'high' }, system: pr.sys, tools: [TOOL], tool_choice: { type: 'auto' }, messages: messages }, 150000);
+        var res = await callClaude(key, { model: WORKOUT_MODEL, max_tokens: 16000, output_config: { effort: 'high' }, fallbacks: 'default', system: pr.sys, tools: [TOOL], tool_choice: { type: 'auto' }, messages: messages }, 240000);
         var tu = (res.content || []).filter(function (c) { return c.type === 'tool_use' && c.name === 'submit_workouts'; })[0];
         if (!tu || !tu.input) { lastErr = res.stop_reason === 'max_tokens' ? '응답이 길어 잘렸습니다.' : '응답 형식이 올바르지 않습니다.'; continue; }
         var checked = validate(tu.input, ctx, attempt > 0); // 2차 시도는 IF 한도를 경고로만 취급(시간 제한은 항상 적용)
@@ -810,6 +819,7 @@
   w.resetClaudeApiKeyFromSettings = async function () {
     if (getKey() && !confirm('저장된 Claude API 키를 삭제할까요?')) return;
     await removeKey();
+    try { w.dispatchEvent(new CustomEvent('stelvio-claude-apikey-changed', { detail: { hasKey: false } })); } catch (e) {}
     var inp = $('settingsClaudeApiKey'); if (inp) { inp.disabled = false; inp.value = ''; }
     setStatus('키를 삭제했습니다. 새 키를 입력하고 저장하세요.', 'info');
     var i2 = $('settingsClaudeApiKey'); if (i2) i2.focus();

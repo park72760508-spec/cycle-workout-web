@@ -587,7 +587,8 @@ async function callGeminiCoach(userProfile, recentLogs, last7DaysTSSFromDashboar
   var maxRetries = opts.maxRetries != null ? opts.maxRetries : (isLowSpec ? 3 : 2);
   const apiKey = localStorage.getItem('geminiApiKey');
   
-  if (!apiKey) {
+  var useClaude = opts.engine === 'claude' && !!window.stelvioAI;
+  if (!apiKey && !useClaude) {
     throw new Error('Gemini API 키가 설정되지 않았습니다. 환경 설정에서 API 키를 입력해주세요.');
   }
 
@@ -751,6 +752,11 @@ async function callGeminiCoach(userProfile, recentLogs, last7DaysTSSFromDashboar
     thresholdPace: thresholdPaceDisplay,
     weeklyRtssGoal: weeklyRtssGoal
   };
+
+  if (useClaude) {
+    var claudeRes = await window.stelvioAI.coach(deterministicCtx, recentLogs);
+    return attachCoachWorkoutMetadata(claudeRes, workoutDecision, isRun);
+  }
 
   var quotaRemainSec = getGeminiQuotaCooldownRemainingSec();
   if (quotaRemainSec > 0 && opts.forceApi !== true) {

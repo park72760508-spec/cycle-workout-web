@@ -15592,6 +15592,10 @@ async function runDashboardAIWorkoutRecommendation(userProfile, coachData) {
       window.showRunWorkoutGuideModal(userProfile, coachData, {});
       return;
     }
+    if (!isRun && window.stelvioAI && window.stelvioAI.get() === 'claude') {
+      window.stelvioAI.startWorkout(coachData);
+      return;
+    }
     const apiKey = (localStorage.getItem('geminiApiKey') || '').trim();
     const user = userProfile || window.currentUser || (() => {
       try {
