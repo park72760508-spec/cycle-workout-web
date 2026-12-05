@@ -40520,10 +40520,15 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .garmin-attribution { font-size: 12px; font-weight: 600; color: #475569; margin: 0 0 6px; padding: 0 2px; text-align: left; }
 .garmin-data-note { flex-shrink: 0; font-size: 11px; line-height: 1.4; color: #64748b; text-align: center; padding: 4px 12px; }
 
-/* 일지 출처 탭 (STRAVA / Garmin / STELVIO) */
-.source-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 12px; padding: 4px; border-radius: 10px; background: #f1f5f9; }
-.source-tab { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #475569; font-size: 13px; font-weight: 700; cursor: pointer; }
-.source-tab img { width: 18px; height: 18px; object-fit: contain; }
-.source-tab.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, .18); }
-.source-tab:disabled { opacity: .35; cursor: default; filter: grayscale(1); }
-.source-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+/* 일지 출처 탭: 세 출처의 값을 나란히 비교하고, 선택한 출처만 그 서비스 색으로 표시 */
+.source-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.source-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; margin: 0; padding: 10px 10px 9px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; color: #64748b; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.source-tab-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; line-height: 18px; }
+.source-tab-name img { width: 18px; height: 18px; flex-shrink: 0; object-fit: contain; }
+.source-tab-value { font-size: 17px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.source-tab.is-active { border-color: var(--source); background: #fff; color: #0f172a; box-shadow: inset 0 -3px 0 var(--source), 0 2px 8px rgba(15, 23, 42, .08); }
+.source-tab:disabled { border-style: dashed; background: transparent; color: #94a3b8; cursor: default; }
+.source-tab:disabled img { filter: grayscale(1); opacity: .4; }
+.source-tab:disabled .source-tab-value { font-size: 12px; font-weight: 500; line-height: 20px; }
+.source-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .source-tab { transition: none; } }

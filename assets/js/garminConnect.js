@@ -42,11 +42,22 @@
 
   // ── 일지 출처 탭 (STRAVA / Garmin / STELVIO) ──
   var SOURCES = [
-    { key: 'strava', label: 'STRAVA', icon: 'assets/img/strava2.png' },
+    { key: 'strava', label: 'STRAVA', color: '#fc4c02', icon: 'assets/img/strava2.png' },
     // shortcut: Garmin 타일 가이드의 최소 88px 미달(사용자 요청, STRAVA 로고와 같은 크기). 30일 통지 검토 결과에 따라 조정
-    { key: 'garmin', label: 'Garmin', icon: 'assets/img/garmin-connect-tile.png' },
-    { key: 'stelvio', label: 'STELVIO', icon: 'assets/img/stelvio-logo-cut.png' }
+    { key: 'garmin', label: 'Garmin', color: '#11a9ed', icon: 'assets/img/garmin-connect-tile.png' },
+    { key: 'stelvio', label: 'STELVIO', color: '#db3028', icon: 'assets/img/stelvio-logo-cut.png' }
   ];
+
+  /** 탭에 보여줄 비교값: 거리 합, 거리가 없으면(실내) 운동 시간 합 */
+  w.sourceTotalLabel = function (logs) {
+    if (!logs.length) return '기록 없음';
+    var km = 0, sec = 0;
+    logs.forEach(function (l) {
+      km += Number(l.distance_km) || 0;
+      sec += Number(l.duration_sec != null ? l.duration_sec : l.time) || 0;
+    });
+    return km > 0 ? km.toFixed(1) + ' km' : Math.round(sec / 60) + '분';
+  };
 
   /** 하루치 로그를 출처별로 나눈다. views: Garmin 보기 전용 사본 [{run, log}] */
   w.groupLogsBySource = function (logs, views, date, run) {
@@ -91,10 +102,11 @@
       var tabs = R.createElement('div', { className: 'source-tabs', role: 'group', 'aria-label': '기록 출처 선택' },
         SOURCES.map(function (s) {
           return R.createElement('button', {
-            key: s.key, type: 'button', className: 'source-tab' + (s.key === source ? ' is-active' : ''),
+            key: s.key, type: 'button', className: 'source-tab' + (s.key === source ? ' is-active' : ''), style: { '--source': s.color },
             disabled: !groups[s.key].length, 'aria-pressed': s.key === source,
             onClick: function () { pickState[1](s.key); }
-          }, s.icon ? R.createElement('img', { src: s.icon, alt: '' }) : null, s.label);
+          }, R.createElement('span', { className: 'source-tab-name' }, R.createElement('img', { src: s.icon, alt: '' }), s.label),
+          R.createElement('span', { className: 'source-tab-value' }, w.sourceTotalLabel(groups[s.key])));
         }));
       return { logs: groups[source], source: source, tabs: tabs };
     }, [logs, viewsState[0], pickState[0], date]);

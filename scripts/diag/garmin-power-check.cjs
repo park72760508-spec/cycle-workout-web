@@ -166,5 +166,6 @@ assert.ok(!isSameRide(at("07", 3600, 30), at("19", 3600, 30)));
   const view = (id, run, date) => ({ run, log: { activity_id: id, date } });
   const g = win.groupLogsBySource(day, [view("garmin-2", false, "d"), view("garmin-3", false, "d"), view("garmin-4", true, "d"), view("garmin-5", false, "x")], "d", false);
   assert.deepStrictEqual([g.strava, g.garmin, g.stelvio].map((a) => a.map((l) => l.activity_id)), [["1"], ["garmin-2", "garmin-3"], ["s1"]]);
+  assert.deepStrictEqual([[], [{ distance_km: 12.34 }, { distance_km: 20 }], [{ distance_km: 0, duration_sec: 3720 }]].map(win.sourceTotalLabel), ["기록 없음", "32.3 km", "62분"]);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });
