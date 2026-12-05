@@ -40857,3 +40857,16 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
   margin-top: calc(-1 * var(--indiv-head-lift));
   padding: calc(var(--indiv-head-lift) / 2) 0;
 }
+
+/* 훈련 화면 상단 구분선: 왼쪽 흰색 하이라이트 → 레벨 색(미측정은 빨강). box-shadow 선 위에 덮어 그림 */
+#mobileDashboardScreen .mobile-dashboard-header::after,
+#bluetoothIndividualScreen .indiv-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fff 0, #fff 12%, var(--lv-line, #ff3b3b) 36%);
+}
