@@ -40849,3 +40849,11 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .lvc .wkg-level--pro .wkg-level-step.is-current i {
   background: #f5d978;
 }
+
+/* 그룹훈련 상단 줄 수직 중앙: 화면 공통 규칙의 위 여백(max(20px, safe-area)) 중 safe-area 를 뺀 몫을
+   줄 위아래로 반씩 옮김 — 빨강 구분선 위치(전체 높이)는 그대로, 노치 영역은 침범하지 않음 */
+#bluetoothIndividualScreen.active .indiv-header {
+  --indiv-head-lift: calc(max(20px, env(safe-area-inset-top, 0px)) - env(safe-area-inset-top, 0px));
+  margin-top: calc(-1 * var(--indiv-head-lift));
+  padding: calc(var(--indiv-head-lift) / 2) 0;
+}
