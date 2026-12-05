@@ -42,10 +42,10 @@
 
   // ── 일지 출처 탭 (STRAVA / Garmin / STELVIO) ──
   var SOURCES = [
-    { key: 'strava', label: 'STRAVA', color: '#fc4c02', icon: 'assets/img/strava2.png' },
+    { key: 'strava', label: 'STRAVA', icon: 'assets/img/strava2.png' },
     // shortcut: Garmin 타일 가이드의 최소 88px 미달(사용자 요청, STRAVA 로고와 같은 크기). 30일 통지 검토 결과에 따라 조정
-    { key: 'garmin', label: 'Garmin', color: '#11a9ed', icon: 'assets/img/garmin-connect-tile.png' },
-    { key: 'stelvio', label: 'STELVIO', color: '#db3028', icon: 'assets/img/stelvio-logo-cut.png' }
+    { key: 'garmin', label: 'Garmin', icon: 'assets/img/garmin-connect-tile.png' },
+    { key: 'stelvio', label: 'STELVIO', icon: 'assets/img/stelvio-logo-cut.png' }
   ];
 
   /** 탭에 보여줄 비교값: 거리 합, 거리가 없으면(실내) 운동 시간 합 */
@@ -102,7 +102,7 @@
       var tabs = R.createElement('div', { className: 'source-tabs', role: 'group', 'aria-label': '기록 출처 선택' },
         SOURCES.map(function (s) {
           return R.createElement('button', {
-            key: s.key, type: 'button', className: 'source-tab' + (s.key === source ? ' is-active' : ''), style: { '--source': s.color },
+            key: s.key, type: 'button', className: 'source-tab' + (s.key === source ? ' is-active' : ''),
             disabled: !groups[s.key].length, 'aria-pressed': s.key === source,
             onClick: function () { pickState[1](s.key); }
           }, R.createElement('span', { className: 'source-tab-name' }, R.createElement('img', { src: s.icon, alt: '' }), s.label),
