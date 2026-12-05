@@ -83,6 +83,17 @@
     });
   }
 
+  /** 단계 바: 지난 단계는 채움, 현재 단계는 다음 단계까지의 진행만큼 채움 */
+  function ladderHtml(m, aria) {
+    var steps = m.levels.map(function (step, i) {
+      var width = !m.hasValue || i > m.index ? 0 : (i < m.index ? 1 : m.fill);
+      return '<span class="wkg-level-step' + (m.hasValue && i === m.index ? ' is-current' : '') +
+        '" style="--step:' + step.color + '"><i style="width:' + (width * 100) + '%"></i></span>';
+    }).join('');
+    return '<div class="wkg-level-ladder" ' + (aria ? 'role="img" aria-label="' + aria + '"' : 'aria-hidden="true"') +
+      ' style="grid-template-columns:repeat(' + m.levels.length + ',minmax(0,1fr))">' + steps + '</div>';
+  }
+
   /** @param {{name?: string, role?: string}} [who] 없으면 이름 줄 생략(팝업) */
   function html(m, who) {
     var lv = m.level;
@@ -92,11 +103,6 @@
     var aria = m.hasValue
       ? m.levels.length + '단계 중 ' + (m.index + 1) + '단계 ' + lv.label + ', ' + m.value + ' ' + m.unit + ', ' + m.nextText
       : '레벨 미측정';
-    var steps = m.levels.map(function (step, i) {
-      var width = !m.hasValue || i > m.index ? 0 : (i < m.index ? 1 : m.fill);
-      return '<span class="wkg-level-step' + (m.hasValue && i === m.index ? ' is-current' : '') +
-        '" style="--step:' + step.color + '"><i style="width:' + (width * 100) + '%"></i></span>';
-    }).join('');
     return '<div class="wkg-level wkg-level--' + lv.key + '" style="--lv:' + color + ';--lv-ink:' + ink + '">' +
       '<div class="wkg-level-emblem" aria-hidden="true"><div class="wkg-level-emblem-core">' +
       '<strong>' + m.value + '</strong><span>' + m.unit + '</span></div></div>' +
@@ -105,8 +111,7 @@
         '</span><span class="wkg-level-role">' + esc(who.role) + '</span></div>' : '') +
       '<div class="wkg-level-rank"><span class="wkg-level-chip">' + chip + '</span>' +
       '<span class="wkg-level-next">' + m.nextText + '</span></div>' +
-      '<div class="wkg-level-ladder" role="img" aria-label="' + aria + '" style="grid-template-columns:repeat(' +
-      m.levels.length + ',minmax(0,1fr))">' + steps + '</div></div></div>';
+      ladderHtml(m, aria) + '</div></div>';
   }
 
   /** 팝업 슬롯 채우기. m 이 null 이면 숨김 */
@@ -147,13 +152,16 @@
     });
   }
 
-  /* ───── 훈련 화면 좌상단: 이름 칩 크기는 그대로 두고 위에 레벨 칩을 덮어 그림 ───── */
+  /* ───── 훈련 화면 좌상단: 원래 이름 칩의 크기는 그대로 두고 투명 레벨 버튼을 덮어 그림 ───── */
   function chipHtml(name, m) {
     var has = !!(m && m.hasValue);
+    var shown = has ? m : cycle(0);
+    var tone = !has ? '#94a3b8' : (m.level.key === 'pro' ? '#e8c14a' : m.level.color);
     return '<b class="lvc-back" aria-hidden="true">&lsaquo;</b>' +
-      '<b class="lvc-hex" style="--lv:' + (has ? m.level.color : '#94a3b8') + '"><i>' + (has ? m.index + 1 : '-') + '</i></b>' +
-      '<b class="lvc-text"><b class="lvc-name">' + esc(name) + '</b>' +
-      (has ? '<b class="lvc-sub">' + m.level.label + ' ' + m.value + '</b>' : '') + '</b>';
+      '<b class="lvc-text wkg-level--' + shown.level.key + '" style="--lv:' + tone + '">' +
+      '<b class="lvc-name">' + esc(name) + '</b>' +
+      '<b class="lvc-sub">' + (has ? '<i>' + m.level.label + '</i> ' + m.value + '<small>W/kg</small>' : '<i>레벨 미측정</i>') + '</b>' +
+      ladderHtml(shown) + '</b>';
   }
 
   function readCurrentUser() {
@@ -195,32 +203,6 @@
     }
   ];
 
-  /** 칩 바로 아래 6색 레벨 띠. 현재 레벨 칸만 밝게(미측정이면 전부 흐리게) */
-  function barHtml(m) {
-    var current = m && m.hasValue ? m.index : -1;
-    return CYCLE.map(function (lv, i) {
-      /* PRO 의 검정은 어두운 헤더에서 안 보여 금색으로 */
-      return '<i class="' + (i === current ? 'is-current' : '') + '" style="--c:' + (lv.key === 'pro' ? '#e8c14a' : lv.color) + '"></i>';
-    }).join('');
-  }
-
-  /** 띠는 칩 밖(헤더)에 절대 위치로 둠 — 칩의 clip-path 에 잘리지 않고 헤더 크기도 그대로 */
-  function placeBar(wrap) {
-    var bar = wrap._lvBar;
-    if (!bar || !wrap.offsetWidth) return;
-    var slant = w.getComputedStyle(wrap).clipPath.indexOf('polygon') === 0 ? 8 : 0;
-    bar.style.left = wrap.offsetLeft + 'px';
-    /* offsetTop 은 .has-lv 의 -3px 이동이 이미 반영된 값 */
-    bar.style.top = (wrap.offsetTop + wrap.offsetHeight) + 'px';
-    bar.style.width = (wrap.offsetWidth - slant) + 'px';
-  }
-
-  function drawChip(wrap, over, name, m) {
-    over.innerHTML = chipHtml(name, m);
-    wrap._lvBar.innerHTML = barHtml(m);
-    placeBar(wrap);
-  }
-
   function renderChip(cfg) {
     var doc = w.document;
     var screen = doc.getElementById(cfg.screen);
@@ -238,16 +220,11 @@
       over.className = 'lvc';
       wrap.appendChild(over);
       wrap.classList.add('has-lv');
-      wrap._lvBar = doc.createElement('em');
-      wrap._lvBar.className = 'lvc-bar';
-      wrap._lvBar.setAttribute('aria-hidden', 'true');
-      wrap.parentNode.insertBefore(wrap._lvBar, wrap.nextSibling);
-      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { placeBar(wrap); }).observe(wrap);
     }
-    drawChip(wrap, over, name, who.fallback ? cycle(who.fallback) : null);
+    over.innerHTML = chipHtml(name, who.fallback ? cycle(who.fallback) : null);
     fetch20(who.id).then(function (wkg) {
       if (wrap.getAttribute('data-lv-key') !== key || !wkg) return;
-      drawChip(wrap, over, name, cycle(wkg));
+      over.innerHTML = chipHtml(name, cycle(wkg));
     });
   }
 
@@ -268,6 +245,6 @@
     else watchChips();
   }
 
-  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, barHtml: barHtml, CYCLE: CYCLE, RUN: RUN };
+  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, CYCLE: CYCLE, RUN: RUN };
   w.stelvioLevel = api;
 })(window);

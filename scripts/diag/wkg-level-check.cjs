@@ -45,8 +45,13 @@ console.log('OK popup');
 
 // 20분 파워 조회(캐시·실패 처리)와 훈련 화면 칩
 assert.strictEqual(level.cycle(3.84, '20분').unit, '20분 W/kg');
-assert.ok(level.chipHtml('<b>', level.cycle(3.84)).includes('상급 3.84'));
+assert.ok(level.chipHtml('홍', level.cycle(3.84)).includes('<i>상급</i> 3.84'));
 assert.ok(!level.chipHtml('<img>', null).includes('<img'));
+/* 훈련 버튼의 6단계 바는 랭킹 팝업과 같은 마크업 */
+const ladder = (h) => h.slice(h.indexOf('<span class="wkg-level-step'), h.lastIndexOf('</span>'));
+assert.strictEqual(ladder(level.chipHtml('홍', level.cycle(3.84))), ladder(level.html(level.cycle(3.84))));
+assert.strictEqual((level.chipHtml('홍', null).match(/wkg-level-step/g) || []).length, 6);
+assert.ok(!level.chipHtml('홍', null).includes('is-current'));
 (async () => {
   let calls = 0;
   let fail = true;
@@ -61,8 +66,3 @@ assert.ok(!level.chipHtml('<img>', null).includes('<img'));
   assert.strictEqual(await w.stelvioLevel.fetch20(''), null);
   console.log('OK 20min');
 })();
-
-// 칩 아래 6색 띠: 항상 6칸, 현재 레벨 칸만 강조
-assert.strictEqual((level.barHtml(level.cycle(3.84)).match(/<i /g) || []).length, 6);
-assert.strictEqual(level.barHtml(level.cycle(3.84)).split('<i ').findIndex((x) => x.startsWith('class="is-current"')), 4);
-assert.ok(!level.barHtml(null).includes('is-current'));
