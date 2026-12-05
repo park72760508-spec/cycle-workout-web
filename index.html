@@ -4111,7 +4111,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261205lineyl" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261205clear" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
@@ -7922,6 +7922,9 @@
             </div>
             <!-- 세그먼트 그래프 (모바일 선택 버튼과 동일 테두리) -->
             <div class="segment-preview segment-preview-graph" id="segmentPreview" onclick="if (typeof openWorkoutSelectionForTrainingReady === 'function') { openWorkoutSelectionForTrainingReady(); }">
+              <button type="button" class="training-ready-clear-btn" aria-label="선택한 워크아웃 삭제" title="워크아웃 삭제" onclick="clearTrainingReadyWorkout(event)">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+              </button>
               <!-- 워크아웃 미선택 시 표시될 막대그래프 placeholder -->
               <div id="segmentPreviewPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 180px; padding: 20px;">
                 <div style="display: flex; align-items: flex-end; justify-content: center; gap: 4px; flex: 1; opacity: 0.3;">
@@ -35411,7 +35414,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261205free"></script>
+  <script src="assets/js/app.js?v=20261205clear"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   

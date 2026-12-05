@@ -4786,8 +4786,17 @@ function updateChartTimeLabels() {
  * kind: 'tablet' | 'mobile'
  */
 var _readyDashboardOpening = false;
-async function openDashboardFromTrainingReady(kind) {
+async function openDashboardFromTrainingReady(kind, recordConfirmed) {
   if (_readyDashboardOpening) return;
+  // 워크아웃 없이 누르면 기록용임을 먼저 확인
+  if (!window.currentWorkout && !recordConfirmed && typeof window.showStelvioExitConfirmPopup === 'function') {
+    window.showStelvioExitConfirmPopup(function () { openDashboardFromTrainingReady(kind, true); }, {
+      message: '워크아웃 없이 기록용 화면으로 수행됩니다.\n워크아웃 훈련을 원하시면 워크아웃을 선택하세요.',
+      cancelText: '취소',
+      okText: '확인'
+    });
+    return;
+  }
   _readyDashboardOpening = true;
   var shownAt = Date.now();
   // 클릭 즉시 전역 원 스피너(블러 없는 가벼운 오버레이) 표시 — 무거운 화면 전환 전에 먼저 그려지도록 한다
@@ -17180,6 +17189,31 @@ function fitTrainingReadyCard() {
   }
 }
 window.addEventListener('resize', function () { fitTrainingReadyCard(); });
+
+/** 훈련 준비 화면: 선택한 워크아웃 삭제 → 빈 상태(기록용) */
+function clearTrainingReadyWorkout(event) {
+  if (event) event.stopPropagation(); // 미리보기 클릭(워크아웃 선택)으로 번지지 않게
+  window.currentWorkout = null;
+  window.currentScheduleDayId = null;
+  try { localStorage.removeItem('currentWorkout'); } catch (e) {}
+  const preview = safeGetElement('segmentPreview');
+  const graph = document.getElementById('segmentPreviewGraph');
+  if (graph) graph.remove();
+  if (preview) {
+    preview.classList.remove('segment-preview--card');
+    ['min-height', 'height', 'max-height'].forEach(function (p) { preview.style.removeProperty(p); });
+  }
+  const placeholder = safeGetElement('segmentPreviewPlaceholder');
+  if (placeholder) {
+    placeholder.style.display = 'flex';
+    placeholder.style.opacity = '1';
+  }
+  safeSetText('previewWorkoutName', '워크아웃');
+  safeSetText('previewDuration', '0분');
+  safeSetText('previewIntensity', '0%');
+  safeSetText('previewExpectedIntensity', '0');
+}
+window.clearTrainingReadyWorkout = clearTrainingReadyWorkout;
 
 /** 워크아웃 선택 시 Select Dashboard 버튼 활성화 */
 function finishTrainingReadyWorkoutButtons() {
