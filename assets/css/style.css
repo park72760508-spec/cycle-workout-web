@@ -40834,11 +40834,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .lvc .wkg-level-step {
   height: 6px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, .11);
-}
-/* 미도달 단계 = 우측 기기연결 아이콘의 미연결 표시(.bt-sico: 흰 .14 원 + .26 링, opacity .8) */
-.lvc .wkg-level-step:not(.is-current) {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .21);
+  background: rgba(180, 180, 180, .8); /* 미도달 = 기기 아이콘 비활성 색(#b4b4b4, .bt-sico opacity .8) */
 }
 .lvc .wkg-level-step.is-current {
   height: 9px;
