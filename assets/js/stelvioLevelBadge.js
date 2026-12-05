@@ -153,10 +153,24 @@
   }
 
   /* ───── 훈련 화면 좌상단: 원래 이름 칩의 크기는 그대로 두고 투명 레벨 버튼을 덮어 그림 ───── */
+  /** 어두운 훈련 화면에서 쓰는 레벨 색. PRO 의 검정은 배경에 묻혀 금색. 미측정은 '' */
+  function toneOf(m) {
+    if (!m || !m.hasValue) return '';
+    return m.level.key === 'pro' ? '#e8c14a' : m.level.color;
+  }
+
+  /** 칩 내용 + 헤더 아래 구분선 색(미측정이면 원래 빨강) */
+  function drawChip(wrap, over, name, m) {
+    over.innerHTML = chipHtml(name, m);
+    var tone = toneOf(m);
+    if (tone) wrap.parentNode.style.setProperty('--lv-line', tone);
+    else wrap.parentNode.style.removeProperty('--lv-line');
+  }
+
   function chipHtml(name, m) {
     var has = !!(m && m.hasValue);
     var shown = has ? m : cycle(0);
-    var tone = !has ? '#94a3b8' : (m.level.key === 'pro' ? '#e8c14a' : m.level.color);
+    var tone = toneOf(m) || '#94a3b8';
     /* 등급명 없이 2줄: 이름 + W/kg(레벨 색) / 6단계 바 */
     return '<b class="lvc-back" aria-hidden="true">&lsaquo;</b>' +
       '<b class="lvc-text wkg-level--' + shown.level.key + '" style="--lv:' + tone + '">' +
@@ -222,10 +236,10 @@
       wrap.appendChild(over);
       wrap.classList.add('has-lv');
     }
-    over.innerHTML = chipHtml(name, who.fallback ? cycle(who.fallback) : null);
+    drawChip(wrap, over, name, who.fallback ? cycle(who.fallback) : null);
     fetch20(who.id).then(function (wkg) {
       if (wrap.getAttribute('data-lv-key') !== key || !wkg) return;
-      over.innerHTML = chipHtml(name, cycle(wkg));
+      drawChip(wrap, over, name, cycle(wkg));
     });
   }
 
@@ -246,6 +260,6 @@
     else watchChips();
   }
 
-  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, CYCLE: CYCLE, RUN: RUN };
+  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, toneOf: toneOf, CYCLE: CYCLE, RUN: RUN };
   w.stelvioLevel = api;
 })(window);

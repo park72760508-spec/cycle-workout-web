@@ -67,3 +67,9 @@ assert.ok(!level.chipHtml('홍', null).includes('is-current'));
   assert.strictEqual(await w.stelvioLevel.fetch20(''), null);
   console.log('OK 20min');
 })();
+
+// 훈련 헤더 구분선 색: 레벨 색, PRO 는 검정 대신 금색, 미측정은 원래 색 유지('')
+assert.strictEqual(level.toneOf(level.cycle(3.84)), '#ea580c');
+assert.strictEqual(level.toneOf(level.cycle(5.3)), '#e8c14a');
+assert.strictEqual(level.toneOf(level.cycle(0)), '');
+assert.strictEqual(level.toneOf(null), '');

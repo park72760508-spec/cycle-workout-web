@@ -37715,7 +37715,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 /* 상단 헤더 */
 #bluetoothIndividualScreen .indiv-header {
   background: linear-gradient(90deg, #0b1020, #121a33) !important; border-bottom: 0 !important; position: relative;
-  box-shadow: 0 2px 0 #ff3b3b, 0 6px 18px rgba(255, 59, 59, .18);
+  box-shadow: 0 2px 0 var(--lv-line, #ff3b3b), 0 6px 18px color-mix(in srgb, var(--lv-line, #ff3b3b) 18%, transparent);
 }
 #bluetoothIndividualScreen .indiv-timer, #bluetoothIndividualScreen #indiv-main-timer {
   font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -37809,7 +37809,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 }
 #mobileDashboardScreen .mobile-dashboard-header {
   background: linear-gradient(90deg, #0b1020, #121a33) !important; border-bottom: 0 !important;
-  box-shadow: 0 2px 0 #ff3b3b, 0 6px 18px rgba(255, 59, 59, .18);
+  box-shadow: 0 2px 0 var(--lv-line, #ff3b3b), 0 6px 18px color-mix(in srgb, var(--lv-line, #ff3b3b) 18%, transparent);
 }
 #mobileDashboardScreen #mobile-main-timer {
   font-family: 'Barlow Semi Condensed', sans-serif !important; font-style: italic; font-weight: 800 !important; font-variant-numeric: tabular-nums;
