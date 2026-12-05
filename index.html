@@ -3412,29 +3412,44 @@
       padding: 0;
       line-height: 1;
     }
+    /* 분석 화면 4탭(.stelvio-detail-tabs-track)과 같은 형식: 흰 바 안의 칸, 선택 칸만 보라 채움 */
     #trainingJournalScreen .journal-bottom-sheet-tabs {
-      display: flex;
-      gap: 4px;
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      flex-shrink: 0;
+      margin: 10px 16px 4px;
+      padding: 4px;
+      background: #fff;
+      border: 1px solid #ddd6fe;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
     #trainingJournalScreen .journal-bottom-sheet-tab {
-      flex: 1;
-      padding: 8px 12px;
-      border: none;
-      background: #f3f4f6;
-      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      min-height: 52px;
+      margin: 0;
+      padding: 6px 2px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #475569;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 700;
+      line-height: 16px;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      color: #6b7280;
-      transition: all 0.2s ease;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
-    #trainingJournalScreen .journal-bottom-sheet-tab.active {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-    }
+    #trainingJournalScreen .journal-bottom-sheet-tab svg { width: 20px; height: 20px; flex-shrink: 0; color: #8b5cf6; }
+    #trainingJournalScreen .journal-bottom-sheet-tab.active { background: #7c3aed; color: #fff; }
+    #trainingJournalScreen .journal-bottom-sheet-tab.active svg { color: #fff; }
+    #trainingJournalScreen .journal-bottom-sheet-tab:focus-visible { outline: 2px solid #5b21b6; outline-offset: 1px; }
     #trainingJournalScreen .journal-bottom-sheet-body { padding: 16px; overflow-y: auto; flex: 1; }
     #trainingJournalScreen .journal-detail-row {
       display: flex;
@@ -30104,7 +30119,7 @@
   <script src="assets/js/journal/journalWorkoutGraphUtils.js?v=20261119sfb"></script>
   <script src="assets/js/journal/JournalWorkoutGraphPreview.jsx?v=flow-20261119sfb" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/JournalDailySummary.jsx?v=20261205gtab" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/journal/JournalDetailBottomSheet.jsx?v=20261205gbadge" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/journal/JournalDetailBottomSheet.jsx?v=20261205tabs" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/JournalMonthlyDashboard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/TrainingJournalScreen.jsx?v=20261205tabs" type="text/babel" data-presets="stelvio-react-classic"></script>
   <!-- RUN 기록 일지 (CYCLE 라이딩 기록과 분리) -->

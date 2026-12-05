@@ -1339,9 +1339,15 @@
     var yearlyPeaks = yearlyPeaksByYear[yearForPeaks] || null;
     var tabs = [
       { id: 'summary', label: 'Summary', C: TabSummary },
-      { id: 'power', label: 'Power Profile', C: TabPower },
-      { id: 'hr', label: 'Heart Rate', C: TabHeartRate }
+      { id: 'power', label: 'Power', C: TabPower },
+      { id: 'hr', label: 'Heart', C: TabHeartRate }
     ];
+    /* 분석 화면 4탭과 같은 24x24 선 아이콘: 요약=목록, 파워=번개, 심박=하트 */
+    var tabIconPaths = {
+      summary: ['M9 6h11M9 12h11M9 18h11', 'M4 6h.01M4 12h.01M4 18h.01'],
+      power: ['M13 3L5 14h6l-1 7 8-11h-6z'],
+      hr: ['M12 20S4 15 4 9.5A4 4 0 0 1 12 7a4 4 0 0 1 8 2.5C20 15 12 20 12 20z']
+    };
 
     return React.createElement('div', {
       className: 'journal-bottom-sheet-overlay',
@@ -1359,14 +1365,19 @@
           }, '\u00D7')
         ),
         (window.garminAttribution && window.garminAttribution(logs)) ? React.createElement('div', { className: 'garmin-attribution' }, window.garminAttribution(logs)) : null,
-        React.createElement('div', { className: 'journal-bottom-sheet-tabs' },
+        React.createElement('div', { className: 'journal-bottom-sheet-tabs', role: 'tablist' },
           tabs.map(function(t) {
             return React.createElement('button', {
               key: t.id,
               type: 'button',
+              role: 'tab',
+              'aria-selected': activeTab === t.id,
               className: 'journal-bottom-sheet-tab' + (activeTab === t.id ? ' active' : ''),
               onClick: function() { setActiveTab(t.id); }
-            }, t.label);
+            },
+              React.createElement('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: 'false' },
+                tabIconPaths[t.id].map(function(d) { return React.createElement('path', { key: d, d: d }); })),
+              React.createElement('span', null, t.label));
           })
         ),
         React.createElement('div', { className: 'journal-bottom-sheet-body' },
