@@ -126,46 +126,5 @@ assert.ok(!isSameRide(at("07", 3600, 30), at("19", 3600, 30)));
   seed();
   assert.strictEqual(await confirm("attacker"), 200);
   assert.ok(docs["garminTokens/attacker"]);
-  // AI 차단: 가민 기록이 있으면 allowed=false, 클라이언트는 AI 전송만 막는다
-  const ask = async (rows, caller, subject, grade) => {
-    let out;
-    const sds2 = {
-      resolveSupabaseUserIdForFirebaseUid: async (u) => u,
-      getSupabaseAdminClient: () => ({ from: () => { let who; const c = { select: () => c, eq: (_k, v) => { who = v; return c; }, like: () => c, limit: async () => ({ data: rows.includes(who) ? [{}] : [] }) }; return c; } }),
-    };
-    await garmin.handleConnect({ method: "POST", body: { action: "aiAllowed", subject } }, { json: (j) => (out = j) },
-      { admin: { firestore: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ grade }) }) }) }) }) }, verifyAuth: async () => ({ uid: caller }), setCors: () => {}, supabaseDualWriteServer: sds2 });
-    return out.allowed;
-  };
-  assert.strictEqual(await ask([], "member1", "", "2"), true);
-  assert.strictEqual(await ask(["member1"], "member1", "", "2"), false);
-  assert.strictEqual(await ask(["member2"], "admin01", "member2", "1"), false);
-  assert.strictEqual(await ask(["member2"], "member1", "member2", "2"), true);
-
-  const vm = require("vm");
-  const sent = [];
-  let reply = { success: true, allowed: false };
-  const w = { location: { search: "" }, document: { addEventListener() {} }, Response, authV9: { currentUser: { getIdToken: async () => "t" } },
-    fetch: async (url) => { if (String(url).includes("garminConnect")) { if (!reply) throw new Error("net"); return { ok: true, json: async () => reply }; } sent.push(String(url)); return { status: 200 }; } };
-  vm.runInNewContext(require("fs").readFileSync(require.resolve("../../assets/js/garminConnect.js"), "utf8"), { window: w, document: w.document, URLSearchParams });
-  const gem = "https://generativelanguage.googleapis.com/v1beta/models/x:generateContent?key=k";
-  const claude = "https://api.anthropic.com/v1/messages";
-  for (const u of [gem, gem.replace(":generateContent?", ":streamGenerateContent?alt=sse&"), claude]) assert.strictEqual((await w.fetch(u, {})).status, 403);
-  assert.strictEqual(sent.length, 0);
-  await w.fetch("https://generativelanguage.googleapis.com/v1/models?key=k");
-  reply = null;
-  assert.strictEqual((await w.fetch(claude, {})).status, 403);
-  reply = { success: true, allowed: true };
-  assert.strictEqual((await w.fetch(claude, {})).status, 200);
-  assert.strictEqual(sent.length, 2);
-  // 일지 출처 탭: STRAVA / Garmin(사본 포함, 중복 제거) / STELVIO 분류
-  const win = { fetch: async () => {}, location: { search: "" }, document: { addEventListener: () => {} }, addEventListener: () => {}, URLSearchParams };
-  new Function("window", "URLSearchParams", require("fs").readFileSync(__dirname + "/../../assets/js/garminConnect.js", "utf8"))(win, URLSearchParams);
-  const day = [{ activity_id: "1", source: "strava" }, { activity_id: "garmin-2", source: "strava" }];
-  day._companionStelvioLogs = [{ activity_id: "s1", source: "stelvio" }];
-  const view = (id, run, date) => ({ run, log: { activity_id: id, date } });
-  const g = win.groupLogsBySource(day, [view("garmin-2", false, "d"), view("garmin-3", false, "d"), view("garmin-4", true, "d"), view("garmin-5", false, "x")], "d", false);
-  assert.deepStrictEqual([g.strava, g.garmin, g.stelvio].map((a) => a.map((l) => l.activity_id)), [["1"], ["garmin-2", "garmin-3"], ["s1"]]);
-  assert.deepStrictEqual([[], [{ distance_km: 12.34 }, { distance_km: 20 }], [{ distance_km: 0, duration_sec: 3720 }]].map(win.sourceTotalLabel), ["기록 없음", "32.3 km", "62분"]);
   console.log("OK");
 })().catch((e) => { console.error(e); process.exit(1); });

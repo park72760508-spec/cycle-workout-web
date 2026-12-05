@@ -19000,8 +19000,8 @@ exports.instagramAgentAdmin = onRequest(
 
 // Garmin Connect 연동 (2026-12-04) — garmin.js
 exports.garminConnect = onRequest(
-  supabaseDualWriteServer.appendServiceRoleSecret({ cors: true, secrets: garmin.SECRETS, invoker: "public" }),
-  (req, res) => garmin.handleConnect(req, res, { admin, verifyAuth: verifyRaceRequestAuth, setCors: setCorsHeaders, supabaseDualWriteServer })
+  { cors: true, secrets: garmin.SECRETS, invoker: "public" },
+  (req, res) => garmin.handleConnect(req, res, { admin, verifyAuth: verifyRaceRequestAuth, setCors: setCorsHeaders })
 );
 exports.garminOAuthCallback = onRequest(
   { secrets: garmin.SECRETS, invoker: "public" },

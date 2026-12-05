@@ -415,29 +415,8 @@ async function saveConnection(db, uid, connection) {
   await db.collection("garminTokens").doc(uid).set({ ...connection, connectedAt: Date.now() });
 }
 
-/**
- * Garmin 에서 가져온 기록이 하나라도 있는가. 있으면 AI 로 아무것도 보내지 않는다 —
- * PR·FTP·합산 부하 같은 파생값까지 Garmin 데이터이며, 서면 승인(약관 15.11) 전이다.
- */
-async function hasGarminRecords(supabaseDualWriteServer, uid) {
-  const rideUserId = await supabaseDualWriteServer.resolveSupabaseUserIdForFirebaseUid(uid);
-  if (!rideUserId) return false;
-  const supabase = supabaseDualWriteServer.getSupabaseAdminClient();
-  for (const table of ["rides", "activities"]) {
-    const { data, error } = await supabase
-      .from(table)
-      .select("activity_id")
-      .eq("user_id", rideUserId)
-      .like("activity_id", `${ID_PREFIX}%`)
-      .limit(1);
-    if (error) throw error;
-    if (data && data.length) return true;
-  }
-  return false;
-}
-
-/** 환경설정 화면 API. action: status | start | confirm | disconnect | views | aiAllowed */
-async function handleConnect(req, res, { admin, verifyAuth, setCors, supabaseDualWriteServer }) {
+/** 환경설정 화면 API. action: status | start | confirm | disconnect | views */
+async function handleConnect(req, res, { admin, verifyAuth, setCors }) {
   setCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).send("");
   if (req.method !== "POST") return res.status(405).json({ success: false, error: "POST만 지원합니다." });
@@ -458,19 +437,6 @@ async function handleConnect(req, res, { admin, verifyAuth, setCors, supabaseDua
     if (action === "views") {
       const snap = await db.collection("users").doc(uid).collection("garminViews").orderBy("date", "desc").limit(500).get();
       return res.json({ success: true, views: snap.docs.map((d) => ({ run: !!d.data().run, log: JSON.parse(d.data().json) })) });
-    }
-    if (action === "aiAllowed") {
-      // 관리자·부관리자가 다른 회원을 분석할 때는 그 회원 기록도 확인
-      const uids = [uid];
-      const subject = String((req.body && req.body.subject) || "");
-      if (subject && subject !== uid && /^[A-Za-z0-9_-]{6,128}$/.test(subject)) {
-        const grade = String(((await db.collection("users").doc(uid).get()).data() || {}).grade);
-        if (grade === "1" || grade === "3") uids.push(subject);
-      }
-      for (const id of uids) {
-        if (await hasGarminRecords(supabaseDualWriteServer, id)) return res.json({ success: true, allowed: false });
-      }
-      return res.json({ success: true, allowed: true });
     }
     if (action === "disconnect") {
       await disconnectUser(db, uid);

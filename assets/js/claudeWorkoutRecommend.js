@@ -435,7 +435,7 @@
         if (!r.ok) {
           var msg = (j && j.error && j.error.message) || ('HTTP ' + r.status);
           var e = new Error(r.status === 401 ? 'Claude API 키가 올바르지 않습니다. 설정에서 다시 저장해주세요.' :
-            r.status === 403 ? (/Garmin/.test(msg) ? msg : 'Claude API 사용 권한이 없습니다(키 권한/결제 확인).') :
+            r.status === 403 ? 'Claude API 사용 권한이 없습니다(키 권한/결제 확인).' :
             r.status === 429 ? '요청이 많거나 사용 한도에 도달했습니다. 잠시 후 다시 시도해주세요.' :
             (r.status === 529 || r.status >= 500) ? 'Claude 서버가 혼잡합니다. 잠시 후 다시 시도해주세요.' :
             (/credit|billing|balance/i.test(msg) ? 'Claude API 크레딧이 부족합니다. Anthropic 콘솔에서 충전해주세요.' : 'Claude 호출 실패: ' + msg));
