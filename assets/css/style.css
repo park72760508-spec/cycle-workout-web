@@ -2935,25 +2935,37 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
 #openRidingRoomScreen .open-riding-create-btn {
   box-sizing: border-box;
 }
-/* 라이딩 모임·러닝 크루 달력 — 월 이동 화살표: 대회 만들기 날짜 팝업과 동일한 연보라 원형 디자인 */
+/* 라이딩 모임·러닝 크루 달력 — 월 이동: 흰 원 + 연보라 테두리 + 굵은 셰브론(달력 선택 링과 같은 보라 계열) */
 #openRidingRoomScreen .open-riding-calendar-nav-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border-radius: 50%;
-  border: none;
-  background: #f1f5f9;
-  color: #667eea;
-  font-size: 18px;
-  line-height: 1;
+  border: 1px solid #ddd6fe;
+  background: #fff;
+  color: #6d28d9;
+  box-shadow: 0 1px 2px rgba(76, 29, 149, 0.08);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
+  transition: background-color 0.15s, transform 0.1s;
 }
 #openRidingRoomScreen .open-riding-calendar-nav-btn:hover {
-  background: rgba(102, 126, 234, 0.14);
+  background: #f5f3ff;
+}
+#openRidingRoomScreen .open-riding-calendar-nav-btn:active {
+  background: #ede9fe;
+  transform: scale(0.94);
+}
+#openRidingRoomScreen .open-riding-calendar-nav-btn:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #openRidingRoomScreen .open-riding-calendar-nav-btn { transition: none; }
 }
 /* 라이딩 모임·러닝 크루 달력 로딩 — 라이딩 기록(journal-loading-spinner)과 동일한 녹색 원형 스피너 */
 #openRidingRoomScreen .open-riding-loading-wrap {

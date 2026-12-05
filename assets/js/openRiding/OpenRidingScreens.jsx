@@ -59,6 +59,38 @@ function openRidingCalCountBadge(count, isPast) {
   );
 }
 
+/**
+ * ₩ 배지를 붙일 날짜: ① 내가 낼 분담금이 미입금, ② 내가 주최한 지난(당일 포함) 모임에 미입금 참가자가 남아 있음.
+ */
+function openRidingUnpaidSettlementDateKeys(rides, userId, todayYmd) {
+  var uid = String(userId || '');
+  var s = new Set();
+  if (!uid) return s;
+  (rides || []).forEach(function (r) {
+    if (String(r.rideStatus || 'active') === 'cancelled' || !r.settlement) return;
+    var d = r.date && typeof r.date.toDate === 'function' ? r.date.toDate() : null;
+    if (!d) return;
+    var key = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    var owed = computeOpenRidingSettlementBreakdown(r.settlement.items).perParticipant;
+    var paid = Array.isArray(r.settlement.paidUids) ? r.settlement.paidUids.map(String) : [];
+    var unpaid = function (p) { return owed[p] > 0 && paid.indexOf(p) === -1; };
+    var parts = Array.isArray(r.participants) ? r.participants.map(String) : [];
+    var mine = parts.indexOf(uid) !== -1 && unpaid(uid);
+    var hostWaiting = String(r.hostUserId || '') === uid && key <= todayYmd &&
+      Object.keys(owed).some(function (p) { return p !== uid && unpaid(p); });
+    if (mine || hostWaiting) s.add(key);
+  });
+  return s;
+}
+
+function openRidingCalChevron(dir) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={dir < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
+    </svg>
+  );
+}
+
 function getOpenRidingHooks() {
   return {
     useOpenRiding: window.useOpenRiding,
@@ -5168,28 +5200,8 @@ function OpenRidingCalendarMain(props) {
     return s;
   }, [ridesMonth, userId]);
 
-  /** 해당 월에서 내가 확정 참가자이고 정산 미입금(분담액 > 0, paidUids에 없음)인 모임 날짜 */
   var settlementUnpaidDateKeys = useMemo(function () {
-    var uid = String(userId || '');
-    if (!uid) return new Set();
-    var s = new Set();
-    ridesMonth.forEach(function (r) {
-      if (String(r.rideStatus || 'active') === 'cancelled') return;
-      var settlement = r.settlement;
-      if (!settlement) return;
-      var parts = Array.isArray(r.participants) ? r.participants : [];
-      if (!parts.some(function (p) { return String(p) === uid; })) return;
-      var breakdown = computeOpenRidingSettlementBreakdown(settlement.items);
-      var owed = breakdown.perParticipant[uid] || 0;
-      if (owed <= 0) return;
-      var paidUids = Array.isArray(settlement.paidUids) ? settlement.paidUids.map(String) : [];
-      if (paidUids.indexOf(uid) !== -1) return;
-      var ts = r.date;
-      var d = ts && typeof ts.toDate === 'function' ? ts.toDate() : null;
-      if (!d) return;
-      s.add(dateKey(d.getFullYear(), d.getMonth(), d.getDate()));
-    });
-    return s;
+    return openRidingUnpaidSettlementDateKeys(ridesMonth, userId, getTodaySeoulYmd());
   }, [ridesMonth, userId]);
 
   /**
@@ -6267,9 +6279,9 @@ function OpenRidingCalendarMain(props) {
       <div className={compact ? 'flex flex-col gap-3' : 'grid grid-cols-1 md:grid-cols-3 gap-4'}>
         <section className={(compact ? 'rounded-xl p-3 ' : 'md:col-span-2 rounded-2xl p-4 ') + 'border border-slate-200 bg-white shadow-sm'}>
           <div className="flex items-center justify-between mb-3 gap-2">
-            <button type="button" className="open-riding-calendar-nav-btn shrink-0" onClick={function () { setViewMonth(new Date(year, month - 1, 1)); }} aria-label="이전 달">{'‹'}</button>
+            <button type="button" className="open-riding-calendar-nav-btn shrink-0" onClick={function () { setViewMonth(new Date(year, month - 1, 1)); }} aria-label="이전 달">{openRidingCalChevron(-1)}</button>
             <span className="font-semibold text-sm sm:text-base">{year}년 {month + 1}월</span>
-            <button type="button" className="open-riding-calendar-nav-btn shrink-0" onClick={function () { setViewMonth(new Date(year, month + 1, 1)); }} aria-label="다음 달">{'›'}</button>
+            <button type="button" className="open-riding-calendar-nav-btn shrink-0" onClick={function () { setViewMonth(new Date(year, month + 1, 1)); }} aria-label="다음 달">{openRidingCalChevron(1)}</button>
           </div>
           {loadingRides ? (
             <div className="open-riding-loading-wrap">
@@ -8617,6 +8629,9 @@ function OpenRidingGroupCalendarSection(props) {
     [groupRides]
   );
   var rideCountByDateKey = useMemo(function () { return openRidingCountRidesByDateKey(groupRides); }, [groupRides]);
+  var settlementUnpaidDateKeys = useMemo(function () {
+    return openRidingUnpaidSettlementDateKeys(groupRides, userId, getTodaySeoulYmd());
+  }, [groupRides, userId]);
   /** 그룹세션(인도어 훈련 모임)이 있는 날짜 — 캘린더에 녹색으로 표시(2026-09) */
   var groupSessionDateKeys = useMemo(
     function () {
@@ -8953,7 +8968,7 @@ function OpenRidingGroupCalendarSection(props) {
             onClick={function () { setViewMonth(new Date(year, month - 1, 1)); }}
             aria-label="이전 달"
           >
-            {'‹'}
+            {openRidingCalChevron(-1)}
           </button>
           <span className="font-semibold text-sm sm:text-base">{year}년 {month + 1}월</span>
           <button
@@ -8962,7 +8977,7 @@ function OpenRidingGroupCalendarSection(props) {
             onClick={function () { setViewMonth(new Date(year, month + 1, 1)); }}
             aria-label="다음 달"
           >
-            {'›'}
+            {openRidingCalChevron(1)}
           </button>
         </div>
         {(panelTab === 'pt' ? ptState.loading : loadingRides) ? (
@@ -9127,6 +9142,16 @@ function OpenRidingGroupCalendarSection(props) {
                     <svg className="block" width={7} height={7} viewBox="0 0 12 12" fill="none" aria-hidden>
                       <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
+                  </span>
+                ) : null}
+                {panelTab !== 'pt' && settlementUnpaidDateKeys.has(key) ? (
+                  <span
+                    className={'open-riding-cal-settlement-badge absolute z-[20] pointer-events-none flex items-center justify-center rounded-full text-white shadow-sm ring-1 ring-white ' + (isPastCell ? 'bg-red-400/75 opacity-90' : 'bg-red-600')}
+                    style={{ width: '11px', height: '11px', top: 'calc(50% - 11.31px)', left: 'calc(50% - 11.31px)', transform: 'translate(-50%, -50%)', fontSize: '8px', lineHeight: 1, fontWeight: 700 }}
+                    title="미입금 정산 있음"
+                    aria-hidden
+                  >
+                    ₩
                   </span>
                 ) : null}
                 {panelTab === 'pt' ? null : openRidingCalCountBadge(rideCountByDateKey[key], isPastCell)}
