@@ -192,6 +192,23 @@
       if (document.body) document.body.scrollTop = 0;
     }, []);
 
+    var levelUserId = userProfile && userProfile.id;
+    var levelState = React.useState(null);
+    var level20 = levelState[0];
+    var setLevel20 = levelState[1];
+    React.useEffect(function() {
+      if (!levelUserId || !window.stelvioLevel) return;
+      var alive = true;
+      window.stelvioLevel.fetch20(levelUserId).then(function(v) {
+        if (alive) setLevel20({ id: levelUserId, wkg: v });
+      });
+      return function() { alive = false; };
+    }, [levelUserId]);
+    var level20Ready = !!(level20 && level20.id === levelUserId);
+    /* 랭킹보드 20분 파워 우선, 기록이 없으면 프로필 FTP·체중 */
+    var levelWkg = level20Ready ? (level20.wkg || stats.wkg) : 0;
+    var levelBasis = level20Ready && level20.wkg ? '20분' : 'FTP';
+
     var AICoachHeroCard = window.AICoachHeroCard;
     var DailyQuickStats = window.DailyQuickStats;
     var DashboardDetailTabs = window.DashboardDetailTabs;
@@ -236,7 +253,7 @@
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: window.stelvioLevel
-              ? window.stelvioLevel.html(window.stelvioLevel.cycle(stats.wkg), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
+              ? window.stelvioLevel.html(window.stelvioLevel.cycle(levelWkg, levelBasis), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
               : '' }} />
             <button
               className="p-2 rounded-lg hover:bg-gray-100 active:opacity-80 transition-all opacity-50 cursor-not-allowed"
@@ -408,7 +425,7 @@
               growthTrendData: growthTrendData,
               growthYearlyPr: growthYearlyPr,
               yearlyPowerPrData: yearlyPowerPrData,
-              stats: stats,
+              stats: Object.assign({}, stats, { levelWkg: levelWkg }),
               logsLoading: logsLoading,
               logsLoadError: logsLoadError,
               retryLogsRef: retryLogsRef,

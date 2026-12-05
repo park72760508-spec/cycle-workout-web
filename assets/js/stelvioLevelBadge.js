@@ -43,9 +43,11 @@
     };
   }
 
-  function cycle(wkg) {
+  /** @param {string} [basis] 값의 출처 표시 — '20분'(랭킹보드) 또는 'FTP'(프로필) */
+  function cycle(wkg, basis) {
     var v = Number(wkg) || 0;
-    if (!(v > 0)) return model(CYCLE, 0, false, 0, '-', 'W/kg', 'FTP·체중 입력 필요');
+    var unit = (basis ? basis + ' ' : '') + 'W/kg';
+    if (!(v > 0)) return model(CYCLE, 0, false, 0, '-', unit, 'FTP·체중 입력 필요');
     var i = 0;
     while (i < CYCLE.length - 1 && v >= CYCLE[i + 1].min) i++;
     var next = CYCLE[i + 1];
@@ -54,7 +56,7 @@
     return model(
       CYCLE, i, true,
       next ? clamp01((v - CYCLE[i].min) / (next.min - CYCLE[i].min)) : 1,
-      v.toFixed(2), 'W/kg',
+      v.toFixed(2), unit,
       next ? next.label + '까지 +' + remain.toFixed(2) : '최고 레벨'
     );
   }
@@ -115,17 +117,126 @@
     slot.classList.toggle('hidden', !slot.innerHTML);
   }
 
-  /** CYCLE 팝업: 다른 회원의 W/kg 는 RPC 로만 조회(비공개 회원은 null) */
+  var cache = {};
+
+  /** 랭킹보드 20분 파워 W/kg. 기록 없음·비공개·조회 실패는 null (10분 캐시, 실패는 캐시 안 함) */
+  function fetch20(userId) {
+    var id = String(userId || '');
+    if (!id) return Promise.resolve(null);
+    var hit = cache[id];
+    if (hit && Date.now() - hit.at < 600000) return hit.p;
+    var rpc = typeof w.stelvioSupabaseRpc === 'function'
+      ? Promise.resolve(w.stelvioSupabaseRpc)
+      : import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseRpcAsUser; });
+    var p = rpc.then(function (call) { return call('fn_user_wkg_level', { p_user_id: id }); })
+      .then(function (v) { return Number(v) > 0 ? Number(v) : null; })
+      .catch(function (e) {
+        delete cache[id];
+        console.warn('[level] 20분 파워 조회 실패:', e && e.message);
+        return null;
+      });
+    cache[id] = { at: Date.now(), p: p };
+    return p;
+  }
+
+  /** 랭킹 팝업: 랭킹보드 기록이 있을 때만 표시 */
   function fillCyclePopup(slotId, userId, isStale) {
     fill(slotId, null);
-    if (!userId || typeof w.stelvioSupabaseRpc !== 'function') return;
-    w.stelvioSupabaseRpc('fn_user_wkg_level', { p_user_id: String(userId) }).then(function (wkg) {
-      if (!isStale()) fill(slotId, cycle(wkg));
-    }).catch(function (e) {
-      console.warn('[level] W/kg 조회 실패:', e && e.message);
+    fetch20(userId).then(function (wkg) {
+      if (!isStale()) fill(slotId, wkg ? cycle(wkg, '20분') : null);
     });
   }
 
-  var api = { cycle: cycle, run: run, html: html, fill: fill, fillCyclePopup: fillCyclePopup, CYCLE: CYCLE, RUN: RUN };
+  /* ───── 훈련 화면 좌상단: 이름 칩 크기는 그대로 두고 위에 레벨 칩을 덮어 그림 ───── */
+  function chipHtml(name, m) {
+    var has = !!(m && m.hasValue);
+    return '<b class="lvc-back" aria-hidden="true">&lsaquo;</b>' +
+      '<b class="lvc-hex" style="--lv:' + (has ? m.level.color : '#94a3b8') + '"><i>' + (has ? m.index + 1 : '-') + '</i></b>' +
+      '<b class="lvc-text"><b class="lvc-name">' + esc(name) + '</b>' +
+      (has ? '<b class="lvc-sub">' + m.level.label + ' ' + m.value + '</b>' : '') + '</b>';
+  }
+
+  function readCurrentUser() {
+    if (w.currentUser && w.currentUser.id) return w.currentUser;
+    try {
+      return JSON.parse(w.localStorage.getItem('currentUser') || 'null') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function profileWkg(u) {
+    var ftp = Number(u && u.ftp) || 0;
+    var kg = Number(u && u.weight) || 0;
+    return ftp > 0 && kg > 0 ? ftp / kg : 0;
+  }
+
+  var CHIPS = [
+    {
+      screen: 'mobileDashboardScreen',
+      wrap: 'mobile-dashboard-user-name-wrap',
+      name: 'mobile-dashboard-user-name',
+      who: function () {
+        var u = readCurrentUser();
+        return { id: u.id, fallback: profileWkg(u) };
+      }
+    },
+    {
+      screen: 'bluetoothIndividualScreen',
+      wrap: 'indiv-bluetooth-user-name-wrap',
+      name: 'indiv-bluetooth-dashboard-user-name',
+      who: function () {
+        /* 그룹훈련 참가자 정보(bluetoothIndividual.js 전역) 우선 */
+        var info = typeof currentUserInfo !== 'undefined' && currentUserInfo ? currentUserInfo : {};
+        var me = readCurrentUser();
+        var id = info.userId || me.id;
+        return { id: id, fallback: profileWkg(info) || (String(id) === String(me.id) ? profileWkg(me) : 0) };
+      }
+    }
+  ];
+
+  function renderChip(cfg) {
+    var doc = w.document;
+    var screen = doc.getElementById(cfg.screen);
+    var wrap = doc.getElementById(cfg.wrap);
+    var nameEl = doc.getElementById(cfg.name);
+    if (!screen || !wrap || !nameEl || !screen.getClientRects().length) return;
+    var who = cfg.who();
+    var name = nameEl.textContent;
+    var key = [who.id, name, who.fallback].join('|');
+    if (wrap.getAttribute('data-lv-key') === key) return;
+    wrap.setAttribute('data-lv-key', key);
+    var over = wrap.querySelector('.lvc');
+    if (!over) {
+      over = doc.createElement('em');
+      over.className = 'lvc';
+      wrap.appendChild(over);
+      wrap.classList.add('has-lv');
+    }
+    over.innerHTML = chipHtml(name, who.fallback ? cycle(who.fallback) : null);
+    fetch20(who.id).then(function (wkg) {
+      if (wrap.getAttribute('data-lv-key') !== key || !wkg) return;
+      over.innerHTML = chipHtml(name, cycle(wkg));
+    });
+  }
+
+  function watchChips() {
+    CHIPS.forEach(function (cfg) {
+      var screen = w.document.getElementById(cfg.screen);
+      var nameEl = w.document.getElementById(cfg.name);
+      if (!screen || !nameEl) return;
+      var run = function () { renderChip(cfg); };
+      new MutationObserver(run).observe(nameEl, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(run).observe(screen, { attributes: true, attributeFilter: ['class', 'style'] });
+      run();
+    });
+  }
+
+  if (w.document && typeof MutationObserver === 'function') {
+    if (w.document.readyState === 'loading') w.document.addEventListener('DOMContentLoaded', watchChips);
+    else watchChips();
+  }
+
+  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, CYCLE: CYCLE, RUN: RUN };
   w.stelvioLevel = api;
 })(window);

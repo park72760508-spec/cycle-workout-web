@@ -42,3 +42,22 @@ fillLevel('a', [row('a', true)]); assert.strictEqual(shown, null);
 fillLevel('me', [row('me', true)]); assert.strictEqual(shown.value, '5:12');
 fillLevel('zz', [row('a')]); assert.strictEqual(shown, null);
 console.log('OK popup');
+
+// 20분 파워 조회(캐시·실패 처리)와 훈련 화면 칩
+assert.strictEqual(level.cycle(3.84, '20분').unit, '20분 W/kg');
+assert.ok(level.chipHtml('<b>', level.cycle(3.84)).includes('상급 3.84'));
+assert.ok(!level.chipHtml('<img>', null).includes('<img'));
+(async () => {
+  let calls = 0;
+  let fail = true;
+  const w = { stelvioSupabaseRpc: async () => { calls++; if (fail) throw new Error('x'); return '3.50'; } };
+  new Function('window', read('assets/js/stelvioLevelBadge.js'))(w);
+  console.warn = () => {};
+  assert.strictEqual(await w.stelvioLevel.fetch20('u'), null);
+  fail = false;
+  assert.strictEqual(await w.stelvioLevel.fetch20('u'), 3.5);
+  assert.strictEqual(await w.stelvioLevel.fetch20('u'), 3.5);
+  assert.strictEqual(calls, 2);
+  assert.strictEqual(await w.stelvioLevel.fetch20(''), null);
+  console.log('OK 20min');
+})();

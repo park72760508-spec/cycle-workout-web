@@ -443,7 +443,7 @@
         var wkgVal = stats.wkg != null ? (typeof stats.wkg === 'number' ? stats.wkg.toFixed(2) : stats.wkg) : '-';
         var userWkgTier =
           typeof window.getWkgGradeInfo === 'function'
-            ? window.getWkgGradeInfo(stats.wkg).grade
+            ? window.getWkgGradeInfo(stats.levelWkg || stats.wkg).grade
             : 'novice';
         var activeChallenge = (typeof window.resolveChallengeForSport === 'function')
           ? window.resolveChallengeForSport(userProfile, isRun ? 'run' : 'cycle')
@@ -475,7 +475,7 @@
               !isRun ? React.createElement('section', null,
                 React.createElement('div', { className: 'font-semibold text-gray-800 mb-2' }, 'W/kg 표시 기준'),
                 React.createElement('ul', { className: 'space-y-1 pl-4 list-disc' },
-                  React.createElement('li', null, React.createElement('strong', null, '계산식'), ': W/kg = FTP(와트) ÷ 체중(kg) — 소수점 둘째자리'),
+                  React.createElement('li', null, React.createElement('strong', null, '레벨 기준'), ': 랭킹보드 20분 파워 W/kg (최근 90일). 기록이 없으면 FTP(와트) ÷ 체중(kg)'),
                   React.createElement('li', null, '대시보드 "파워" 카드에 ', React.createElement('code', { className: 'bg-gray-100 px-1 rounded' }, wkgVal + ' W/kg'), ' 로 표시')
                 )
               ) : null,
