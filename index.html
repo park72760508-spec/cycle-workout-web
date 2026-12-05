@@ -4111,7 +4111,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261205clear" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261205sel" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
@@ -5009,7 +5009,7 @@
     <div class="stelvio-exit-confirm-content">
       <p class="stelvio-exit-confirm-message">정말 종료하시겠습니까?</p>
       <div class="stelvio-exit-confirm-buttons">
-        <button type="button" class="stelvio-exit-confirm-btn stelvio-exit-confirm-btn-cancel" onclick="if(typeof closeStelvioExitConfirmPopup==='function')closeStelvioExitConfirmPopup();">취소</button>
+        <button type="button" class="stelvio-exit-confirm-btn stelvio-exit-confirm-btn-cancel" onclick="var cb=window.__stelvioExitCancelCallback; if(typeof closeStelvioExitConfirmPopup==='function')closeStelvioExitConfirmPopup(); if(typeof cb==='function')cb();">취소</button>
         <button type="button" class="stelvio-exit-confirm-btn stelvio-exit-confirm-btn-ok" id="stelvioExitConfirmOkBtn" onclick="if(typeof window.__stelvioExitConfirmCallback==='function'){ window.__stelvioExitConfirmCallback(); } if(typeof closeStelvioExitConfirmPopup==='function')closeStelvioExitConfirmPopup();">확인</button>
       </div>
     </div>
@@ -35113,6 +35113,8 @@
      */
     function showStelvioExitConfirmPopup(callback, options) {
       window.__stelvioExitConfirmCallback = typeof callback === 'function' ? callback : function() {};
+      // 왼쪽 버튼을 눌렀을 때만 실행(바깥 영역 클릭은 닫기만)
+      window.__stelvioExitCancelCallback = options && typeof options.onCancel === 'function' ? options.onCancel : null;
       var modal = document.getElementById('stelvioExitConfirmModal');
       if (modal) {
         __applyStelvioExitConfirmTexts(modal, options);
@@ -35130,6 +35132,7 @@
         __applyStelvioExitConfirmTexts(modal, __stelvioExitConfirmDefaults);
       }
       window.__stelvioExitConfirmCallback = null;
+      window.__stelvioExitCancelCallback = null;
     }
     window.showStelvioExitConfirmPopup = showStelvioExitConfirmPopup;
     window.closeStelvioExitConfirmPopup = closeStelvioExitConfirmPopup;
@@ -35414,7 +35417,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261205clear"></script>
+  <script src="assets/js/app.js?v=20261205sel"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   

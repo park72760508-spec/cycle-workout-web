@@ -4792,8 +4792,11 @@ async function openDashboardFromTrainingReady(kind, recordConfirmed) {
   if (!window.currentWorkout && !recordConfirmed && typeof window.showStelvioExitConfirmPopup === 'function') {
     window.showStelvioExitConfirmPopup(function () { openDashboardFromTrainingReady(kind, true); }, {
       message: '워크아웃 없이 기록용 화면으로 수행됩니다.\n워크아웃 훈련을 원하시면 워크아웃을 선택하세요.',
-      cancelText: '취소',
-      okText: '확인'
+      cancelText: '워크아웃 선택',
+      okText: '확인',
+      onCancel: function () {
+        if (typeof openWorkoutSelectionForTrainingReady === 'function') openWorkoutSelectionForTrainingReady();
+      }
     });
     return;
   }
