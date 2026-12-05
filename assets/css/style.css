@@ -11027,22 +11027,68 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
     line-height: 1.45;
   }
 }
-/* CYCLE·RUN 대시보드 4탭 — STELVIO 헥사곤·콘텐츠 카드와 동일 좌우 폭 · 균등 4열 */
-#run-dashboard-container .stelvio-detail-tabs,
-#performance-dashboard-container .stelvio-detail-tabs,
-#run-dashboard-container .DashboardDetailTabs--run .stelvio-run-detail-tabs {
+/* CYCLE·RUN 대시보드 4탭 — 흰 바 안의 4칸, 선택 칸만 보라 채움 */
+.DashboardDetailTabs .stelvio-detail-tabs {
   width: 100%;
   max-width: 100%;
 }
-#run-dashboard-container .stelvio-detail-tab-btn,
-#performance-dashboard-container .stelvio-detail-tab-btn,
-#run-dashboard-container .DashboardDetailTabs--run .stelvio-run-detail-tab-btn {
+.DashboardDetailTabs .stelvio-detail-tabs-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #ddd6fe;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+  text-align: center;
   word-break: keep-all;
-  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #8b5cf6;
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn:hover {
+  background: #f5f3ff;
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn.is-active {
+  background: #7c3aed;
+  color: #fff;
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn.is-active svg {
+  color: #fff;
+}
+.DashboardDetailTabs .stelvio-detail-tab-btn:focus-visible {
+  outline: 2px solid #5b21b6;
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .DashboardDetailTabs .stelvio-detail-tab-btn {
+    transition: none;
+  }
 }
 .profile-zone-table-block {
   margin-bottom: 20px;

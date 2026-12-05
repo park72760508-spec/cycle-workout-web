@@ -70,6 +70,22 @@
     ];
   }
 
+  /** 분석 탭 아이콘(24x24 선 아이콘): 성향=육각형, 최근 훈련=시계 되감기, 성장=상승선, 지표=계기판 */
+  var DASHBOARD_TAB_ICON_PATHS = {
+    tendency: ['M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z', 'M12 8l3.5 3-1.3 4.5H9.8L8.5 11z'],
+    training: ['M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4', 'M3.5 3.8v4.6h4.6', 'M12 7.8V12l3 2'],
+    growth: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
+    wkgGuide: ['M4 18a9 9 0 1 1 16 0', 'M12 14l4-4', 'M12 15.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z']
+  };
+
+  function dashboardTabIcon(id) {
+    return React.createElement(
+      'svg',
+      { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: 'false' },
+      (DASHBOARD_TAB_ICON_PATHS[id] || []).map(function(d) { return React.createElement('path', { key: d, d: d }); })
+    );
+  }
+
   /** STELVIO 헵타곤(랭킹 상대%) — 등급은 7축 **포지션 점수**(1등=100…꼴등=0) 평균 → pTier(100-평균) + 아래. N≥100. N<100은 K·모수(코드: `stelvioOctagonPercentCutoffs`) */
   var STELVIO_OCTAGON_TIER_GUIDE_ROWS = [
     { key: 'hc', label: '레벨A', range: '5% 이하', src: 'assets/img/A.svg' },
@@ -626,9 +642,10 @@
       { className: 'DashboardDetailTabs' + (isRun ? ' DashboardDetailTabs--run' : ''), ref: containerRef },
       React.createElement(
         'div',
-        {
-          className: 'sticky top-0 z-10 bg-gray-50 pb-3 pt-0 w-full grid grid-cols-4 gap-2 items-stretch stelvio-detail-tabs'
-        },
+        { className: 'sticky top-0 z-10 bg-gray-50 pb-3 pt-0 stelvio-detail-tabs' },
+        React.createElement(
+        'div',
+        { className: 'stelvio-detail-tabs-track', role: 'tablist' },
         tabs.map(function(tab, i) {
           var isActive = activeIndex === i;
           return React.createElement(
@@ -672,15 +689,13 @@
                   }, 80);
                 };
               })(i),
-              className:
-                'stelvio-detail-tab-btn w-full min-w-0 px-1 py-2.5 text-[11px] sm:text-xs text-center leading-tight transition-all duration-200 rounded-[10px] ' +
-                (isActive
-                  ? 'font-bold bg-white text-[#7c3aed] border-[1.5px] border-[#7c3aed] shadow-[0_2px_8px_rgba(124,58,237,0.14)]'
-                  : 'font-semibold text-gray-700 bg-gray-200 border-0 shadow-none hover:bg-gray-300 hover:text-gray-900')
+              className: 'stelvio-detail-tab-btn' + (isActive ? ' is-active' : '')
             },
-            tab.label
+            dashboardTabIcon(tab.id),
+            React.createElement('span', null, tab.label)
           );
         })
+        )
       ),
       React.createElement(
         'div',
