@@ -21,10 +21,15 @@
     var names = [];
     list.forEach(function (log) {
       var m = /· (Garmin(?: [^·]+)?)\s*$/.exec(String(log.title || ''));
-      var name = m ? m[1].trim() : 'Garmin';
+      var name = m ? m[1].trim().replace(/^Garmin(\s+Garmin\b)+/i, 'Garmin') : 'Garmin'; // 기기명에 Garmin 이 이미 있으면 한 번만
       if (names.indexOf(name) < 0) names.push(name);
     });
     return names.join(', ');
+  };
+
+  /** 요약 문구용: 제목 끝의 "· Garmin [기기명]" 제거(출처는 garminAttribution 이 따로 표시) */
+  w.stripGarminDevice = function (title) {
+    return String(title || '').replace(/\s*· Garmin(?: [^·]+)?\s*$/, '');
   };
 
   async function call(action, extra) {
@@ -67,13 +72,13 @@
     var isStrava = function (l) { return String(l.source || '').toLowerCase() === 'strava'; };
     var strava = logs.filter(function (l) { return isStrava(l) && !w.isGarminLog(l); });
     if (logs._companionStelvioLogs) strava._companionStelvioLogs = logs._companionStelvioLogs;
-    return {
-      strava: strava,
-      garmin: logs.filter(w.isGarminLog).concat((views || []).filter(function (v) {
-        return v.run === run && v.log.date === date && !seen[String(v.log.activity_id)];
-      }).map(function (v) { return v.log; })),
-      stelvio: logs.filter(function (l) { return !isStrava(l) && !w.isGarminLog(l); }).concat(logs._companionStelvioLogs || [])
-    };
+    var garmin = logs.filter(w.isGarminLog).concat((views || []).filter(function (v) {
+      return v.run === run && v.log.date === date && !seen[String(v.log.activity_id)];
+    }).map(function (v) { return v.log; }));
+    var stelvio = logs.filter(function (l) { return !isStrava(l) && !w.isGarminLog(l); }).concat(logs._companionStelvioLogs || []);
+    // STRAVA 탭처럼, 코스 없는 실내 라이딩은 같은 날 STELVIO 워크아웃의 구간 그래프를 보여준다
+    if (garmin.length && stelvio.length) garmin._companionStelvioLogs = stelvio.slice();
+    return { strava: strava, garmin: garmin, stelvio: stelvio };
   };
 
   /** 일지 화면용 훅. 반환: { logs: 선택 출처의 로그, source, tabs: 탭 요소 | null } */

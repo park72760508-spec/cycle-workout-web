@@ -209,7 +209,10 @@
 
   function formatDailySummaryHeading(selectedDate, logs) {
     var base = formatDateKey(selectedDate) + ' 요약';
-    var titles = stravaRideTitlesFromLogs(logs);
+    var strip = window.stripGarminDevice;
+    var titles = stravaRideTitlesFromLogs(strip ? (logs || []).map(function (l) {
+      return Object.assign({}, l, { title: strip(l.title) });
+    }) : logs);
     return titles ? base + ' · ' + titles : base;
   }
 

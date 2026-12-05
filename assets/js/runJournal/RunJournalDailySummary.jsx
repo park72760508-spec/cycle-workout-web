@@ -51,7 +51,8 @@
     if (!dateKey) return '';
     var p = dateKey.split('-');
     var base = p[0] + '년 ' + parseInt(p[1], 10) + '월 ' + parseInt(p[2], 10) + '일 요약';
-    var titles = (logs || []).map(function (l) { return l.title; }).filter(Boolean);
+    var strip = window.stripGarminDevice;
+    var titles = (logs || []).map(function (l) { return strip ? strip(l.title) : l.title; }).filter(Boolean);
     if (!titles.length) return base;
     return base + ' · ' + titles.join(' · ');
   }

@@ -259,6 +259,12 @@
 #runTrainingJournalScreen .journal-daily-summary-photo-btn.is-disabled {
   cursor: default;
   pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
 #runTrainingJournalScreen .journal-daily-summary-photo-icon {
@@ -269,7 +275,7 @@
 
 #runTrainingJournalScreen .journal-daily-summary-photo-btn.is-disabled .journal-daily-summary-photo-icon {
   opacity: 0.32;
-  filter: grayscale(0.5) blur(0.6px);
+  filter: grayscale(1);
 }
 
 #runTrainingJournalScreen .journal-daily-summary-grid {

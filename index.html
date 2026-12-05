@@ -3267,6 +3267,12 @@
     #trainingJournalScreen .journal-daily-summary-photo-btn.is-disabled {
       cursor: default;
       pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      background: transparent;
     }
     #trainingJournalScreen .journal-daily-summary-photo-icon {
       width: 24px;
@@ -3275,7 +3281,7 @@
     }
     #trainingJournalScreen .journal-daily-summary-photo-btn.is-disabled .journal-daily-summary-photo-icon {
       opacity: 0.32;
-      filter: grayscale(0.5) blur(0.6px);
+      filter: grayscale(1);
     }
     #trainingJournalScreen .journal-daily-summary-grid {
       display: grid;
@@ -4114,7 +4120,7 @@
   <link rel="stylesheet" href="assets/css/style.css?v=20261205sel" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
-  <link rel="stylesheet" href="assets/css/run-journal-screen.css" />
+  <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
   <!-- 스플래시 로고 선로딩 (Android WebView 첫 페인트 가속) -->
   <link rel="preload" href="assets/img/stelvio.svg" as="image" type="image/svg+xml" />
   <!-- WebP를 assets/img에 배포한 뒤: 각 <picture> 안에 <source type="image/webp" srcset="..."> 추가 + (선택) 상단 preload 2개 -->
@@ -4584,7 +4590,7 @@
   <script defer src="assets/js/reactPropTypesBridge.js"></script>
   <script defer src="assets/js/stelvioScreenErrorBoundary.js?v=20260930a"></script>
   <script defer src="https://unpkg.com/recharts@2.10.0/umd/Recharts.js"></script>
-  <script src="assets/js/garminConnect.js?v=20261205tablow"></script>
+  <script src="assets/js/garminConnect.js?v=20261205gtab"></script>
   <script defer src="assets/js/useRiderAnalysis.js"></script>
   <script defer src="assets/js/stelvio/stelvioOneHourAbility.js"></script>
   <script defer src="assets/js/dynamicFtpCalculation.js"></script>
@@ -30097,7 +30103,7 @@
   <script src="assets/js/journal/JournalCourseMapPreview.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/journalWorkoutGraphUtils.js?v=20261119sfb"></script>
   <script src="assets/js/journal/JournalWorkoutGraphPreview.jsx?v=flow-20261119sfb" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/journal/JournalDailySummary.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/journal/JournalDailySummary.jsx?v=20261205gtab" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/JournalDetailBottomSheet.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/JournalMonthlyDashboard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/journal/TrainingJournalScreen.jsx?v=20261205tabs" type="text/babel" data-presets="stelvio-react-classic"></script>
@@ -30105,7 +30111,7 @@
   <script defer src="assets/js/runJournal/runJournalPrUtils.js?v=20261026r365"></script>
   <script defer src="assets/js/runJournal/useRunJournalData.js?v=20261026r365"></script>
   <script src="assets/js/runJournal/RunJournalCalendarWidget.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runJournal/RunJournalDailySummary.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runJournal/RunJournalDailySummary.jsx?v=20261205gtab" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunJournalMonthlySummary.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunJournalYearlyChart.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runJournal/RunJournalDetailBottomSheet.jsx?v=20261205attr" type="text/babel" data-presets="stelvio-react-classic"></script>
