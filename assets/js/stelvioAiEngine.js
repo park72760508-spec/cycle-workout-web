@@ -267,6 +267,19 @@
       { today: daysAgo(0), profile: profileOf(userProfile), hexagon: a, long_term: hist.data });
   }
 
+  /** 분석 결과에서 바로 추천할 때의 조건. 목표·시간·대회일은 지난번 선택, 없으면 프로필 목표·90분 */
+  function autoOptions(score, challenge, prefs, today) {
+    score = Number(score) || 0;
+    prefs = prefs || {};
+    var goals = { GranFondo: 'granfondo', Racing: 'race', Elite: 'ftp', PRO: 'ftp' };
+    return {
+      cond: score >= 85 ? '최상' : score >= 75 ? '좋음' : score >= 60 || !score ? '보통' : '나쁨',
+      goal: prefs.goal || goals[challenge] || 'fitness',
+      time: Number(prefs.time) || 90,
+      date: prefs.date && prefs.date > today ? prefs.date : ''
+    };
+  }
+
   /** CYCLE "추천 워크 아웃" → 몸상태 분석을 근거로 Claude 워크아웃 생성(저장·개인훈련 연결은 기존 기능) */
   function startWorkout(coachData) {
     var d = coachData || {};
@@ -280,13 +293,15 @@
       detail: d.sections,
       actions: d.actions
     } : null;
-    if (typeof w.startClaudeRecommendFlow !== 'function') { alert('Claude 추천 기능을 불러오지 못했습니다. 새로고침해 주세요.'); return; }
-    w.startClaudeRecommendFlow();
+    if (typeof w.startClaudeFromAnalysis !== 'function') { alert('Claude 추천 기능을 불러오지 못했습니다. 새로고침해 주세요.'); return; }
+    var prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem('claudeRecoPrefs') || '{}') || {}; } catch (e) {}
+    w.startClaudeFromAnalysis(autoOptions(d.error_reason ? 0 : d.condition_score, w.currentUser && w.currentUser.challenge, prefs, daysAgo(0)));
   }
 
   w.stelvioAI = {
     get: get, set: set, hasKey: hasKey, Switch: Switch, Report: Report,
     coach: coach, insightCycle: insightCycle, insightRun: insightRun, startWorkout: startWorkout,
-    weeklyTotals: weeklyTotals
+    weeklyTotals: weeklyTotals, autoOptions: autoOptions
   };
 })(window);

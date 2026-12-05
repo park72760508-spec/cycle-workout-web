@@ -847,6 +847,15 @@
   w.openClaudeRecommendOptions = openOptionsModal;
   w.openClaudeSavedList = openSavedList;
   w.startClaudeRecommendFlow = startClaudeFlow;
+  /** 분석 화면의 "Claude 추천 워크아웃": 조건 선택 창 없이 바로 1~3순위 표시(하루 1회 규칙 동일) */
+  w.startClaudeFromAnalysis = async function (opts) {
+    var user = w.currentUser;
+    if (!user || !user.id) { toast('사용자 정보가 없습니다. 먼저 로그인해주세요.', 'error'); return; }
+    if (w.__claudeRecoBusy) { var m = $('workoutRecommendationModal'); if (m) { m.style.display = 'flex'; m.classList.remove('hidden'); } return; }
+    await keyReady;
+    if (!getKey()) { openSettingsForClaudeKey(); return; }
+    runRecommendation(opts); // 오늘 생성분이 있으면 runRecommendation 이 그 결과를 보여준다
+  };
   w.__claudeReco = { loadToday: loadToday, saveDay: saveDay, blocksToSegments: blocksToSegments, calcTSS: calcTSS, calcIF: calcIF, summarizeLogs: summarizeLogs, validate: validate, gradeFor: gradeFor, buildPrompt: buildPrompt, GRADES: GRADES,
     // 클럽 미션 AI 생성(clubMissionAi.js)이 재사용
     getKey: getKey, keyReady: keyReady, callClaude: callClaude, fetchLogs30: fetchLogs30, MODEL: MODEL, TOOL: TOOL, totalSec: totalSec, ymd: ymd };

@@ -27,6 +27,10 @@ new Function('window', fs.readFileSync(__dirname + '/../../assets/js/stelvioAiEn
   key = 'sk-ant-test';
   assert.strictEqual(ai.get(), 'claude');
 
+  assert.deepStrictEqual(ai.autoOptions(88, 'GranFondo', {}, '2026-12-06'), { cond: '최상', goal: 'granfondo', time: 90, date: '' });
+  assert.deepStrictEqual(ai.autoOptions(52, 'PRO', { goal: 'diet', time: 60, date: '2026-01-01' }, '2026-12-06'), { cond: '나쁨', goal: 'diet', time: 60, date: '' });
+  assert.strictEqual(ai.autoOptions(undefined, 'x', {}, '2026-12-06').cond, '보통');
+
   const now = new Date('2026-12-06T12:00:00').getTime();
   const wk = ai.weeklyTotals([
     { date: '2026-12-06', duration_sec: 3600, tss: 50, np: 200, avg_hr: 140 },
