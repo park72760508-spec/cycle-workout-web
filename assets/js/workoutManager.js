@@ -925,6 +925,7 @@ document.addEventListener('visibilitychange', function () {
 });
 function drawSegmentGraph(segments, currentSegmentIndex = -1, canvasId = 'segmentPreviewGraph', elapsedTime = null) {
   if (!segments || segments.length === 0) return;
+  if (window.stelvioFreeRide && window.stelvioFreeRide.draw(canvasId)) return; // 자유 훈련: 파워·심박 그래프
   if (document.hidden) { __stelvioSegGraphSkipped[canvasId] = [segments, currentSegmentIndex, canvasId, elapsedTime]; return; } // 웹뷰 백그라운드/화면 꺼짐: 그리기 생략(복귀 시 다시 그림)
   
   const canvas = document.getElementById(canvasId);

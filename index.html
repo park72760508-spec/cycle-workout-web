@@ -7936,7 +7936,7 @@
                   <div style="width: 8px; background: #2e74e8; height: 75%; border-radius: 2px 2px 0 0;"></div>
                   <div style="width: 8px; background: #2e74e8; height: 45%; border-radius: 2px 2px 0 0;"></div>
                 </div>
-                <div class="workout-select-placeholder-text" style="font-size: 14px; margin-top: 8px; color: #c2410c; font-weight: 600; text-align: center; line-height: 1.45;">그래프를 클릭하여<br />워크아웃을 선택하세요.</div>
+                <div class="workout-select-placeholder-text" style="font-size: 14px; margin-top: 8px; color: #c2410c; font-weight: 600; text-align: center; line-height: 1.45;">그래프를 클릭하여<br />워크아웃을 선택하세요.<br /><span style="font-size: 12px; color: #64748b; font-weight: 500;">선택하지 않고 태블릿·모바일을 누르면 훈련 기록만 합니다.</span></div>
               </div>
             </div>
           </div>
@@ -7946,12 +7946,12 @@
             <h3 class="training-ready-h3">Select Dashboard</h3>
             <div class="grid-2 training-ready-dashboard-grid">
               <!-- 좌측: 개인 훈련 화면 (워크아웃 선택 시 활성화) -->
-              <button class="btn btn-device" id="btnStartTraining" disabled onclick="openDashboardFromTrainingReady('tablet')">
+              <button class="btn btn-device" id="btnStartTraining" onclick="openDashboardFromTrainingReady('tablet')">
                 <img src="assets/img/laptop.png" loading="lazy" alt="태블릿" class="device-btn-icon" />
                 <span>태블릿</span>
               </button>
               <!-- 우측: 모바일 대시보드 화면 (워크아웃 선택 시 활성화) -->
-              <button class="btn btn-device" id="btnMobileDashboard" disabled onclick="openDashboardFromTrainingReady('mobile')">
+              <button class="btn btn-device" id="btnMobileDashboard" onclick="openDashboardFromTrainingReady('mobile')">
                 <img src="assets/img/mobile.png" loading="lazy" alt="모바일" class="device-btn-icon" />
                 <span>모바일</span>
               </button>
@@ -9720,10 +9720,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/workoutFlowSummary.js?v=8"></script>
-<script src="assets/js/workoutStepsOverlay.js?v=9"></script>
+<script src="assets/js/workoutStepsOverlay.js?v=20261205free"></script>
 <script src="assets/js/workoutSummaryParser.js?v=20261127sum2"></script>
 <script src="assets/js/workoutDataSummarizer.js?v=20261127ds1"></script>
-<script src="assets/js/workoutManager.js?v=20261202heat1"></script>
+<script src="assets/js/freeRide.js?v=20261205free"></script>
+<script src="assets/js/workoutManager.js?v=20261205free"></script>
 <!-- 친구 초대 이벤트(추천인 코드·카카오 공유·가입 추천 기록) -->
 <script type="module" src="assets/js/referral/stelvioReferral.js?v=20261101goal"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -35375,7 +35376,7 @@
 <script src="assets/js/stelvioRtss.js"></script>
 <script src="assets/js/stravaManager.js"></script>
 <script src="assets/js/trainingResultsManager.js?v=20261020outdoor"></script>
-<script src="assets/js/resultManager.js?v=20261128idb1"></script>
+<script src="assets/js/resultManager.js?v=20261205free"></script>
 <script src="assets/js/trainingPendingQueue.js?v=20261119idb"></script>
 <script src="assets/js/bluetooth.js?v=20261129wheel1"></script>
 <script src="assets/js/ErgController.js"></script>
@@ -35410,7 +35411,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261205attr"></script>
+  <script src="assets/js/app.js?v=20261205free"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   

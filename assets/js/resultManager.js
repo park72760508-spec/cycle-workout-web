@@ -155,6 +155,7 @@ if (typeof postJSONWithProxy !== 'function') {
    * loadWorkoutSegmentsForJournal)가 쓰는 것과 동일한 소스로 확정한다.
    */
   async function resolveWorkoutSegmentsForSave(workoutId, liveWorkout) {
+    if (liveWorkout && liveWorkout.freeRide) return null; // 자유 훈련은 워크아웃 구간 없음
     if (
       liveWorkout &&
       Array.isArray(liveWorkout.segments) &&

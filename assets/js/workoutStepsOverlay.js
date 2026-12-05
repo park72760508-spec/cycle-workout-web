@@ -171,7 +171,7 @@
     }
     if (!(sec.querySelector('#mobileIndividualSegmentGraph') || sec.querySelector('#indiv-individualSegmentGraph'))) return;
     var w = window.currentWorkout;
-    if (!w) return;
+    if (!w || w.freeRide) return;
     show(w, 0, sec.querySelector('#mobileIndividualSegmentGraph') ? 'mobile' : 'indiv');
   }, false);
 })();

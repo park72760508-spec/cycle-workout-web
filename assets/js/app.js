@@ -1642,6 +1642,7 @@ function skipCurrentSegment() {
       console.warn('No workout or segments available for skipping');
       return;
     }
+    if (w.freeRide) return;
     
     // 활성 카운트다운 정지
     if (segmentCountdownActive) {
@@ -1903,7 +1904,7 @@ window.getMobileSegmentElapsedForLap = getMobileSegmentElapsedForLap;
 function getSegmentTargetW(i) {
   const w = window.currentWorkout;
   const seg = w?.segments?.[i];
-  if (!seg) return 0;
+  if (!seg || w.freeRide) return 0;
   const ftp = Number(window.currentUser?.ftp) || 200;
   const ftpPercent = getSegmentFtpPercent(seg); // 기존 로직 활용
   const basePower = ftp * (ftpPercent / 100);
@@ -2731,7 +2732,7 @@ function updateTimeUI() {
         ? getWallClockSegmentElapsedForLap(tsUi, i)
         : Math.max(0, elapsed - cumUi);
       const segRemain = Math.max(0, segDur - Math.min(segElapsedUi, segDur));
-      safeSetText("segmentTime", formatMMSS(segRemain));
+      safeSetText("segmentTime", formatMMSS(w.freeRide ? elapsed : segRemain));
     }
 
     // 다음 세그먼트 안내 - 수정된 부분
@@ -2743,7 +2744,7 @@ function updateTimeUI() {
         const segmentName = next.label || next.segment_type || "세그먼트";
         nextEl.textContent = `다음: ${segmentName} FTP ${ftpPercent}%`;
       } else {
-        nextEl.textContent = `다음: (마지막)`;
+        nextEl.textContent = w.freeRide ? '' : `다음: (마지막)`;
       }
     }
 
@@ -2793,6 +2794,14 @@ function applySegmentTarget(i) {
     const ftp = Number(window.currentUser?.ftp) || 200;
     const seg = w?.segments?.[i];
     if (!seg) return;
+
+    if (w.freeRide) {
+      window.liveData = window.liveData || {};
+      window.liveData.targetPower = 0;
+      safeSetText('targetPowerValue', '-');
+      safeSetText('currentSegmentName', '자유 훈련 기록');
+      return;
+    }
 
     const targetType = seg.target_type || 'ftp_pct';
     const targetValue = seg.target_value;
@@ -4052,6 +4061,7 @@ if (!window.showScreen) {
       }
       
       if (id === 'trainingReadyScreen') {
+        if (window.currentWorkout && window.currentWorkout.freeRide) window.currentWorkout = null; // 자유 훈련은 준비 화면에서 선택으로 치지 않음
         setTimeout(() => {
           if (typeof window.updateGroupTrainingCardStatus === 'function') {
             window.updateGroupTrainingCardStatus();
@@ -4071,11 +4081,11 @@ if (!window.showScreen) {
             if (existingCanvas) {
               existingCanvas.remove();
             }
-            // Select Dashboard 버튼 비활성화
+            // 워크아웃이 없어도 버튼은 활성(자유 훈련 기록)
             const btnStart = document.getElementById('btnStartTraining');
             const btnMobile = document.getElementById('btnMobileDashboard');
-            if (btnStart) { btnStart.disabled = true; }
-            if (btnMobile) { btnMobile.disabled = true; }
+            if (btnStart) { btnStart.disabled = false; }
+            if (btnMobile) { btnMobile.disabled = false; }
           } else {
             // 워크아웃이 있으면 placeholder만 숨김, Select Dashboard 버튼 활성화
             if (placeholder && !existingCanvas) {
@@ -4785,6 +4795,7 @@ async function openDashboardFromTrainingReady(kind) {
   // 스피너가 실제로 화면에 그려진 뒤(rAF → 다음 태스크) 무거운 작업 시작
   await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 30); }); });
   try {
+    if (!window.currentWorkout && window.stelvioFreeRide) window.stelvioFreeRide.start();
     if (kind === 'mobile') {
       showScreen('mobileDashboardScreen');
       await new Promise(function (r) { setTimeout(r, 50); });
@@ -18922,6 +18933,11 @@ function updateMobileTargetPower() {
     console.warn('[Mobile Dashboard] mobile-ui-target-power 요소를 찾을 수 없습니다.');
     return;
   }
+  if (window.currentWorkout && window.currentWorkout.freeRide) {
+    targetPowerEl.textContent = '-';
+    if (typeof updateMobileTargetPowerArc === 'function') updateMobileTargetPowerArc(); // 원호 숨김
+    return;
+  }
   
   // 1순위: window.liveData.targetPower (블루투스/훈련 화면에서 계산된 값)
   if (window.liveData && window.liveData.targetPower !== undefined && window.liveData.targetPower !== null && window.liveData.targetPower > 0) {
@@ -21040,6 +21056,8 @@ function setMobileLapTimeDisplay(remainingSec) {
   var lapTimeEl = safeGetElement('mobile-ui-lap-time');
   if (!lapTimeEl) return;
   var segRemaining = Math.max(0, Math.floor(Number(remainingSec) || 0));
+  var free = !!(window.currentWorkout && window.currentWorkout.freeRide);
+  if (free) segRemaining = Math.max(0, Math.floor(Number(window.mobileTrainingState?.elapsedSec) || 0)); // 남은 시간 대신 경과 시간
   var lapMinutes = Math.floor(segRemaining / 60);
   var lapSeconds = Math.floor(segRemaining % 60);
   var text = String(lapMinutes).padStart(2, '0') + ':' + String(lapSeconds).padStart(2, '0');
@@ -21049,7 +21067,7 @@ function setMobileLapTimeDisplay(remainingSec) {
   } else {
     lapTimeEl.textContent = text;
   }
-  lapTimeEl.setAttribute('fill', segRemaining <= 10 ? '#ff4444' : '#00d4aa');
+  lapTimeEl.setAttribute('fill', !free && segRemaining <= 10 ? '#ff4444' : '#00d4aa');
 }
 
 /** 모바일: 랩 남은시간 UI를 현재 segIndex·elapsedSec 기준으로 즉시 반영(건너뛰기 직후 05:00부터 표시) */
@@ -21090,6 +21108,7 @@ function handleMobileSkip() {
     console.warn('[Mobile Dashboard] 워크아웃 또는 상태가 없습니다.');
     return;
   }
+  if (w.freeRide) return;
   
   const currentSegIndex = mts.segIndex || 0;
   if (currentSegIndex < w.segments.length - 1) {
