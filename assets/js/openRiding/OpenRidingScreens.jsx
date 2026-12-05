@@ -29,6 +29,36 @@ var openRidingCalSelectRingStyle = {
   transform: 'translate(-50%, -50%)',
 };
 
+/* 하루에 모임이 2건 이상인 날짜의 건수 — 참석 확정(우상단)·미입금(좌상단) 배지와 같은 원 위 우하단 45도 */
+function openRidingCountRidesByDateKey(rides) {
+  var counts = {};
+  (rides || []).forEach(function (r) {
+    if (String(r.rideStatus || 'active') === 'cancelled') return; // 폭파된 모임은 세지 않는다
+    var d = r.date && typeof r.date.toDate === 'function' ? r.date.toDate() : null;
+    if (!d) return;
+    var k = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+
+function openRidingCalCountBadge(count, isPast) {
+  if (!(count > 1)) return null;
+  return (
+    <span
+      className={
+        'open-riding-cal-count-badge absolute z-[20] pointer-events-none flex items-center justify-center rounded-full bg-white border font-bold tabular-nums ' +
+        (isPast ? 'border-slate-300 text-slate-400' : 'border-slate-500 text-slate-800 shadow-sm')
+      }
+      style={{ minWidth: '14px', height: '14px', padding: '0 2px', fontSize: '9px', lineHeight: 1, top: 'calc(50% + 11.31px)', left: 'calc(50% + 11.31px)', transform: 'translate(-50%, -50%)' }}
+      title={'모임 ' + count + '건'}
+      aria-label={'모임 ' + count + '건'}
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
+
 function getOpenRidingHooks() {
   return {
     useOpenRiding: window.useOpenRiding,
@@ -5298,6 +5328,8 @@ function OpenRidingCalendarMain(props) {
   }, [ridesMonth, selectedKey]);
 
   /** 해당 월에 라이딩이 하나라도 있는 모든 날짜(필터 무관) */
+  var rideCountByDateKey = useMemo(function () { return openRidingCountRidesByDateKey(ridesMonth); }, [ridesMonth]);
+
   var allRideDateKeys = useMemo(function () {
     var s = new Set();
     ridesMonth.forEach(function (r) {
@@ -6323,6 +6355,7 @@ function OpenRidingCalendarMain(props) {
                         ₩
                       </span>
                     ) : null}
+                    {openRidingCalCountBadge(rideCountByDateKey[key], false)}
                     <span className={'relative z-10 tabular-nums ' + (isHostDay || hasMatch ? 'text-white font-medium' : 'text-slate-400')}>
                       {day}
                     </span>
@@ -6445,6 +6478,7 @@ function OpenRidingCalendarMain(props) {
                       ₩
                     </span>
                   ) : null}
+                  {openRidingCalCountBadge(rideCountByDateKey[key], isPastCell)}
                   <span className={dayNumClass + (isTodayCell ? ' open-riding-cal-today-num' : '')}>{day}</span>
                 </button>
               );
@@ -8582,6 +8616,7 @@ function OpenRidingGroupCalendarSection(props) {
     },
     [groupRides]
   );
+  var rideCountByDateKey = useMemo(function () { return openRidingCountRidesByDateKey(groupRides); }, [groupRides]);
   /** 그룹세션(인도어 훈련 모임)이 있는 날짜 — 캘린더에 녹색으로 표시(2026-09) */
   var groupSessionDateKeys = useMemo(
     function () {
@@ -9094,6 +9129,7 @@ function OpenRidingGroupCalendarSection(props) {
                     </svg>
                   </span>
                 ) : null}
+                {panelTab === 'pt' ? null : openRidingCalCountBadge(rideCountByDateKey[key], isPastCell)}
                 <span className={dayNumClass + (isTodayCell ? ' open-riding-cal-today-num' : '')}>{cell.day}</span>
               </button>
             );
