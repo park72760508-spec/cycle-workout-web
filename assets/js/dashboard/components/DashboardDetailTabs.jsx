@@ -644,7 +644,7 @@
       { className: 'DashboardDetailTabs' + (isRun ? ' DashboardDetailTabs--run' : ''), ref: containerRef },
       React.createElement(
         'div',
-        { className: 'sticky top-0 z-10 bg-gray-50 pb-3 pt-0 stelvio-detail-tabs' },
+        { className: 'sticky top-0 z-20 bg-gray-50 pb-3 pt-0 stelvio-detail-tabs' },
         React.createElement(
         'div',
         { className: 'stelvio-detail-tabs-track', role: 'tablist' },
