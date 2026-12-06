@@ -320,12 +320,7 @@
             stats: stats,
             DashboardCard: DashboardCard
           }),
-          !isRun && RiderDashboardProfile && React.createElement(RiderDashboardProfile, { userProfile: userProfile }),
-          !isRun && RiderPowerProfileTrendCharts && React.createElement(RiderPowerProfileTrendCharts, {
-            DashboardCard: DashboardCard,
-            userProfile: userProfile,
-            recentLogs: recentLogs
-          })
+          !isRun && RiderDashboardProfile && React.createElement(RiderDashboardProfile, { userProfile: userProfile })
         );
       }
 
@@ -368,6 +363,12 @@
               }, '다시 시도')
             )
           ) : TrainingTrendChart && React.createElement(TrainingTrendChart, { data: fitnessData, isRun: isRun }),
+          /* 파워 매트릭스 — 훈련 밸런스 다음, 심박 매트릭스 위 */
+          !isRun && RiderPowerProfileTrendCharts && React.createElement(RiderPowerProfileTrendCharts, {
+            DashboardCard: DashboardCard,
+            userProfile: userProfile,
+            recentLogs: recentLogs
+          }),
           !isRun && RiderHeartRateProfileTrendCharts && React.createElement(RiderHeartRateProfileTrendCharts, {
             DashboardCard: DashboardCard,
             userProfile: userProfile,
