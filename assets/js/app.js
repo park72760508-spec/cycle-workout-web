@@ -12280,6 +12280,7 @@ function showRPEModal(source) {
     }
     
     modal.style.display = 'flex';
+    if (window.stelvioLevel && window.stelvioLevel.fillRpeHead) window.stelvioLevel.fillRpeHead();
     
     // 먼저 동기 버전으로 빠르게 표시
     let challenge = getUserChallengeSync();

@@ -4229,7 +4229,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261205gbadge" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261206rpe" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -9485,9 +9485,13 @@
   <div id="rpeConditionModal" class="modal-overlay" style="display: none;" onclick="if(event.target === this) closeRPEModal();">
     <div class="modal-content" style="max-width: 500px;" onclick="event.stopPropagation();">
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <img id="rpeModalChallengeIcon" src="assets/img/yellow.png" loading="lazy" alt="" style="width: 32px; height: 32px; object-fit: contain; flex-shrink: 0;">
-          <h2 style="margin: 0; flex: 1;">컨디션별 강도 보정</h2>
+        <div class="wkg-level rpe-level-head" id="rpeLevelHead">
+          <div class="wkg-level-emblem" aria-hidden="true"><div class="wkg-level-emblem-core"><strong id="rpeLevelValue">-</strong><span id="rpeLevelUnit">W/kg</span></div></div>
+          <div class="wkg-level-body">
+            <h2 style="margin: 0;">컨디션별 강도 보정</h2>
+            <div id="rpeLevelLadder" class="rpe-level-ladder-slot"></div>
+            <div class="wkg-level-rank"><span class="wkg-level-chip" id="rpeLevelChip">레벨 미측정</span><span class="wkg-level-next" id="rpeLevelNext"></span></div>
+          </div>
         </div>
         <button class="modal-close" onclick="closeRPEModal()">&times;</button>
       </div>
@@ -35547,7 +35551,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261206res"></script>
+  <script src="assets/js/app.js?v=20261206rpe"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   
@@ -46216,7 +46220,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script src="assets/js/dashboard/components/StelvioOctagonRanksCard.jsx?v=20261101tierdim" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/dashboard/components/StelvioSpeedHeptagonCard.jsx?v=20261101tierdim" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/dashboard/components/DashboardDetailTabs.jsx?v=20261206z" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script defer src="assets/js/stelvioLevelBadge.js?v=20261205line"></script>
+  <script defer src="assets/js/stelvioLevelBadge.js?v=20261206rpe"></script>
   <script src="assets/js/dashboard/PerformanceDashboard.jsx?v=20261206ed" type="text/babel" data-presets="stelvio-react-classic"></script>
   <!-- RUN Dashboard (러닝 분석) -->
   <script defer src="assets/js/runDashboard/pmcCalculator.js"></script>

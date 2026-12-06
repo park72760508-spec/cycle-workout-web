@@ -22783,6 +22783,27 @@ html.global-hub-glass-nav-active #workoutScreen.screen.active .workout-view-cont
   color: #1f2937;
 }
 
+/* 컨디션별 강도 보정: 분석 화면 레벨 표시(육각 엠블럼 · 제목 · 6칸 바 · 배지)와 같은 구성 */
+#rpeConditionModal .rpe-level-head {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+#rpeConditionModal .rpe-level-head .wkg-level-body { max-width: none; padding-right: 8px; }
+#rpeConditionModal .modal-header { align-items: flex-start; gap: 8px; }
+#rpeConditionModal .modal-close { flex-shrink: 0; }
+#rpeConditionModal .rpe-level-head h2 {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 24px;
+}
+#rpeConditionModal .rpe-level-ladder-slot { margin-top: 6px; }
+#rpeConditionModal .rpe-level-head .wkg-level-rank { margin: 6px 0 0; justify-content: flex-start; gap: 8px; }
+#rpeConditionModal .rpe-level-head .wkg-level-emblem { filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.18)); }
+
 #rpeConditionModal .modal-body,
 #expiryWarningModal .modal-body {
   padding: 24px;

@@ -260,6 +260,28 @@
     else watchChips();
   }
 
-  var api = { cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, toneOf: toneOf, CYCLE: CYCLE, RUN: RUN };
+  /** 컨디션별 강도 보정 팝업 머리: 엠블럼·6칸 바·배지를 현재 사용자 레벨로 채운다(20분 파워 우선, 없으면 프로필 FTP) */
+  function fillRpeHead() {
+    var head = w.document.getElementById('rpeLevelHead');
+    if (!head) return;
+    var u = readCurrentUser();
+    var paint = function (wkg, basis) {
+      var m = cycle(wkg, basis);
+      head.className = 'wkg-level rpe-level-head wkg-level--' + m.level.key;
+      head.style.setProperty('--lv', m.hasValue ? m.level.color : '#94a3b8');
+      head.style.setProperty('--lv-ink', m.hasValue ? m.level.ink : '#475569');
+      var set = function (id, v) { var el = w.document.getElementById(id); if (el) el.textContent = v; };
+      set('rpeLevelValue', m.value);
+      set('rpeLevelUnit', m.unit);
+      set('rpeLevelChip', m.hasValue ? 'Lv.' + (m.index + 1) + ' ' + m.level.label : '레벨 미측정');
+      set('rpeLevelNext', m.nextText);
+      var slot = w.document.getElementById('rpeLevelLadder');
+      if (slot) slot.innerHTML = ladderHtml(m, m.hasValue ? m.levels.length + '단계 중 ' + (m.index + 1) + '단계 ' + m.level.label : '레벨 미측정');
+    };
+    paint(profileWkg(u), 'FTP');
+    if (u && u.id) fetch20(u.id).then(function (v) { if (v) paint(v, '20분'); });
+  }
+
+  var api = { fillRpeHead: fillRpeHead, cycle: cycle, run: run, html: html, fill: fill, fetch20: fetch20, fillCyclePopup: fillCyclePopup, chipHtml: chipHtml, toneOf: toneOf, CYCLE: CYCLE, RUN: RUN };
   w.stelvioLevel = api;
 })(window);
