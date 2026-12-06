@@ -8,13 +8,22 @@
   var ai = w.stelvioAI;
   if (!ai) return;
 
-  var NOW = '#2a78d6', SECOND = '#eb6834', PREV = '#c3c9d3', INK = '#111827', MUTED = '#6b7280', GRID = '#e5e7eb';
-  var PLAN = {
-    rest: { label: '휴식', color: '#e5e7eb', h: 8 },
-    easy: { label: '가볍게', color: '#b7d3f5', h: 24 },
-    moderate: { label: '중간', color: '#5e9be3', h: 40 },
-    hard: { label: '강하게', color: '#1c5cab', h: 56 }
-  };
+  var NOW = '#3b82f6', SECOND = '#f97316', PREV = '#d1d5db', INK = '#111827', MUTED = '#6b7280', GRID = '#e5e7eb';
+  /* 대시보드 "파워 영역별 누적시간"과 같은 존 색(원색이 아닌 55% 투명도). 심박 존은 Z4·Z5 색만 다르다 */
+  var ZONE_RGB = { Z1: '156,163,175', Z2: '59,130,246', Z3: '34,197,94', Z4: '234,179,8', Z5: '249,115,22', Z6: '239,68,68', Z7: '168,85,247' };
+  var HR_ZONE_RGB = { Z1: '156,163,175', Z2: '59,130,246', Z3: '34,197,94', Z4: '249,115,22', Z5: '239,68,68' };
+  var BLUE_RGB = '59,130,246';
+  function rgba(rgb, a) { return 'rgba(' + rgb + ',' + a + ')'; }
+  /** 계획 하루의 존: AI 가 준 zone → 세션 문구의 Zn → 강도(intensity) 순으로 추정. 휴식은 'rest' */
+  var INTENSITY_ZONE = { rest: 'rest', easy: 'Z2', moderate: 'Z3', hard: 'Z5' };
+  function zoneOf(d) {
+    var z = String((d && d.zone) || '').toUpperCase();
+    if (z === 'REST') return 'rest';
+    if (ZONE_RGB[z]) return z;
+    var m = /Z([1-7])/i.exec(String((d && d.session) || ''));
+    if (m) return 'Z' + m[1];
+    return INTENSITY_ZONE[d && d.intensity] || 'Z2';
+  }
 
   /* ---------------- 진행률 스피너 ---------------- */
   /** 실제 진행률을 알 수 없어 예상 시간으로 환산: 예상 시간에 90%, 이후 99% 에 천천히 접근 */
@@ -134,7 +143,7 @@
       if (sum(a) > 0) {
         out.intensity = {
           note: '최근 4주 훈련 시간의 ' + (a[0] + a[1]) + '%가 저강도(Z1~Z2)입니다' + (sum(b) > 0 ? '(직전 4주 ' + (b[0] + b[1]) + '%)' : '') + '. 진한 막대가 최근 4주, 연한 막대가 직전 4주입니다.',
-          title: usePower ? '강도 분포(파워 존)' : '강도 분포(심박 존)', kind: 'pairs',
+          title: usePower ? '강도 분포(파워 존)' : '강도 분포(심박 존)', kind: 'pairs', zones: true, hr: !usePower,
           stat: (a[0] + a[1]) + '%', statLabel: '최근 4주 저강도(Z1~Z2) 비율', unit: '%',
           names: ['최근 4주', '직전 4주'],
           rows: keys.map(function (k, i) { return { label: k.toUpperCase(), a: a[i], b: b[i] }; })
@@ -171,26 +180,44 @@
   }
 
   /* ---------------- 그래프 ---------------- */
-  var W = 320, H = 120;
+  var W = 320, H = 136, ML = 34, MR = 6, MT = 6, MB = 4, PW = W - ML - MR, PH = H - MT - MB;
 
-  /** 막대·선 공용: 누르거나 올리면 그 지점의 값을 위에 표시 */
+  function fmt(v, span) {
+    var a = Math.abs(v);
+    if (span < 1) return String(round(v, 2));
+    return a >= 1000 ? round(v / 1000, 1) + 'k' : String(a >= 10 && span >= 4 ? Math.round(v) : round(v, 1));
+  }
+
+  /** 선택한 지점 안내(대시보드 그래프와 같은 흰 패널 + 테두리) */
+  function Chip(props) {
+    var h = w.React.createElement;
+    return h('div', { style: { display: 'flex', justifyContent: 'center', marginBottom: 6, pointerEvents: 'none' } },
+      h('div', { style: { background: 'rgba(255,255,255,.96)', border: '1.5px solid ' + props.accent, borderRadius: 8, padding: '4px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 2px 8px rgba(0,0,0,.09)', minWidth: 110 } },
+        h('span', { style: { fontSize: 12, fontWeight: 700, color: '#374151' } }, props.title),
+        h('span', { style: { fontSize: 11, color: MUTED, marginTop: 1, display: 'flex', flexWrap: 'wrap', gap: '2px 10px', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' } }, props.children)));
+  }
+
+  /** 막대·선 공용: 누르거나 올리면 그 지점의 값을 위 패널에 표시 */
   function Plot(props) {
     var React = w.React, h = React.createElement, c = props.chart;
-    var sel = React.useState(c.labels.length - 1), i = Math.min(sel[0], c.labels.length - 1);
-    var n = c.labels.length, step = W / n;
-    var all = c.kind === 'bar' ? c.values : [].concat.apply([], c.series.map(function (s) { return s.values; })).filter(function (v) { return v != null; });
+    var sel = React.useState(c.labels.length - 1), n = c.labels.length, i = Math.min(sel[0], n - 1);
+    var isBar = c.kind === 'bar', step = PW / n;
+    var all = isBar ? c.values : [].concat.apply([], c.series.map(function (s) { return s.values; })).filter(function (v) { return v != null; });
     var max = Math.max.apply(null, all.concat([1])), min = c.fit ? Math.min.apply(null, all) : 0;
-    if (c.fit) { var pad = (max - min) * 0.15 || 0.1; max += pad; min -= pad; }
-    function x(k) { return step * k + step / 2; }
-    function y(v) { return H - 4 - ((v - min) / (max - min || 1)) * (H - 12); }
-    var marks = [0.5, 1].map(function (f) {
-      return h('line', { key: 'g' + f, x1: 0, x2: W, y1: y(min + (max - min) * f), y2: y(min + (max - min) * f), stroke: GRID, strokeWidth: 1 });
+    if (c.fit) { var pad = (max - min) * 0.15 || 0.1; max += pad; min -= pad; } else max *= 1.1;
+    var span = max - min || 1;
+    function x(k) { return ML + step * k + step / 2; }
+    function y(v) { return MT + PH - ((v - min) / span) * PH; }
+    var marks = [];
+    [0, 0.5, 1].forEach(function (f) {
+      var v = min + span * f;
+      marks.push(h('line', { key: 'g' + f, x1: ML, x2: W - MR, y1: y(v), y2: y(v), stroke: f ? GRID : '#d1d5db', strokeWidth: 1, strokeDasharray: f ? '3 3' : undefined }));
+      marks.push(h('text', { key: 't' + f, x: ML - 6, y: y(v), textAnchor: 'end', dominantBaseline: 'middle', fontSize: 10, fill: MUTED }, fmt(v, span)));
     });
-    marks.push(h('line', { key: 'base', x1: 0, x2: W, y1: H - 4, y2: H - 4, stroke: '#9ca3af', strokeWidth: 1 }));
-    if (c.kind === 'bar') {
+    if (isBar) {
       c.values.forEach(function (v, k) {
-        var bw = Math.max(2, step - 2), top = y(v), r = Math.min(4, bw / 2, H - 4 - top);
-        if (v > 0) marks.push(h('path', { key: 'b' + k, d: 'M' + (x(k) - bw / 2) + ',' + (H - 4) + 'V' + (top + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'h' + (bw - 2 * r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + (H - 4) + 'Z', fill: NOW, opacity: k === i ? 1 : 0.55 }));
+        var bw = Math.max(3, step * 0.66), top = y(v), base = y(min), r = Math.min(6, bw / 2, Math.max(0, base - top));
+        if (v > 0) marks.push(h('path', { key: 'b' + k, d: 'M' + (x(k) - bw / 2) + ',' + base + 'V' + (top + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'h' + (bw - 2 * r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + base + 'Z', fill: rgba(BLUE_RGB, k === i ? 0.85 : 0.5) }));
       });
     } else {
       c.series.forEach(function (s, si) {
@@ -200,60 +227,81 @@
           d += (pen ? 'L' : 'M') + x(k) + ',' + y(v);
           pen = true;
         });
-        marks.push(h('path', { key: 'l' + si, d: d, fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' }));
+        marks.push(h('path', { key: 'l' + si, d: d, fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round', opacity: 0.85 }));
         if (s.values[i] != null) marks.push(h('circle', { key: 'd' + si, cx: x(i), cy: y(s.values[i]), r: 4, fill: s.color, stroke: '#fff', strokeWidth: 2 }));
       });
-      marks.push(h('line', { key: 'cross', x1: x(i), x2: x(i), y1: 4, y2: H - 4, stroke: '#9ca3af', strokeDasharray: '3 3' }));
+      marks.push(h('line', { key: 'cross', x1: x(i), x2: x(i), y1: MT, y2: MT + PH, stroke: '#9ca3af', strokeWidth: 1.5, strokeDasharray: '6 4' }));
     }
     function pick(e) {
       var box = e.currentTarget.getBoundingClientRect();
-      sel[1](Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
+      var px = ((e.clientX - box.left) / box.width) * W;
+      sel[1](Math.max(0, Math.min(n - 1, Math.floor(((px - ML) / PW) * n))));
     }
-    var readout = c.kind === 'bar'
+    var readout = isBar
       ? [h('span', { key: 'v' }, h('b', { style: { color: INK } }, String(c.values[i])), ' ' + c.unit)]
       : c.series.map(function (s) {
         return h('span', { key: s.name, style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
-          h('i', { style: { width: 10, height: 3, borderRadius: 2, background: s.color } }), s.name, ' ',
+          h('i', { style: { width: 8, height: 8, borderRadius: 4, background: s.color, opacity: 0.85 } }), s.name, ' ',
           h('b', { style: { color: INK } }, s.values[i] == null ? '–' : String(s.values[i])));
       });
-    var axis = { fontSize: 11, color: MUTED, display: 'flex', justifyContent: 'space-between' };
+    var axis = { fontSize: 10.5, color: MUTED, display: 'flex', justifyContent: 'space-between', paddingLeft: (ML / W) * 100 + '%', paddingRight: (MR / W) * 100 + '%' };
     return h('div', null,
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11.5, color: MUTED, marginBottom: 6, fontVariantNumeric: 'tabular-nums' } },
-        h('span', { key: 't' }, c.labels[i]), readout),
+      h(Chip, { accent: isBar ? NOW + '99' : c.series[0].color + '99', title: c.labels[i] }, readout),
       h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': c.title + ' 그래프', onPointerMove: pick, onPointerDown: pick, style: { display: 'block', touchAction: 'pan-y', cursor: 'crosshair' } }, marks),
-      h('div', { style: axis }, h('span', null, c.labels[0]), h('span', null, c.labels[n - 1])));
+      h('div', { style: axis }, h('span', null, c.labels[0]), n > 2 ? h('span', null, c.labels[Math.floor((n - 1) / 2)]) : null, h('span', null, c.labels[n - 1])));
   }
 
-  /** 두 기간을 나란히 비교하는 가로 막대 */
+  /** 두 기간을 나란히 비교하는 가로 막대. 존 항목은 대시보드와 같은 존 색 원형 표시 */
   function Pairs(props) {
-    var h = w.React.createElement, c = props.chart;
+    var React = w.React, h = React.createElement, c = props.chart;
+    var sel = React.useState(0), i = Math.min(sel[0], c.rows.length - 1);
+    var palette = c.hr ? HR_ZONE_RGB : ZONE_RGB;
     var max = Math.max.apply(null, c.rows.map(function (r) { return Math.max(r.a, r.b); }).concat([1]));
-    function bar(v, color, thin) { return h('div', { style: { height: thin ? 5 : 9, width: Math.max(v ? 1 : 0, (v / max) * 100) + '%', background: color, borderRadius: '0 4px 4px 0' } }); }
+    function rgbOf(r) { return c.zones ? palette[r.label] || BLUE_RGB : BLUE_RGB; }
+    function bar(v, color, thin) { return h('div', { style: { height: thin ? 5 : 10, width: Math.max(v ? 1 : 0, (v / max) * 100) + '%', background: color, borderRadius: '0 6px 6px 0' } }); }
+    var r0 = c.rows[i];
     return h('div', null,
-      h('div', { style: { display: 'flex', gap: 12, fontSize: 11.5, color: MUTED, marginBottom: 8 } },
-        [NOW, PREV].map(function (col, k) {
+      h(Chip, { accent: rgba(rgbOf(r0), 0.7), title: r0.label },
+        h('span', { key: 'a' }, c.names[0] + ' ', h('b', { style: { color: INK } }, r0.a + c.unit)),
+        h('span', { key: 'b' }, c.names[1] + ' ', h('b', { style: { color: INK } }, r0.b + c.unit))),
+      h('div', { style: { display: 'flex', gap: 12, fontSize: 11, color: MUTED, marginBottom: 8 } },
+        [rgba(BLUE_RGB, 0.55), PREV].map(function (col, k) {
           return h('span', { key: k, style: { display: 'inline-flex', alignItems: 'center', gap: 5 } }, h('i', { style: { width: 10, height: 10, borderRadius: 3, background: col } }), c.names[k]);
         })),
-      c.rows.map(function (r) {
-        return h('div', { key: r.label, style: { display: 'grid', gridTemplateColumns: '34px 1fr 86px', alignItems: 'center', gap: 8, marginBottom: 7 } },
-          h('span', { style: { fontSize: 11.5, fontWeight: 700, color: INK } }, r.label),
-          h('div', { style: { display: 'grid', gap: 2 } }, bar(r.a, NOW), bar(r.b, PREV, true)),
-          h('span', { style: { fontSize: 11.5, color: MUTED, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } },
+      c.rows.map(function (r, k) {
+        var rgb = rgbOf(r), on = k === i;
+        return h('div', { key: r.label, onPointerDown: function () { sel[1](k); }, style: { display: 'grid', gridTemplateColumns: '30px 1fr 74px', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer' } },
+          c.zones
+            ? h('span', { style: { width: 24, height: 24, borderRadius: 12, background: rgba(rgb, 0.55), border: '1px solid ' + (on ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.08)'), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#1f2937' } }, r.label)
+            : h('span', { style: { fontSize: 11.5, fontWeight: 700, color: INK } }, r.label),
+          h('div', { style: { display: 'grid', gap: 2, padding: '3px 0', borderBottom: '1px dashed ' + GRID } }, bar(r.a, rgba(rgb, on ? 0.85 : 0.55)), bar(r.b, PREV, true)),
+          h('span', { style: { fontSize: 11, color: MUTED, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } },
             h('b', { style: { color: INK } }, r.a + c.unit), ' / ' + r.b + c.unit));
       }));
   }
 
+  /** 앞으로 7일: 요일 줄은 고정, 존별 색 막대(높이=존), 존 표시, 세션 설명은 아래로 길어진다 */
+  var ZONE_H = { rest: 6, Z1: 14, Z2: 24, Z3: 34, Z4: 44, Z5: 54, Z6: 64, Z7: 72 };
   function PlanStrip(props) {
-    var h = w.React.createElement;
-    return h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(' + props.plan.length + ',1fr)', gap: 4, alignItems: 'end' } },
-      props.plan.map(function (d, i) {
-        var p = PLAN[d.intensity] || PLAN.easy;
-        return h('div', { key: i, style: { textAlign: 'center', minWidth: 0 } },
-          h('div', { style: { height: 56, display: 'flex', alignItems: 'flex-end' } }, h('div', { style: { width: '100%', height: p.h, background: p.color, borderRadius: '4px 4px 0 0' } })),
-          h('div', { style: { fontSize: 12, fontWeight: 700, color: INK, marginTop: 5 } }, d.day),
-          h('div', { style: { fontSize: 10.5, color: MUTED } }, p.label),
-          h('div', { style: { fontSize: 10.5, color: INK, wordBreak: 'keep-all', lineHeight: 1.35, marginTop: 3 } }, d.session));
-      }));
+    var h = w.React.createElement, plan = props.plan, n = plan.length;
+    var zones = plan.map(zoneOf);
+    var row = function (key, cell) { return plan.map(function (d, i) { return h('div', { key: key + i, style: cell(d, i, zones[i]) }, null); }); };
+    function cells(key, make, style) {
+      return plan.map(function (d, i) { return h('div', { key: key + i, style: Object.assign({ minWidth: 0, textAlign: 'center' }, style) }, make(d, zones[i], i)); });
+    }
+    return h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(' + n + ', minmax(0, 1fr))', columnGap: 4, rowGap: 0 } },
+      cells('b', function (d, z) {
+        return z === 'rest'
+          ? h('div', { style: { width: '100%', height: ZONE_H.rest, background: rgba('156,163,175', 0.3), borderRadius: 3 } })
+          : h('div', { style: { width: '100%', height: ZONE_H[z], background: rgba(ZONE_RGB[z], 0.55), borderRadius: '6px 6px 0 0' } });
+      }, { height: 76, display: 'flex', alignItems: 'flex-end', borderBottom: '1px solid #d1d5db' }),
+      cells('d', function (d) { return d.day; }, { fontSize: 12.5, fontWeight: 800, color: INK, paddingTop: 7 }),
+      cells('z', function (d, z) {
+        return z === 'rest'
+          ? h('span', { style: { fontSize: 10.5, color: MUTED } }, '휴식')
+          : h('span', { style: { width: 24, height: 24, borderRadius: 12, background: rgba(ZONE_RGB[z], 0.55), border: '1px solid rgba(0,0,0,.1)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#1f2937' } }, z);
+      }, { paddingTop: 5, height: 29, display: 'flex', alignItems: 'center', justifyContent: 'center' }),
+      cells('s', function (d) { return d.session; }, { fontSize: 10.5, color: '#374151', lineHeight: 1.4, wordBreak: 'keep-all', overflowWrap: 'anywhere', paddingTop: 4 }));
   }
 
   /** 설명 접기/펼치기(+ / −) */
@@ -343,5 +391,5 @@
 
   ai.Report = Report;
   ai.Insight = Insight;
-  ai.charts = { buildCharts: buildCharts, percent: percent, dailyLoad: dailyLoad, splitInsight: splitInsight, sectionKey: sectionKey };
+  ai.charts = { buildCharts: buildCharts, percent: percent, dailyLoad: dailyLoad, splitInsight: splitInsight, sectionKey: sectionKey, zoneOf: zoneOf };
 })(window);

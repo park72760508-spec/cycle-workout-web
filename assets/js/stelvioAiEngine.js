@@ -229,8 +229,8 @@
         plan: {
           type: 'array', description: '오늘부터 7일, 하루 1개',
           items: {
-            type: 'object', additionalProperties: false, required: ['day', 'intensity', 'session'],
-            properties: { day: { type: 'string', description: '요일 한 글자' }, intensity: { type: 'string', enum: ['rest', 'easy', 'moderate', 'hard'] }, session: { type: 'string', description: '8자 이내' } }
+            type: 'object', additionalProperties: false, required: ['day', 'intensity', 'zone', 'session'],
+            properties: { day: { type: 'string', description: '요일 한 글자' }, intensity: { type: 'string', enum: ['rest', 'easy', 'moderate', 'hard'] }, zone: { type: 'string', enum: ['rest', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'Z7'], description: '그날 주된 훈련 존(휴식은 rest)' }, session: { type: 'string', description: '훈련 내용(예: 스위트스팟 2x15분)' } }
           }
         },
         actions: { type: 'array', items: STR, description: '우선순위 순 실행 항목 3~5개' },
@@ -248,7 +248,7 @@
       'sections 는 다음 순서로 작성하고 항목마다 4~8문장: 부하와 피로(급성·만성 부하, 준비도) / 12주 훈련 추세 / 강도 분포 / ' +
       (isRun ? '심박 대비 페이스 효율' : '파워 프로필과 심박 효율') + ' / 한계 요인과 성장 기회 / 회복과 부상 위험 / 앞으로 7일 계획' +
       (isRun ? ' / 오늘의 러닝 프로그램(웜업·본운동·쿨다운을 단계별 시간과 페이스로)' : '') + '.\n' +
-      'key 는 위 순서대로 load, trend, intensity, efficiency, limiter, recovery, plan' + (isRun ? ', run_program' : '') + ' 입니다. 화면에는 항목마다 그래프가 함께 표시됩니다. plan 배열에는 7일 계획을 하루씩 넣습니다.\n' +
+      'key 는 위 순서대로 load, trend, intensity, efficiency, limiter, recovery, plan' + (isRun ? ', run_program' : '') + ' 입니다. 화면에는 항목마다 그래프가 함께 표시됩니다. plan 배열에는 7일 계획을 하루씩 넣고, 하루마다 주된 훈련 존(zone)을 정확히 지정합니다.\n' +
       'recommended_workout 은 허용 목록 중 하나를 그대로 고릅니다. condition_score·VO2max 는 주어진 값을 그대로 인용합니다.';
     var r = await ask(system, {
       today: daysAgo(0),
