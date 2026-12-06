@@ -370,6 +370,7 @@
     var statsRef = useRef(stats);
     var lastCoachTriggerKeyRef = useRef('');
     var coachDataRef = useRef(null);
+    var aiEngine = window.stelvioAI && window.stelvioAI.useEngine ? window.stelvioAI.useEngine() : 'gemini';
 
     useEffect(function syncStatsRef() {
       statsRef.current = stats;
@@ -1063,7 +1064,8 @@
         if (
           lastCoachTriggerKeyRef.current === coachAnalysisTriggerKey &&
           coachDataRef.current &&
-          coachDataRef.current.sport_category === 'run'
+          coachDataRef.current.sport_category === 'run' &&
+          (!window.stelvioAI || !window.stelvioAI.engineOf || window.stelvioAI.engineOf(coachDataRef.current) === aiEngine)
         ) {
           return;
         }
@@ -1076,11 +1078,12 @@
           cached = window.getRunDashboardCoachDailyCache(userProfile.id, todayStr);
         }
         lastCoachTriggerKeyRef.current = coachAnalysisTriggerKey;
-        if (cached && isAcceptableRunCoachCache(cached)) {
-          setCoachData(normalizeRunCoachAnalysis(cached));
-          setAiLoading(false);
-          return;
-        }
+        var saved = cached && isAcceptableRunCoachCache(cached)
+          ? Object.assign({}, normalizeRunCoachAnalysis(cached), { engine_tab: aiEngine })
+          : null;
+        setCoachData(function(prev) {
+          return window.stelvioAI && window.stelvioAI.pickShown ? window.stelvioAI.pickShown(prev, saved, aiEngine) : saved || prev;
+        });
         setAiLoading(false);
         return;
       }
@@ -1142,7 +1145,7 @@
             maxRetries: 2,
             useStreaming: quotaCooldownSec <= 0,
             forceApi: retryCoach > 0,
-            engine: window.stelvioAI ? window.stelvioAI.get() : 'gemini',
+            engine: aiEngine,
             sportCategory: 'run',
             hexagonContext: hexagonCoachContext,
             weeklyRtssGoal: currentStats.weeklyRtssGoal,
@@ -1182,6 +1185,7 @@
             analysis = normalizeRunCoachAnalysis(analysis);
           }
 
+          if (analysis) analysis = Object.assign({}, analysis, { engine_tab: aiEngine });
           setCoachData(analysis);
           setStreamingComment(null);
           lastCoachTriggerKeyRef.current = coachAnalysisTriggerKey;
@@ -1202,6 +1206,7 @@
             coach_comment: (userProfile.name || '사용자') + '님, AI 분석 중 오류가 발생했습니다.',
             recommended_workout: 'Recovery Jog (Z1)',
             error_reason: (e && e.message) || '분석 실패',
+            engine_tab: aiEngine,
             sport_category: 'run'
           }));
         } finally {
@@ -1211,7 +1216,7 @@
           setRetryCoach(0);
         }
       })();
-    }, [coachAnalysisTriggerKey, runConditionAnalysis, retryCoach, userProfile && userProfile.id, runLeaderboardCoachReady]);
+    }, [coachAnalysisTriggerKey, runConditionAnalysis, retryCoach, userProfile && userProfile.id, runLeaderboardCoachReady, aiEngine]);
 
     return {
       userProfile,

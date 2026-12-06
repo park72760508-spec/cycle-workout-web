@@ -155,6 +155,8 @@
     var coachData = _useState8[0];
     var setCoachData = _useState8[1];
 
+    var aiEngine = window.stelvioAI && window.stelvioAI.useEngine ? window.stelvioAI.useEngine() : 'gemini';
+
     var _useState9 = useState(false);
     var runConditionAnalysis = _useState9[0];
     var setRunConditionAnalysis = _useState9[1];
@@ -1003,11 +1005,12 @@
             : (typeof window.getDashboardCoachCache === 'function' ? window.getDashboardCoachCache : null);
         if (getCycleCoachCache) {
           var cached = getCycleCoachCache(userProfile.id, todayStr, logsSignature);
-          if (cached && isAcceptableCycleCoachCache(cached)) {
-            setCoachData(Object.assign({}, cached, { sport_category: 'cycle' }));
-            setAiLoading(false);
-            return;
-          }
+          var saved = cached && isAcceptableCycleCoachCache(cached)
+            ? Object.assign({}, cached, { sport_category: 'cycle', engine_tab: aiEngine })
+            : null;
+          setCoachData(function(prev) {
+            return window.stelvioAI && window.stelvioAI.pickShown ? window.stelvioAI.pickShown(prev, saved, aiEngine) : saved || prev;
+          });
         }
         setAiLoading(false);
         return;
@@ -1136,7 +1139,7 @@
             maxRetries: 2,
             useStreaming: quotaCooldownSec <= 0,
             forceApi: retryCoach > 0,
-            engine: window.stelvioAI ? window.stelvioAI.get() : 'gemini',
+            engine: aiEngine,
             onChunk: function(delta, fullText) {
               try {
                 var match = fullText.match(/"coach_comment"\s*:\s*"((?:[^"\\]|\\.)*)/);
@@ -1166,6 +1169,7 @@
             } catch (e) {}
           }
 
+          if (analysis) analysis.engine_tab = aiEngine;
           setCoachData(Object.assign({}, analysis, { sport_category: 'cycle' }));
           setStreamingComment(null);
           if (analysis && !analysis.error_reason) {
@@ -1184,7 +1188,8 @@
             vo2max_estimate: 40,
             coach_comment: (userProfile.name || '사용자') + '님, AI 분석 중 오류가 발생했습니다.',
             recommended_workout: 'Active Recovery (Z1)',
-            error_reason: (e && e.message) || '분석 실패'
+            error_reason: (e && e.message) || '분석 실패',
+            engine_tab: aiEngine
           });
         } finally {
           setAiLoading(false);
@@ -1193,7 +1198,7 @@
           setRetryCoach(0);
         }
       })();
-    }, [coachAnalysisTriggerKey, runConditionAnalysis, retryCoach, userProfile && userProfile.id]);
+    }, [coachAnalysisTriggerKey, runConditionAnalysis, retryCoach, userProfile && userProfile.id, aiEngine]);
 
     return {
       userProfile,

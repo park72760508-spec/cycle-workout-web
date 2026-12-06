@@ -80,6 +80,20 @@
     return [s.RSPT, s.TSPT, s.PCH, s.CLMB, s.TTST, s.ALLR].map(function(v) { return (v != null ? Number(v) : 0).toFixed(1); }).join('_');
   }
 
+  /** 기본분석·심층분석 결과는 따로 저장 */
+  function coachEngine(d) { return (d && (d.engine_tab || d.analysis_engine)) === 'claude' ? 'claude' : 'gemini'; }
+  function currentEngine() { return window.stelvioAI ? window.stelvioAI.get() : 'gemini'; }
+  function coachSlot(key, data) { return coachEngine(data) === 'claude' ? key + '|claude' : key; }
+  function readCoach(key) {
+    var engine = currentEngine();
+    if (engine === 'claude') {
+      var deep = getCached(key + '|claude');
+      if (deep) return deep;
+    }
+    var data = getCached(key); // 이전 버전은 두 결과를 같은 칸에 저장
+    return data && coachEngine(data) === engine ? data : null;
+  }
+
   function getCacheKey(type, userId, extra) {
     return CACHE_PREFIX + type + '_v' + CACHE_VERSION + '_' + (userId || '') + (extra ? '_' + extra : '');
   }
@@ -184,16 +198,16 @@
    */
   window.getRunDashboardCoachCache = function(userId, todayStr, logsSignature) {
     var key = getCacheKey('coach', userId, todayStr + '_' + (logsSignature || ''));
-    var data = getCached(key);
+    var data = readCoach(key);
     return isStoredRunCoachPayload(data) ? data : null;
   };
 
   window.setRunDashboardCoachCache = function(userId, todayStr, logsSignature, coachData) {
     var key = getCacheKey('coach', userId, todayStr + '_' + (logsSignature || ''));
     var payload = tagRunCoachPayload(coachData);
-    var ok = setCache(key, payload);
+    var ok = setCache(coachSlot(key, payload), payload);
     if (payload && todayStr) {
-      setCache(getCacheKey('coach_daily', userId, todayStr), payload);
+      setCache(coachSlot(getCacheKey('coach_daily', userId, todayStr), payload), payload);
     }
     return ok;
   };
@@ -201,7 +215,7 @@
   /** 오늘(local) 날짜 기준 일별 컨디션 캐시 — 프로그램 재구동 시 수동 분석 없이 복원 */
   window.getRunDashboardCoachDailyCache = function(userId, todayStr) {
     if (!userId || !todayStr) return null;
-    var daily = getCached(getCacheKey('coach_daily', userId, todayStr));
+    var daily = readCoach(getCacheKey('coach_daily', userId, todayStr));
     if (daily && isStoredRunCoachPayload(daily)) return daily;
     var fallback = findLatestCoachCacheForDate(userId, todayStr);
     return isStoredRunCoachPayload(fallback) ? fallback : null;
@@ -229,6 +243,7 @@
         } catch (e2) {}
       }
       if (!payload || !payload.data || !isStoredRunCoachPayload(payload.data)) return;
+      if (coachEngine(payload.data) !== currentEngine()) return;
       var at = payload.cachedAt || '';
       if (!best || at >= bestAt) {
         best = payload.data;
@@ -245,14 +260,14 @@
       Object.keys(sessionStorage).forEach(considerKey);
     } catch (e3) {}
     if (best) {
-      setCache(getCacheKey('coach_daily', userId, todayStr), best);
+      setCache(coachSlot(getCacheKey('coach_daily', userId, todayStr), best), best);
     }
     return best;
   }
 
   window.setRunDashboardCoachDailyCache = function(userId, todayStr, coachData) {
     if (!userId || !todayStr) return false;
-    return setCache(getCacheKey('coach_daily', userId, todayStr), tagRunCoachPayload(coachData));
+    return setCache(coachSlot(getCacheKey('coach_daily', userId, todayStr), coachData), tagRunCoachPayload(coachData));
   };
 
   /** 수동 재분석 시 해당 사용자 RUN 컨디션 캐시 전체 삭제 */

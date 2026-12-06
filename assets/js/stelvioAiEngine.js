@@ -24,6 +24,28 @@
   }
   if (core() && core().keyReady) core().keyReady.then(notify);
 
+  /* ---------------- 엔진별 저장 결과 ---------------- */
+  /** 결과가 어느 탭(기본/심층) 것인지 */
+  function engineOf(d) { return (d && (d.engine_tab || d.analysis_engine)) === 'claude' ? 'claude' : 'gemini'; }
+  /** 화면에 보일 결과: 그 탭의 저장 결과. 같은 탭의 방금 실패 안내는 유지, 다른 탭 결과는 남기지 않는다 */
+  function pickShown(prev, saved, engine) {
+    var same = !!prev && engineOf(prev) === engine;
+    if (same && prev.error_reason) return prev;
+    return saved || (same ? prev : null);
+  }
+  /** 선택된 엔진(바뀌면 다시 그림) */
+  function useEngine() {
+    var React = w.React, state = React.useState(get());
+    React.useEffect(function () {
+      function on() { state[1](get()); }
+      on();
+      w.addEventListener(EVT, on);
+      w.addEventListener('stelvio-claude-apikey-changed', on);
+      return function () { w.removeEventListener(EVT, on); w.removeEventListener('stelvio-claude-apikey-changed', on); };
+    }, []);
+    return state[0];
+  }
+
   /* ---------------- 화면 ---------------- */
   /** 환경설정을 열고 Claude API 키 입력칸으로 이동 */
   function openKeySettings() {
@@ -66,7 +88,6 @@
         }
       }, h('img', { src: 'assets/img/' + icon + '?v=20261111', alt: '', style: { width: 18, height: 18, filter: disabled ? 'grayscale(1)' : 'none' } }), label);
     }
-    var stale = props.onRerun && props.resultEngine && props.resultEngine !== engine;
     return h('div', { style: { width: '100%', maxWidth: 320, margin: '0 auto 12px' } },
       h('div', { role: 'radiogroup', 'aria-label': 'AI 분석 엔진', style: { display: 'flex', gap: 4, padding: 4, background: '#eef0f4', borderRadius: 999 } },
         option('gemini', '기본분석', 'gemini-icon.svg', false),
@@ -77,12 +98,7 @@
           type: 'button',
           onClick: function (e) { e.preventDefault(); e.stopPropagation(); openKeySettings(); },
           style: { border: 0, background: 'none', padding: '6px 2px', color: '#1d4ed8', fontSize: 11, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }
-        }, '(API키 등록하기)')),
-      stale ? h('button', {
-        type: 'button',
-        onClick: function (e) { e.preventDefault(); e.stopPropagation(); props.onRerun(); },
-        style: { display: 'block', margin: '6px auto 0', minHeight: 36, padding: '0 16px', borderRadius: 999, border: '1px solid #cbd5e1', background: '#fff', color: '#111827', fontSize: 13, fontWeight: 700, cursor: 'pointer' }
-      }, (engine === 'claude' ? '심층분석' : '기본분석') + '으로 다시 분석') : null);
+        }, '(API키 등록하기)')));
   }
 
   /* ---------------- 장기 데이터 요약(12주·1년) ---------------- */
@@ -317,7 +333,7 @@
 
   w.stelvioAI = {
     get: get, set: set, hasKey: hasKey, Switch: Switch, history: history,
-    coach: coach, insightCycle: insightCycle, insightRun: insightRun, startWorkout: startWorkout,
+    engineOf: engineOf, pickShown: pickShown, useEngine: useEngine, coach: coach, insightCycle: insightCycle, insightRun: insightRun, startWorkout: startWorkout,
     weeklyTotals: weeklyTotals, autoOptions: autoOptions
   };
 })(window);

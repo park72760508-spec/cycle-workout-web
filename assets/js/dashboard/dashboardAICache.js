@@ -80,6 +80,20 @@
     return [s.RSPT, s.TSPT, s.PCH, s.CLMB, s.TTST, s.ALLR].map(function(v) { return (v != null ? Number(v) : 0).toFixed(1); }).join('_');
   }
 
+  /** 기본분석·심층분석 결과는 따로 저장 */
+  function coachEngine(d) { return (d && (d.engine_tab || d.analysis_engine)) === 'claude' ? 'claude' : 'gemini'; }
+  function currentEngine() { return window.stelvioAI ? window.stelvioAI.get() : 'gemini'; }
+  function coachSlot(key, data) { return coachEngine(data) === 'claude' ? key + '|claude' : key; }
+  function readCoach(key) {
+    var engine = currentEngine();
+    if (engine === 'claude') {
+      var deep = getCached(key + '|claude');
+      if (deep) return deep;
+    }
+    var data = getCached(key); // 이전 버전은 두 결과를 같은 칸에 저장
+    return data && coachEngine(data) === engine ? data : null;
+  }
+
   function getCacheKey(type, userId, extra) {
     return CACHE_PREFIX + type + '_v' + CACHE_VERSION + '_' + (userId || '') + (extra ? '_' + extra : '');
   }
@@ -151,7 +165,7 @@
    */
   window.getCycleDashboardCoachCache = function(userId, todayStr, logsSignature) {
     var key = getCacheKey('coach', userId, todayStr + '_' + (logsSignature || ''));
-    return getCached(key);
+    return readCoach(key);
   };
 
   window.setCycleDashboardCoachCache = function(userId, todayStr, logsSignature, coachData) {
@@ -159,7 +173,7 @@
     var payload = coachData && typeof coachData === 'object'
       ? Object.assign({}, coachData, { sport_category: 'cycle' })
       : coachData;
-    return setCache(key, payload);
+    return setCache(coachSlot(key, payload), payload);
   };
 
   /** @deprecated CYCLE 대시보드 호환 — RUN 캐시와 혼용 금지 */

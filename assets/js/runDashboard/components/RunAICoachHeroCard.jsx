@@ -95,19 +95,9 @@
     var engine = ai ? ai.get() : 'gemini';
     var engineState = React.useState(0); // 엔진 전환 시 다시 그리기
 
-    function rerun() {
-      try {
-        var uid = String(userProfile.id || '');
-        if (uid && typeof window.clearRunDashboardCoachCacheForUser === 'function') window.clearRunDashboardCoachCacheForUser(uid);
-      } catch (e2) {}
-      if (typeof setRetryCoach === 'function') setRetryCoach(function(prev) { return (prev || 0) + 1; });
-      if (typeof setRunConditionAnalysis === 'function') setRunConditionAnalysis(true);
-    }
-    function engineSwitch(resultEngine) {
+    function engineSwitch() {
       return ai ? React.createElement(ai.Switch, {
-        onChange: function() { engineState[1](function(n) { return n + 1; }); },
-        resultEngine: resultEngine,
-        onRerun: resultEngine ? rerun : null
+        onChange: function() { engineState[1](function(n) { return n + 1; }); }
       }) : null;
     }
 
@@ -190,7 +180,7 @@
         }
       },
       React.createElement('div', { className: 'p-6 sm:p-8' },
-        engineSwitch(coachData.analysis_engine || 'gemini'),
+        engineSwitch(),
         React.createElement('div', { className: 'flex flex-col items-center' },
           React.createElement('div', { className: 'mb-6' }, CircularEl),
           React.createElement('div', { className: 'text-center mb-1' },
@@ -201,12 +191,6 @@
                 // 버블링 차단: PC 브라우저에서 상위 SPA 화면 전환 로직이 트리거되는 것 방지
                 if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
                 if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                try {
-                  var uid = String((userProfile && userProfile.id) || '');
-                  if (uid && typeof window.clearRunDashboardCoachCacheForUser === 'function') {
-                    window.clearRunDashboardCoachCacheForUser(uid);
-                  }
-                } catch (e2) {}
                 if (typeof setRetryCoach === 'function') setRetryCoach(function(prev) { return (prev || 0) + 1; });
                 if (typeof setRunConditionAnalysis === 'function') setRunConditionAnalysis(true);
               },
@@ -311,12 +295,6 @@
               onClick: function(e) {
                 if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
                 if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                try {
-                  var uid = String(userProfile.id || '');
-                  if (uid && typeof window.clearRunDashboardCoachCacheForUser === 'function') {
-                    window.clearRunDashboardCoachCacheForUser(uid);
-                  }
-                } catch (e2) {}
                 if (typeof setRetryCoach === 'function') setRetryCoach(function(prev) { return (prev || 0) + 1; });
                 if (typeof setRunConditionAnalysis === 'function') setRunConditionAnalysis(true);
               },
