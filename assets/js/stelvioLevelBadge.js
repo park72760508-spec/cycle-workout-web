@@ -279,6 +279,18 @@
       if (slot) slot.innerHTML = ladderHtml(m, m.hasValue ? m.levels.length + '단계 중 ' + (m.index + 1) + '단계 ' + m.level.label : '레벨 미측정');
     };
     paint(profileWkg(u), 'FTP');
+    // 제목 글자 폭을 6칸 바 폭에 맞춘다(10px 로 폭을 재서 비례 계산)
+    var title = w.document.getElementById('rpeLevelTitle'), bar = w.document.getElementById('rpeLevelLadder');
+    if (title && bar) {
+      var fit = function () {
+        var barW = bar.getBoundingClientRect().width;
+        title.style.cssText += ';display:inline-block;white-space:nowrap;font-size:10px';
+        var textW = title.getBoundingClientRect().width;
+        if (barW > 0 && textW > 0) title.style.fontSize = Math.max(11, Math.min(40, 10 * barW / textW)) + 'px';
+      };
+      fit();
+      w.requestAnimationFrame(fit);
+    }
     if (u && u.id) fetch20(u.id).then(function (v) { if (v) paint(v, '20분'); });
   }
 
