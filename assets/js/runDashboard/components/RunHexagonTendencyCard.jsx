@@ -74,6 +74,8 @@
       return window.analyzeStelvioHexagon(paceInput);
     }, [hexagonContext, peakPerformances]);
 
+    var forceAIRef = React.useRef(false); // 다시 분석: 저장 결과를 건너뛴다
+
     useEffect(
       function fetchRunInsightComment() {
         if (!analysis || analysis.runnerTypeId === 'insufficient_data' || !userProfile || !userProfile.id) return;
@@ -110,8 +112,10 @@
         setAiError(false);
         (async function () {
           try {
+            var force = forceAIRef.current;
+            forceAIRef.current = false;
             var cachedHit =
-              typeof window.getDashboardAIRunningInsightCache === 'function'
+              !force && typeof window.getDashboardAIRunningInsightCache === 'function'
                 ? window.getDashboardAIRunningInsightCache(userProfile.id, todayStr, hexSig)
                 : null;
             if (cachedHit && cachedHit.text) {
@@ -336,8 +340,7 @@
                     window.stelvioAI && window.stelvioAI.Insight
                       ? React.createElement(window.stelvioAI.Insight, { text: aiComment })
                       : React.createElement('p', { className: 'text-sm text-gray-700 leading-relaxed whitespace-pre-wrap' }, aiComment),
-                    aiError
-                      ? React.createElement(
+                    React.createElement(
                           'div',
                           { className: 'mt-3 flex justify-center' },
                           React.createElement(
@@ -345,15 +348,15 @@
                             {
                               type: 'button',
                               onClick: function () {
+                                forceAIRef.current = true;
                                 setAiComment('');
                                 setRunAICommentAnalysis(true);
                               },
                               className: 'stelvio-ranking-board-entry-btn'
                             },
-                            'AI 러닝 인사이트 분석'
+                            '오늘 기록 반영해 다시 분석'
                           )
                         )
-                      : null
                   )
           )
         : null;

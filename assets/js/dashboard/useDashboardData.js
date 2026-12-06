@@ -1169,7 +1169,7 @@
             } catch (e) {}
           }
 
-          if (analysis) analysis.engine_tab = aiEngine;
+          if (analysis) { analysis.engine_tab = aiEngine; analysis.analyzed_at = Date.now(); }
           setCoachData(Object.assign({}, analysis, { sport_category: 'cycle' }));
           setStreamingComment(null);
           if (analysis && !analysis.error_reason) {

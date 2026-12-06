@@ -40634,6 +40634,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
       const [aiLoading, setAiLoading] = useState(false);
       const [aiError, setAiError] = useState(false);
       const [runAICommentAnalysis, setRunAICommentAnalysis] = useState(false);
+      const forceAIRef = React.useRef(false); // 다시 분석: 저장 결과를 건너뛴다
       const [aiEngine, setAiEngine] = useState(window.stelvioAI ? window.stelvioAI.get() : 'gemini');
       
       useEffect(function fetchRiderLogs() {
@@ -40710,7 +40711,9 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
         setAiError(false);
         (async function() {
           try {
-            var cached = typeof window.getDashboardAIRidingInsightCache === 'function' ? window.getDashboardAIRidingInsightCache(userProfile.id, todayStr, scoresSig) : null;
+            var force = forceAIRef.current;
+            forceAIRef.current = false;
+            var cached = !force && typeof window.getDashboardAIRidingInsightCache === 'function' ? window.getDashboardAIRidingInsightCache(userProfile.id, todayStr, scoresSig) : null;
             if (cached && cached.text) {
               if (isMounted) { setAiComment(cached.text); setAiError(false); }
             } else {
@@ -40854,17 +40857,15 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
             ) : (
               <div>
                 {window.stelvioAI && window.stelvioAI.Insight ? <window.stelvioAI.Insight text={aiComment} /> : <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap" style={{ overflow: 'visible', wordBreak: 'keep-all' }}>{aiComment}</p>}
-                {aiError && (
-                  <div className="mt-3 flex justify-center">
+                <div className="mt-3 flex justify-center">
                     <button
                       type="button"
-                      onClick={() => { setAiComment(''); setRunAICommentAnalysis(true); }}
+                      onClick={() => { forceAIRef.current = true; setAiComment(''); setRunAICommentAnalysis(true); }}
                       className="stelvio-ranking-board-entry-btn"
                     >
-                      AI 라이딩 인사이트 분석
+                      오늘 기록 반영해 다시 분석
                     </button>
                   </div>
-                )}
               </div>
             )}
           </div>
@@ -46104,8 +46105,8 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <!-- CYCLE PMC (CTL/ATL/TSB) — RUN pmcCalculator와 분리 -->
   <script defer src="assets/js/dashboard/cyclePmcCalculator.js"></script>
   <script defer src="assets/js/dashboard/cycleFitnessTrend.js"></script>
-  <script defer src="assets/js/dashboard/useDashboardData.js?v=20261206tabs"></script>
-  <script src="assets/js/dashboard/components/AICoachHeroCard.jsx?v=20261206tabs" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script defer src="assets/js/dashboard/useDashboardData.js?v=20261206re"></script>
+  <script src="assets/js/dashboard/components/AICoachHeroCard.jsx?v=20261206re" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/dashboard/components/DailyQuickStats.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/stelvio/stelvioGcDisplayWindow.js"></script>
   <script defer src="assets/js/dashboard/stelvioHeptagonRankLog.js"></script>
@@ -46121,11 +46122,11 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/runDashboard/runVo2maxCalculator.js"></script>
   <script defer src="assets/js/runDashboard/runDashboardPace.js"></script>
   <script defer src="assets/js/runDashboard/analyzeStelvioHexagon.js"></script>
-  <script defer src="assets/js/runDashboard/useRunDashboardData.js?v=20261206tabs"></script>
-  <script src="assets/js/runDashboard/components/RunAICoachHeroCard.jsx?v=20261206tabs" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script defer src="assets/js/runDashboard/useRunDashboardData.js?v=20261206re"></script>
+  <script src="assets/js/runDashboard/components/RunAICoachHeroCard.jsx?v=20261206re" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runDashboard/components/RunPaceGradeIndicator.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runDashboard/components/RunDailyQuickStats.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
-  <script src="assets/js/runDashboard/components/RunHexagonTendencyCard.jsx?v=20261206gem" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/runDashboard/components/RunHexagonTendencyCard.jsx?v=20261206re" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script defer src="assets/js/runDashboard/stelvioHexagonRankLog.js"></script>
   <script src="assets/js/runDashboard/components/StelvioHexagonRanksCard.jsx" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script src="assets/js/runDashboard/RunDashboard.jsx?v=20261205lvpop" type="text/babel" data-presets="stelvio-react-classic"></script>

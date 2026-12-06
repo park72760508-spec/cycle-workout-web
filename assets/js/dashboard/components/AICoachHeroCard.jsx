@@ -266,7 +266,7 @@
               )
             )
           ),
-          (hasError || isQuotaInfo) &&
+          
             React.createElement('button', {
               type: 'button',
               onClick: function(e) {
@@ -279,10 +279,12 @@
                 'py-3.5 px-5 rounded-2xl font-semibold active:scale-[0.98] min-h-[52px] ' +
                 (isQuotaInfo && !hasError
                   ? 'bg-sky-100 text-sky-900 hover:bg-sky-200 border border-sky-200'
-                  : 'bg-amber-100 text-amber-800 hover:bg-amber-200')
+                  : hasError ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200')
             },
-              isQuotaInfo && !hasError ? 'AI 코멘트 다시 시도' : '다시 분석'
-            )
+              hasError ? '다시 분석' : isQuotaInfo ? 'AI 코멘트 다시 시도' : '오늘 기록 반영해 다시 분석'
+            ),
+          !hasError && coachData.analyzed_at ? React.createElement('p', { className: 'text-xs text-gray-500' },
+            new Date(coachData.analyzed_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + '에 분석한 결과입니다') : null
         )
       )
     );

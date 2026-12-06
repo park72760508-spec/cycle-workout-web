@@ -1185,7 +1185,7 @@
             analysis = normalizeRunCoachAnalysis(analysis);
           }
 
-          if (analysis) analysis = Object.assign({}, analysis, { engine_tab: aiEngine });
+          if (analysis) analysis = Object.assign({}, analysis, { engine_tab: aiEngine, analyzed_at: Date.now() });
           setCoachData(analysis);
           setStreamingComment(null);
           lastCoachTriggerKeyRef.current = coachAnalysisTriggerKey;
