@@ -247,93 +247,11 @@
       );
     }
 
-    return (
-      <div className="max-w-[480px] mx-auto min-h-screen bg-gray-50 scrollbar-hide relative">
-        {/* Header */}
-        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: window.stelvioLevel
-              ? window.stelvioLevel.html(window.stelvioLevel.cycle(levelWkg, levelBasis), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
-              : '' }} />
-            <button
-              className="p-2 rounded-lg hover:bg-gray-100 active:opacity-80 transition-all opacity-50 cursor-not-allowed"
-              aria-label="프로필 편집 (추후 구현)"
-            >
-              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-          </div>
-        </header>
-
-        {/* Level 1: Hero - AICoachHeroCard */}
-        <section className="px-4 pt-6">
-          {AICoachHeroCard ? (
-            React.createElement(AICoachHeroCard, {
-              coachData: coachData,
-              aiLoading: aiLoading,
-              streamingComment: streamingComment,
-              runConditionAnalysis: runConditionAnalysis,
-              setRunConditionAnalysis: setRunConditionAnalysis,
-              setRetryCoach: data.setRetryCoach,
-              userProfile: userProfile,
-              CircularProgress: CircularProgress
-            })
-          ) : (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-              <div className="text-center text-gray-500 text-sm">AICoachHeroCard (구현 예정)</div>
-              {coachData && (
-                <div className="mt-4">
-                  <div className="text-lg font-bold text-gray-900">컨디션: {coachData.condition_score}점</div>
-                  <p className="text-sm text-gray-700 mt-2">{streamingComment || coachData.coach_comment}</p>
-                  <button
-                    type="button"
-                    onClick={function() {
-                      if (typeof window.runDashboardAIWorkoutRecommendation === 'function') {
-                        window.runDashboardAIWorkoutRecommendation(userProfile, coachData);
-                      }
-                    }}
-                    className="mt-4 w-full py-3 bg-blue-500 text-white font-semibold rounded-xl"
-                  >
-                    추천: {coachData.recommended_workout || 'Active Recovery (Z1)'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Level 2: Quick Stats - DailyQuickStats */}
-        <section className="px-4 pt-6">
-          {DailyQuickStats ? (
-            React.createElement(DailyQuickStats, {
-              stats: stats,
-              logsLoading: logsLoading,
-              logsLoadError: logsLoadError,
-              retryLogsRef: retryLogsRef,
-              formatPoints: formatPoints,
-              DashboardCard: DashboardCard
-            })
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-600 mb-2">파워</h3>
-                <div className="text-2xl font-bold text-gray-900">{stats.ftp}W</div>
-                <div className="text-sm text-gray-600">{stats.wkg} W/kg</div>
-              </div>
-              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-600 mb-2">주간 목표</h3>
-                <div className="text-2xl font-bold text-gray-900">
-                  {logsLoading ? '...' : Math.min(Math.round((stats.weeklyProgress / (stats.weeklyGoal || 225)) * 100), 100)}%
-                </div>
-                <div className="text-sm text-gray-600">{stats.weeklyProgress}/{stats.weeklyGoal || 225} TSS</div>
-              </div>
-            </div>
-          )}
-        </section>
-
+    /* 동적 FTP·1시간 항속 카드: 성장 추이 탭의 년간 파워PR 그래프 뒤에 표시 */
+    var growthExtras = (
+      <div className="space-y-6">
         {/* 나의 동적 FTP 산출 카드 (탭 위쪽, 기존 디자인) */}
-        <section className="px-4 pt-6">
+        <section>
           {DashboardCard && React.createElement(DashboardCard, {
             title: '나의 동적 FTP 산출',
             className: 'mt-0'
@@ -384,7 +302,7 @@
           ))}
         </section>
 
-        <section className="px-4 pt-4">
+        <section>
           {DashboardCard && React.createElement(DashboardCard, {
             title: '나의 1시간 항속 능력 산출',
             className: 'mt-0'
@@ -412,6 +330,93 @@
             )
           ))}
         </section>
+      </div>
+    );
+
+    return (
+      <div className="max-w-[480px] mx-auto min-h-screen bg-gray-50 scrollbar-hide relative">
+        {/* Header */}
+        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: window.stelvioLevel
+              ? window.stelvioLevel.html(window.stelvioLevel.cycle(levelWkg, levelBasis), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
+              : '' }} />
+            <button
+              className="p-2 rounded-lg hover:bg-gray-100 active:opacity-80 transition-all opacity-50 cursor-not-allowed"
+              aria-label="프로필 편집 (추후 구현)"
+            >
+              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        {/* Level 2: Quick Stats - DailyQuickStats */}
+        <section className="px-4 pt-6">
+          {DailyQuickStats ? (
+            React.createElement(DailyQuickStats, {
+              stats: stats,
+              logsLoading: logsLoading,
+              logsLoadError: logsLoadError,
+              retryLogsRef: retryLogsRef,
+              formatPoints: formatPoints,
+              DashboardCard: DashboardCard
+            })
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-sm font-semibold text-gray-600 mb-2">파워</h3>
+                <div className="text-2xl font-bold text-gray-900">{stats.ftp}W</div>
+                <div className="text-sm text-gray-600">{stats.wkg} W/kg</div>
+              </div>
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                <h3 className="text-sm font-semibold text-gray-600 mb-2">주간 목표</h3>
+                <div className="text-2xl font-bold text-gray-900">
+                  {logsLoading ? '...' : Math.min(Math.round((stats.weeklyProgress / (stats.weeklyGoal || 225)) * 100), 100)}%
+                </div>
+                <div className="text-sm text-gray-600">{stats.weeklyProgress}/{stats.weeklyGoal || 225} TSS</div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Level 1: Hero - AICoachHeroCard */}
+        <section className="px-4 pt-6">
+          {AICoachHeroCard ? (
+            React.createElement(AICoachHeroCard, {
+              coachData: coachData,
+              aiLoading: aiLoading,
+              streamingComment: streamingComment,
+              runConditionAnalysis: runConditionAnalysis,
+              setRunConditionAnalysis: setRunConditionAnalysis,
+              setRetryCoach: data.setRetryCoach,
+              userProfile: userProfile,
+              CircularProgress: CircularProgress
+            })
+          ) : (
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div className="text-center text-gray-500 text-sm">AICoachHeroCard (구현 예정)</div>
+              {coachData && (
+                <div className="mt-4">
+                  <div className="text-lg font-bold text-gray-900">컨디션: {coachData.condition_score}점</div>
+                  <p className="text-sm text-gray-700 mt-2">{streamingComment || coachData.coach_comment}</p>
+                  <button
+                    type="button"
+                    onClick={function() {
+                      if (typeof window.runDashboardAIWorkoutRecommendation === 'function') {
+                        window.runDashboardAIWorkoutRecommendation(userProfile, coachData);
+                      }
+                    }}
+                    className="mt-4 w-full py-3 bg-blue-500 text-white font-semibold rounded-xl"
+                  >
+                    추천: {coachData.recommended_workout || 'Active Recovery (Z1)'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         {/* Level 3: Deep Dive - DashboardDetailTabs */}
         <section className="px-4 py-6 pb-32">
@@ -425,6 +430,7 @@
               growthTrendData: growthTrendData,
               growthYearlyPr: growthYearlyPr,
               yearlyPowerPrData: yearlyPowerPrData,
+              growthExtras: growthExtras,
               stats: Object.assign({}, stats, { levelWkg: levelWkg }),
               logsLoading: logsLoading,
               logsLoadError: logsLoadError,

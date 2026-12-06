@@ -436,7 +436,8 @@
           ) : !isRun && YearlyPowerPrChart && React.createElement(YearlyPowerPrChart, {
             data: yearlyPowerPrData,
             userWeight: userWeight
-          })
+          }),
+          !isRun && p.growthExtras
         );
       }
 
