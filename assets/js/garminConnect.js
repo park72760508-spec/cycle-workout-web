@@ -89,8 +89,6 @@
     R.useEffect(function () {
       var alive = true;
       var load = function () {
-        // shortcut: 공개 전에는 관리자만 조회(함수 호출 비용). 공개 시 Garmin 연결 회원 기준으로 변경
-        if (String((w.currentUser && w.currentUser.grade) || '') !== '1') return;
         call('views').then(function (r) { if (alive) viewsState[1](r.views || []); }, function () {});
       };
       load();
@@ -99,10 +97,8 @@
     }, []);
     return R.useMemo(function () {
       var groups = w.groupLogsBySource(logs, viewsState[0], date, !!run);
-      // shortcut: 30일 통지 기간에는 관리자와 Garmin 기록이 있는 날에만 탭 표시. 공개 시 이 조건 제거
-      var isAdmin = String((w.currentUser && w.currentUser.grade) || '') === '1';
       var first = SOURCES.filter(function (s) { return groups[s.key].length; })[0];
-      if (!date || !first || !(isAdmin || groups.garmin.length)) return { logs: logs, source: '', tabs: null };
+      if (!date || !first) return { logs: logs, source: '', tabs: null };
       var source = groups[pickState[0]] && groups[pickState[0]].length ? pickState[0] : first.key;
       var tabs = R.createElement('div', { className: 'source-tabs', role: 'group', 'aria-label': '기록 출처 선택' },
         SOURCES.map(function (s) {
