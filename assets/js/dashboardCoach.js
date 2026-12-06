@@ -835,6 +835,24 @@ Output Format (JSON Only):
     .replace(/\{\{determinedRecommendedWorkout\}\}/g, workoutDecision.recommendedWorkout || (workoutDecision.allowedWorkouts && workoutDecision.allowedWorkouts[0]) || 'Recovery Jog (Z1)')
     .replace(/\{\{allowedWorkoutTypes\}\}/g, workoutDecision.allowedWorkouts.map(function(w){ return '"' + w + '"'; }).join(', '));
 
+  // 화면의 항목별 그래프에 붙일 설명도 함께 요청 (Garmin 기록 제외)
+  var chartKeys = [];
+  var sectionAsk = '';
+  try {
+    var ai = window.stelvioAI;
+    if (ai && ai.history && ai.charts) {
+      var charts = ai.charts.buildCharts(await ai.history(userProfile, isRun, false), isRun);
+      chartKeys = Object.keys(charts);
+      if (chartKeys.length) {
+        sectionAsk = '\n\n추가 요구: JSON 에 "sections" 배열을 coach_comment 뒤에 넣으세요. 형식은 [{"key":"load","body":"..."}] 이고, ' +
+          'key 는 ' + chartKeys.join(', ') + ' 를 하나씩 사용합니다. body 는 아래 해당 그래프 수치를 해석해 한국어 경어체 2~4문장으로 작성합니다.\n그래프 데이터: ' +
+          JSON.stringify(charts, function (k, v) { return k === 'color' || k === 'note' ? undefined : v; });
+      }
+    }
+  } catch (chartErr) {
+    console.warn('[callGeminiCoach] 항목별 설명 준비 실패:', chartErr && chartErr.message);
+  }
+
   // 모델 설정
   let modelName = localStorage.getItem('geminiModelName') || 'gemini-2.5-flash';
   let apiVersion = localStorage.getItem('geminiApiVersion') || 'v1beta';
@@ -844,7 +862,7 @@ Output Format (JSON Only):
   const streamApiUrl = `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelName}:streamGenerateContent?alt=sse&key=${apiKey}`;
   const restApiUrl = `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelName}:generateContent?key=${apiKey}`;
   const requestBody = {
-    contents: [{ parts: [{ text: prompt }] }],
+    contents: [{ parts: [{ text: prompt + sectionAsk }] }],
     generationConfig: {
       maxOutputTokens: 8192,
       responseMimeType: 'application/json', // 설명 문장이 섞여 JSON 파싱이 실패하는 것 방지
@@ -1138,6 +1156,9 @@ Output Format (JSON Only):
       // VO2 Max: AI 응답에 의존하지 않고, 프롬프트 생성 전 산출한 STELVIO 자체 값으로 확정
       var trainingStatusFn = isRun ? trainingStatusFromRunWorkoutCategory : function(c) { return trainingStatusFromWorkoutCategory(c); };
       return attachCoachWorkoutMetadata({
+        sections: (Array.isArray(result.sections) ? result.sections : []).filter(function (x) {
+          return x && chartKeys.indexOf(x.key) >= 0 && typeof x.body === 'string' && x.body;
+        }),
         condition_score: conditionScore,
         training_status: result.training_status || trainingStatusFn(workoutDecision.category),
         vo2max_estimate: calculatedVO2Max,

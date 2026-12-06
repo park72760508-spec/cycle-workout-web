@@ -93,7 +93,10 @@
     var daily = dailyLoad(logs, 84, now);
     var ff = fitnessFatigue(daily).slice(-42);
     var last = ff[ff.length - 1];
+    var ready = Math.round(last.ctl - last.atl);
     out.load = {
+      note: '체력(42일 평균 부하)은 ' + last.ctl + ', 피로(7일 평균 부하)는 ' + last.atl + '입니다. ' +
+        (ready >= 5 ? '피로가 체력보다 낮아 회복이 된 상태입니다.' : ready <= -10 ? '피로가 많이 쌓여 있어 회복을 챙길 때입니다.' : '훈련과 회복이 대체로 균형을 이루고 있습니다.'),
       title: '부하와 피로', kind: 'line', stat: signed(Math.round(last.ctl - last.atl)), statLabel: '현재 준비도(체력 − 피로)',
       labels: ff.map(function (_, i) { return md(41 - i, now); }),
       series: [
@@ -107,6 +110,7 @@
       var tss = weeks.map(function (x) { return x.tss; });
       var recent = sum(tss.slice(-4)), before = sum(tss.slice(-8, -4)), pct = change(recent, before);
       out.trend = {
+        note: '막대 하나가 7일 동안의 부하입니다. 최근 4주 합계는 ' + Math.round(recent) + ' ' + unit + ', 직전 4주는 ' + Math.round(before) + ' ' + unit + '입니다.',
         title: '12주 훈련 추세', kind: 'bar', stat: pct == null ? Math.round(recent) + '' : signed(pct, '%'),
         statLabel: pct == null ? '최근 4주 ' + unit : '최근 4주 부하(직전 4주 대비)', unit: unit, labels: weekLabels, values: tss
       };
@@ -114,6 +118,7 @@
       var known = eff.filter(function (v) { return v != null; });
       if (known.length >= 2) {
         out.efficiency = {
+          note: (isRun ? '심박 1회당 이동 거리' : '평균 심박 1당 파워') + '가 ' + known[0] + '에서 ' + known[known.length - 1] + '(으)로 변했습니다. 값이 오를수록 같은 심박에서 더 ' + (isRun ? '멀리 달립니다' : '큰 파워를 냅니다') + '. 더위·피로·코스에 따라서도 달라집니다.',
           title: isRun ? '심박 대비 주행 효율' : '심박 대비 파워 효율', kind: 'line', fit: true,
           stat: String(known[known.length - 1]), statLabel: isRun ? '심박 1회당 이동 거리(m), 최근 주' : '평균 심박 1당 파워(W), 최근 주',
           labels: weekLabels, series: [{ name: '효율', color: NOW, values: eff }]
@@ -128,6 +133,7 @@
       var a = zoneShares(cur[field], keys), b = zoneShares(prev && prev[field], keys);
       if (sum(a) > 0) {
         out.intensity = {
+          note: '최근 4주 훈련 시간의 ' + (a[0] + a[1]) + '%가 저강도(Z1~Z2)입니다' + (sum(b) > 0 ? '(직전 4주 ' + (b[0] + b[1]) + '%)' : '') + '. 진한 막대가 최근 4주, 연한 막대가 직전 4주입니다.',
           title: usePower ? '강도 분포(파워 존)' : '강도 분포(심박 존)', kind: 'pairs',
           stat: (a[0] + a[1]) + '%', statLabel: '최근 4주 저강도(Z1~Z2) 비율', unit: '%',
           names: ['최근 4주', '직전 4주'],
@@ -143,6 +149,7 @@
       if (rows.length) {
         var weakest = rows.slice().sort(function (x, y) { return x.a / x.b - y.a / y.b; })[0];
         out.limiter = {
+          note: weakest.a >= weakest.b ? '최근 4주 파워가 모든 구간에서 1년 최고 수준입니다.' : weakest.label + ' 파워가 최근 4주 ' + weakest.a + 'W, 1년 최고 ' + weakest.b + 'W(' + Math.round((weakest.a / weakest.b) * 100) + '%)로 차이가 가장 큽니다.',
           title: '파워 프로필', kind: 'pairs', unit: 'W',
           stat: weakest.a >= weakest.b ? '100%' : weakest.label,
           statLabel: weakest.a >= weakest.b ? '전 구간이 1년 최고 수준' : '1년 최고 대비 가장 낮은 구간',
@@ -151,11 +158,13 @@
       }
     } else if (isRun && weeks.some(function (x) { return x.km; })) {
       var km = weeks.map(function (x) { return x.km || 0; });
-      out.limiter = { title: '주간 주행 거리', kind: 'bar', stat: String(round(km[km.length - 1], 1)), statLabel: '최근 7일 km', unit: 'km', labels: weekLabels, values: km };
+      out.limiter = { note: '막대 하나가 7일 동안의 거리입니다. 최근 4주 합계는 ' + round(sum(km.slice(-4)), 1) + 'km입니다.', title: '주간 주행 거리', kind: 'bar', stat: String(round(km[km.length - 1], 1)), statLabel: '최근 7일 km', unit: 'km', labels: weekLabels, values: km };
     }
     var d28 = daily.slice(-28);
+    var restDays = d28.filter(function (v) { return !v; }).length;
     out.recovery = {
-      title: '회복 리듬', kind: 'bar', stat: d28.filter(function (v) { return !v; }).length + '일', statLabel: '최근 28일 중 휴식일',
+      note: '막대가 없는 날이 휴식일입니다. 최근 28일 중 ' + restDays + '일을 쉬어, 한 주에 평균 ' + round(restDays / 4, 1) + '일입니다.',
+      title: '회복 리듬', kind: 'bar', stat: restDays + '일', statLabel: '최근 28일 중 휴식일',
       unit: unit, labels: d28.map(function (_, i) { return md(27 - i, now); }), values: d28.map(Math.round)
     };
     return out;
@@ -264,7 +273,7 @@
 
   var ORDER = ['load', 'trend', 'intensity', 'efficiency', 'limiter', 'recovery', 'plan', 'run_program'];
 
-  /** 컨디션 분석 결과: 항목마다 숫자 → 그래프 → 접을 수 있는 설명. Gemini 결과는 그래프만 표시. */
+  /** 컨디션 분석 결과: 항목마다 숫자 → 그래프 → 접을 수 있는 설명(AI 설명이 없으면 기록 기반 설명). */
   function Report(props) {
     var React = w.React, h = React.createElement, d = props.data || {};
     var isRun = props.sport === 'run';
@@ -301,9 +310,9 @@
               h('div', { style: { fontSize: 24, fontWeight: 800, color: INK, lineHeight: 1.1 } }, c.stat),
               h('div', { style: { fontSize: 11, color: MUTED } }, c.statLabel)) : null),
           !c ? null : c.kind === 'plan' ? h(PlanStrip, { plan: plan }) : c.kind === 'pairs' ? h(Pairs, { chart: c }) : h(Plot, { chart: c }),
-          b.section ? h(Fold, { text: b.section.body }) : null);
+          b.section || (c && c.note) ? h(Fold, { text: b.section ? b.section.body : c.note }) : null);
       }),
-      state[0] && state[0].hasGarmin && d.analysis_engine === 'claude'
+      state[0] && state[0].hasGarmin && sections.length
         ? h('p', { style: { fontSize: 11.5, color: MUTED } }, '그래프에는 Garmin 기록이 포함되고, AI 설명은 Garmin 기록을 제외한 값입니다.') : null,
       actions.length ? h('div', { style: { borderTop: '1px solid ' + GRID, paddingTop: 16 } },
         h('h3', { style: { margin: '0 0 6px', fontSize: 15, fontWeight: 800, color: INK } }, '지금 할 일'),
