@@ -19981,6 +19981,15 @@ if (typeof window !== 'undefined') {
 window.startMobileDashboard = startMobileDashboard;
 window.showMobileTrainingResultModal = showMobileTrainingResultModal;
 window.closeMobileTrainingResultModal = closeMobileTrainingResultModal;
+
+/** 훈련 결과 팝업의 "분석하기": 팝업을 닫고 CYCLE 분석 화면으로 이동 ('확인'은 기존 동작 그대로) */
+window.openAnalysisFromTrainingResult = function () {
+  window.__laptopResultModalOpen = false; // 확인과 달리 훈련 준비 화면으로 보내지 않는다
+  closeMobileTrainingResultModal();
+  closeTabletMileageCelebration();
+  if (typeof window.closeTrainingResultModal === 'function') window.closeTrainingResultModal(); // 블루투스 개인훈련 팝업
+  if (typeof window.showScreen === 'function') window.showScreen('performanceDashboardScreen');
+};
 window.openSubscribeOverlay = openSubscribeOverlay;
 window.closeSubscribeOverlay = closeSubscribeOverlay;
 window.showMobileMileageCelebration = showMobileMileageCelebration;

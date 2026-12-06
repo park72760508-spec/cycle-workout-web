@@ -8556,7 +8556,10 @@
             <div class="mobile-result-stat-value" id="mobile-result-earned-points" style="font-size: 1.1em; font-weight: bold; color: #fb923c; text-shadow: 0 0 8px rgba(251, 146, 60, 0.4);">0</div>
           </div>
         </div>
-        <button class="mobile-result-close-btn" onclick="closeMobileTrainingResultModal()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #00d4aa 0%, #00a88a 100%); border: none; border-radius: 8px; color: #000; font-size: 1em; font-weight: bold; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0, 212, 170, 0.4);">확인</button>
+        <div style="display: flex; gap: 8px; align-items: stretch;">
+          <button type="button" class="training-result-analyze-btn" onclick="openAnalysisFromTrainingResult()" style="flex: 1; min-height: 44px; padding: 12px; background: transparent; border: 1.5px solid #00d4aa; border-radius: 8px; color: #00d4aa; font-size: 1em; font-weight: bold; cursor: pointer;">분석하기</button>
+          <button class="mobile-result-close-btn" onclick="closeMobileTrainingResultModal()" style="flex: 1; padding: 12px; background: linear-gradient(135deg, #00d4aa 0%, #00a88a 100%); border: none; border-radius: 8px; color: #000; font-size: 1em; font-weight: bold; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0, 212, 170, 0.4);">확인</button>
+        </div>
       </div>
     </div>
 
@@ -35441,7 +35444,7 @@
   <script src="assets/js/deviceBridgeStorage.js?v=20261202del1"></script>
   <!-- 센서 연결(Device Settings) 화면: 스캔 모달, START_SCAN/CONNECT_DEVICE, deviceFound/deviceConnected UI 동기화 -->
   <script src="assets/js/deviceSettings.js?v=20261202del1"></script>
-  <script src="assets/js/app.js?v=20261206gem"></script>
+  <script src="assets/js/app.js?v=20261206res"></script>
   <script src="assets/js/stelvioAnalytics.js?v=marketHomeScreenStat1"></script>
 
   
@@ -36323,7 +36326,10 @@
             <div class="indiv-result-stat-item"><div class="indiv-result-stat-label">보유 포인트</div><div class="indiv-result-stat-value" id="indiv-result-rem-points">0</div></div>
             <div class="indiv-result-stat-item"><div class="indiv-result-stat-label">획득 포인트</div><div class="indiv-result-stat-value" id="indiv-result-earned-points">0</div></div>
           </div>
-          <button class="indiv-result-close-btn" onclick="closeTrainingResultModal()">확인</button>
+          <div style="display: flex; gap: 8px; align-items: stretch;">
+            <button type="button" class="training-result-analyze-btn" onclick="openAnalysisFromTrainingResult()" style="flex: 1; min-height: 44px; padding: 12px; background: transparent; border: 1.5px solid #00d4aa; border-radius: 8px; color: #00d4aa; font-size: 1em; font-weight: bold; cursor: pointer;">분석하기</button>
+            <button class="indiv-result-close-btn" style="flex: 1; width: auto;" onclick="closeTrainingResultModal()">확인</button>
+          </div>
         </div>
       </div>
     </div>
