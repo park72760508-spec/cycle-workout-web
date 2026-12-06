@@ -6,7 +6,7 @@
  */
 (function () {
   var KEY = 'stelvio_pending_training';
-  var MAX_ITEMS = 5;
+  var MAX_ITEMS = 20;
   var running = false;
 
   function readQueue() {
@@ -69,45 +69,94 @@
     writeQueue(q);
     idbPut(key, payload); // 전체 데이터(스트림 포함)는 IndexedDB 에 — 완료 후 재전송 때 사용
     console.warn('[pendingTraining] 서버 저장 실패 → 미전송 큐에 보관', key);
+    if (typeof window.stelvioKickPendingTraining === 'function') window.stelvioKickPendingTraining();
   };
 
+  function ymd(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  /** 같은 오류가 반복되는 구조적 실패(데이터 형식)일 때 마지막 안전망: 구간 정의 등 부가 정보를 빼고라도 기록·포인트는 저장 */
+  function degraded(td) {
+    var d = Object.assign({}, td);
+    ['segments', 'segment_marks', 'race_speed_series'].forEach(function (k) { delete d[k]; });
+    return d;
+  }
+  function isDataError(msg) { return /unsupported field value|invalid data|undefined|invalid-argument/i.test(String(msg || '')); }
+
+  /** 반환: 'empty' | 'wait'(로그인·네트워크 대기) | 'failed' | 'done' */
   window.stelvioRetryPendingTraining = async function () {
-    if (running) return;
+    if (running) return 'wait';
     var q = readQueue();
     var fromIdb = await idbAll();
     fromIdb.forEach(function (full) {
       if (!full || !full.trainingData) return;
       if (!q.some(function (it) { return it.trainingData && it.trainingData.save_key === full.trainingData.save_key; })) q.push(full);
     });
-    if (!q.length) return;
-    if (typeof window.saveTrainingSession !== 'function') return;
+    if (!q.length) { renderBanner(q); return 'empty'; }
+    if (typeof window.saveTrainingSession !== 'function') return 'wait';
     var uid = window.currentUser && (window.currentUser.id || window.currentUser.uid);
-    if (!uid) return;
-    if (navigator.onLine === false) return;
+    if (!uid) return 'wait';
+    if (navigator.onLine === false) return 'wait';
     running = true;
-    var saved = 0;
+    var saved = 0, failed = 0;
     try {
       var rest = [];
       for (var i = 0; i < q.length; i++) {
         var it = q[i];
         if (it.userId !== uid) { rest.push(it); continue; }
+        var key = it.trainingData.save_key;
         try {
-          var full = (await idbGet(it.trainingData.save_key)) || it;
-          var r = await window.saveTrainingSession(full.userId, full.trainingData);
-          if (r && r.success) { saved++; idbDel(it.trainingData.save_key); continue; }
-          rest.push(it);
+          var full = (await idbGet(key)) || it;
+          var td = Object.assign({}, full.trainingData);
+          // 늦게 저장돼도 훈련한 날짜로 기록 (큐에 넣은 시각 = 훈련 종료 시각)
+          if (!td.training_date && (it.queuedAt || full.queuedAt)) td.training_date = ymd(it.queuedAt || full.queuedAt);
+          var useDegraded = (it.attempts || 0) >= 2 && isDataError(it.lastError);
+          var r = await window.saveTrainingSession(full.userId, useDegraded ? degraded(td) : td);
+          if (r && r.success) {
+            saved++; idbDel(key);
+            if (useDegraded) console.warn('[pendingTraining] 구간 정의를 제외하고 저장함', key);
+            continue;
+          }
+          failed++;
+          rest.push(Object.assign({}, it, { attempts: (it.attempts || 0) + 1, lastError: (r && r.message) || '저장 실패', lastTryAt: Date.now() }));
         } catch (e) {
-          console.warn('[pendingTraining] 재전송 실패(다음에 다시 시도):', e && e.message ? e.message : e);
-          rest.push(it);
+          var msg = e && e.message ? e.message : String(e);
+          console.warn('[pendingTraining] 재전송 실패(다음에 다시 시도):', msg);
+          failed++;
+          rest.push(Object.assign({}, it, { attempts: (it.attempts || 0) + 1, lastError: msg.slice(0, 200), lastTryAt: Date.now() }));
         }
       }
       writeQueue(rest.map(slimOf));
+      renderBanner(rest);
       if (saved && typeof window.showToast === 'function') {
         window.showToast('저장되지 않았던 훈련 기록 ' + saved + '건을 저장했습니다');
         try { window.dispatchEvent(new CustomEvent('stelvio:training-saved')); } catch (e) {}
       }
     } finally { running = false; }
+    return failed ? 'failed' : (rest && rest.length ? 'wait' : 'done');
   };
+
+  /** 한 번이라도 재전송에 실패한 기록이 있으면 화면 아래에 안내와 "지금 저장" 버튼을 보인다 */
+  function renderBanner(list) {
+    var el = document.getElementById('stelvioPendingTrainingBanner');
+    var stuck = (list || []).filter(function (it) { return (it.attempts || 0) >= 1; });
+    if (!stuck.length) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'stelvioPendingTrainingBanner';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:100000;background:#1f2937;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;align-items:center;gap:10px;';
+      el.innerHTML = '<div data-msg style="flex:1;min-width:0;word-break:keep-all;"></div><button type="button" style="flex:none;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#00d4aa;color:#000;font-weight:700;font-size:13px;">지금 저장</button>';
+      el.querySelector('button').addEventListener('click', function (e) {
+        e.stopPropagation(); e.preventDefault();
+        fails = 0; plan(0);
+      });
+      document.body.appendChild(el);
+    }
+    var last = stuck[0].lastError ? ' (' + String(stuck[0].lastError).slice(0, 60) + ')' : '';
+    el.querySelector('[data-msg]').textContent = '저장되지 않은 훈련 기록 ' + stuck.length + '건이 기기에 보관 중입니다' + last;
+  }
 
   var TXT = {
     saved: '훈련 결과가 저장되었습니다',
@@ -120,13 +169,22 @@
     if (state === 'pending' && typeof window.showToast === 'function') window.showToast('서버 저장 지연 — 기기에 보관, 연결되면 자동 저장됩니다', 'warning');
   };
 
-  // 자동 재전송 트리거: 앱 시작(로그인 대기, 최대 2분) · 네트워크 복구 · 화면 복귀
-  var tries = 0;
-  var timer = setInterval(function () {
-    tries++;
-    if (tries > 24) { clearInterval(timer); return; }
-    window.stelvioRetryPendingTraining();
-  }, 5000);
-  window.addEventListener('online', function () { setTimeout(window.stelvioRetryPendingTraining, 1500); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(window.stelvioRetryPendingTraining, 1500); });
+  // 자동 재전송: 기록이 남아 있는 동안 계속 시도한다.
+  //  - 로그인·네트워크 대기: 5초(처음 2분) → 30초 간격
+  //  - 서버 오류로 실패: 15초 → 30초 → 1분 → 2분 → 5분 간격(최대 5분), 성공하면 중단
+  //  - 앱 시작 · 네트워크 복구 · 화면 복귀 · 새 보관 발생 시 즉시 다시 시작
+  var timer = null, fails = 0, waits = 0;
+  function plan(ms) { clearTimeout(timer); timer = setTimeout(run, ms); }
+  async function run() {
+    var st = 'wait';
+    try { st = await window.stelvioRetryPendingTraining(); } catch (e) { st = 'failed'; }
+    if (st === 'empty' || st === 'done') { fails = 0; waits = 0; return; }
+    if (st === 'wait') { waits++; plan(waits <= 24 ? 5000 : 30000); return; }
+    fails++;
+    plan(Math.min(300000, 15000 * Math.pow(2, fails - 1)));
+  }
+  window.stelvioKickPendingTraining = function () { fails = 0; waits = 0; plan(1500); };
+  window.addEventListener('online', window.stelvioKickPendingTraining);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) window.stelvioKickPendingTraining(); });
+  plan(3000);
 })();

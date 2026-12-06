@@ -530,6 +530,7 @@ async function saveTrainingResult(extra = {}) {
           const __saveKey = currentUserId + '_' + (__sessStart ? new Date(__sessStart).getTime() : Date.now());
           const trainingData = {
             save_key: __saveKey,
+            training_date: (function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(),
             // 구간별 평균 파워 계산용: 훈련 시작 시각 + 실제 구간 전환 시각(없으면 목표 길이 누적으로 폴백)
             session_start: (state.currentTrainingSession && state.currentTrainingSession.startTime) || null,
             segment_marks: (state.currentTrainingSession && state.currentTrainingSession.segmentMarks) || null,

@@ -135,6 +135,21 @@ function computePowerDiag(samples, durationSec) {
   } catch (e) { return null; }
 }
 
+/**
+ * Firestore 는 값이 undefined 인 필드를 거부한다("Unsupported field value: undefined").
+ * 한 필드만 undefined 여도 훈련 저장 트랜잭션 전체가 실패하므로, 쓰기 직전에 재귀적으로 제거한다.
+ * (Date·Timestamp 등 일반 객체가 아닌 값은 그대로 둔다)
+ */
+function stripUndefined(v) {
+  if (Array.isArray(v)) return v.map(function (x) { return x === undefined ? null : stripUndefined(x); });
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    const out = {};
+    Object.keys(v).forEach(function (k) { if (v[k] !== undefined) out[k] = stripUndefined(v[k]); });
+    return out;
+  }
+  return v;
+}
+
 function streamSamplesToOneHzSeconds(samples, durationSec) {
   if (!samples || samples.length === 0) return [];
   const dur = Math.max(0, Math.floor(Number(durationSec) || 0));
@@ -836,7 +851,10 @@ export async function saveTrainingSession(userId, trainingData, firestoreInstanc
       
       // Max HR: local today, max HR from logs in last 365 days; current session stream can raise it
       const now = new Date();
-      const dateStrForLog = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      // 훈련이 끝난 날짜(재전송으로 늦게 저장돼도 훈련한 날짜로 기록). 없으면 저장 시점 날짜
+      const dateStrForLog = /^\d{4}-\d{2}-\d{2}$/.test(String(trainingData.training_date || ''))
+        ? String(trainingData.training_date)
+        : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       let maxHr = DEFAULT_MAX_HR;
       const rollingMax =
         rollingHrBeforeTx && Number(rollingHrBeforeTx.maxHr) > 0 ? Number(rollingHrBeforeTx.maxHr) : 0;
@@ -973,7 +991,7 @@ export async function saveTrainingSession(userId, trainingData, firestoreInstanc
       // 7. 트랜잭션 내에서 로그 문서 저장 (실패 시 user 업데이트도 롤백 → 재시도 시 포인트 중복 없음)
       const userLogsRef = collection(db, 'users', userId, 'logs');
       const logRef = __fixedLogRef || doc(userLogsRef);
-      transaction.set(logRef, trainingLogData);
+      transaction.set(logRef, stripUndefined(trainingLogData));
       
       return {
         success: true,
