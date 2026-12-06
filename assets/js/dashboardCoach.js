@@ -847,6 +847,7 @@ Output Format (JSON Only):
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
       maxOutputTokens: 8192,
+      responseMimeType: 'application/json', // 설명 문장이 섞여 JSON 파싱이 실패하는 것 방지
       temperature: 0.2,   // 0.7 → 0.2: 추천 일관성 확보 (코치 코멘트는 랜덤성이 낮아야 신뢰도 유지)
       topP: 0.85,
       topK: 20

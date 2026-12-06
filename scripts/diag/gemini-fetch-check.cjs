@@ -2,7 +2,16 @@
 const assert = require('assert');
 const calls = [];
 let reply;
+let listed = null; // null = 모델 목록 조회 실패
+let listCalls = 0;
+const store = {};
+globalThis.localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
 globalThis.fetch = async (url, opts) => {
+  if (url.includes('/v1beta/models?')) {
+    listCalls++;
+    if (!listed) return new Response('{}', { status: 500 });
+    return new Response(JSON.stringify({ models: listed.map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }));
+  }
   const model = url.match(/models\/([^:]+):/)[1];
   calls.push({ model, url, body: opts.body && JSON.parse(opts.body) });
   const [status, body] = reply(model);
@@ -38,5 +47,25 @@ const ok = { candidates: [{ content: { parts: [{ text: '생각', thought: true }
   calls.length = 0;
   await gf(url, opts);
   assert.strictEqual(calls[0].model, 'gemini-3.6-flash', '마지막 성공 모델 우선');
+
+  // 새 모델이 출시되면 코드 수정 없이 목록에서 골라 쓴다 (1주 지난 캐시는 다시 조회)
+  listed = ['gemini-2.5-flash', 'gemini-4-flash', 'gemini-4-flash-image', 'gemini-4-flash-preview', 'gemini-4-pro', 'gemini-3.10-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const realNow = Date.now;
+  Date.now = () => realNow() + 8 * 24 * 3600 * 1000;
+  calls.length = 0;
+  reply = () => [429, { error: {} }];
+  await gf(url, opts);
+  assert.deepStrictEqual(calls.map((c) => c.model), ['gemini-4-flash', 'gemini-3.10-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']);
+
+  // 1주 안에는 목록을 다시 조회하지 않고, 모델이 사라지면(404) 다음 호출에서 다시 조회
+  const before = listCalls;
+  reply = () => [200, ok];
+  await gf(url, opts);
+  assert.strictEqual(listCalls, before, '캐시 사용');
+  reply = (m) => (m === 'gemini-4-flash' ? [404, { error: {} }] : [200, ok]);
+  await gf(url, opts);
+  await gf(url, opts);
+  assert.strictEqual(listCalls, before + 1, '404 후 재조회');
+  Date.now = realNow;
   console.log('OK');
 })();

@@ -1,17 +1,50 @@
 /**
  * Gemini generateContent / streamGenerateContent 공용 호출 (fetch 대체).
- * - 종료된 모델(1.5/2.x) 대신 현행 모델을 순서대로 시도
+ * - 사용 가능한 모델을 API(models.list)에서 1주마다 조회해 최신 Flash 부터 순서대로 시도 (호출자가 넘긴 모델명은 무시)
  * - 사고(thinking) 토큰이 출력 한도에 포함되므로 한도 상향, 응답의 text part 병합
  */
 (function (root) {
-  var MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
-  var CURRENT = /^(gemini-3(\.\d+)?-(flash|pro)(-lite)?|gemini-(flash|pro)-latest)$/;
+  var FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']; // 목록 조회 실패 시에만 사용
+  var STORE = 'stelvioGeminiModels';
+  var TTL_MS = 7 * 24 * 3600 * 1000;
   var MIN_OUTPUT_TOKENS = 16384;
   var lastGood = '';
+  var cache = null;
+  try { cache = JSON.parse(root.localStorage.getItem(STORE)); } catch (e) { /* 저장소 없음 */ }
 
-  function chain(requested) {
-    var list = [lastGood, CURRENT.test(requested) ? requested : ''].concat(MODELS);
-    return list.filter(function (m, i) { return m && list.indexOf(m) === i; });
+  function saveCache(next) {
+    cache = next;
+    try { root.localStorage.setItem(STORE, JSON.stringify(next)); } catch (e) { /* 저장 불가 시 메모리만 */ }
+  }
+
+  /** 정식(stable) Flash 최신 2개 + Flash-Lite 최신 1개 + 별칭. Pro·preview 는 무료 등급이 없거나 불안정해 제외. */
+  function pick(models) {
+    var found = (models || []).map(function (x) {
+      var m = String(x.name).match(/^models\/(gemini-(\d+(?:\.\d+)?)-flash(-lite)?)$/);
+      return m && (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0 ? { name: m[1], ver: m[2], lite: !!m[3] } : null;
+    }).filter(Boolean).sort(function (a, b) { return b.ver.localeCompare(a.ver, undefined, { numeric: true }); });
+    if (!found.length) return null;
+    return found.filter(function (f) { return !f.lite; }).slice(0, 2)
+      .concat(found.filter(function (f) { return f.lite; }).slice(0, 1))
+      .map(function (f) { return f.name; })
+      .concat('gemini-flash-latest');
+  }
+
+  async function availableModels(base, query) {
+    if (cache && cache.list && Date.now() - cache.at < TTL_MS) return cache.list;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 5000);
+    try {
+      var key = new URLSearchParams(query).get('key');
+      var res = await root.fetch(base + 'v1beta/models?pageSize=1000&key=' + encodeURIComponent(key), { signal: ctl.signal });
+      var list = res.ok && pick((await res.json()).models);
+      if (list) saveCache({ at: Date.now(), list: list });
+    } catch (e) {
+      console.warn('[Gemini] 모델 목록 조회 실패:', e && e.message);
+    } finally {
+      clearTimeout(timer);
+    }
+    return (cache && cache.list) || FALLBACK;
   }
 
   function adaptBody(body) {
@@ -57,7 +90,8 @@
     if (!m) return root.fetch(url, options);
     var opts = Object.assign({}, options);
     if (typeof opts.body === 'string') opts.body = adaptBody(opts.body);
-    var models = chain(m[2]);
+    var models = await availableModels(m[1], m[4]);
+    if (models.indexOf(lastGood) > 0) models = [lastGood].concat(models.filter(function (x) { return x !== lastGood; }));
     var quotaRes = null;
     var res = null;
     for (var i = 0; i < models.length; i++) {
@@ -72,8 +106,10 @@
         return m[3] === 'generateContent' ? normalize(res) : res;
       }
       if (lastGood === models[i]) lastGood = '';
+      var gone = await modelUnavailable(res);
+      if (gone && cache) saveCache({ at: 0, list: cache.list }); // 종료된 모델 발견 → 다음 호출에서 목록 갱신
       if (res.status === 429) quotaRes = res;
-      else if (res.status < 500 && !(await modelUnavailable(res))) return res;
+      else if (res.status < 500 && !gone) return res;
       console.warn('[Gemini] ' + models[i] + ' 응답 ' + res.status + ' — 다음 모델 시도');
     }
     return quotaRes || res;
