@@ -306,15 +306,6 @@
       return s || c ? { key: key, chart: c, section: s } : null;
     }).filter(Boolean).concat(sections.map(function (s, i) { return used[i] ? null : { key: 'x' + i, section: s }; }).filter(Boolean));
     var body = { fontSize: 13.5, color: '#374151', lineHeight: 1.75, wordBreak: 'keep-all' };
-    // 한계 요인과 성장 기회는 접지 않고 바로 표시, 나머지는 + 설명 보기
-    function explain(b, c) {
-      var text = b.section ? b.section.body : c && c.note;
-      if (!text) return null;
-      if (b.key !== 'limiter') return h(Fold, { text: text });
-      return h('div', { style: { marginTop: 12 } },
-        b.section && b.section.title ? h('h4', { style: { margin: '0 0 4px', fontSize: 13.5, fontWeight: 800, color: INK } }, b.section.title) : null,
-        h('p', { style: Object.assign({ margin: 0, whiteSpace: 'pre-wrap' }, body) }, text));
-    }
     return h('div', { style: { textAlign: 'left', marginBottom: 24 } },
       state[0] ? null : h('p', { style: { fontSize: 12, color: MUTED, textAlign: 'center' } }, '그래프를 불러오는 중입니다'),
       blocks.map(function (b) {
@@ -326,7 +317,7 @@
               h('div', { style: { fontSize: 24, fontWeight: 800, color: INK, lineHeight: 1.1 } }, c.stat),
               h('div', { style: { fontSize: 11, color: MUTED } }, c.statLabel)) : null),
           !c ? null : c.kind === 'plan' ? h(PlanStrip, { plan: plan }) : c.kind === 'pairs' ? h(Pairs, { chart: c }) : h(Plot, { chart: c }),
-          explain(b, c));
+          b.section || (c && c.note) ? h(Fold, { text: b.section ? b.section.body : c.note }) : null);
       }),
       state[0] && state[0].hasGarmin && sections.length
         ? h('p', { style: { fontSize: 11.5, color: MUTED } }, '그래프에는 Garmin 기록이 포함되고, AI 설명은 Garmin 기록을 제외한 값입니다.') : null,
