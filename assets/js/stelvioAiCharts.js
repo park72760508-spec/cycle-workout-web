@@ -188,6 +188,28 @@
     return a >= 1000 ? round(v / 1000, 1) + 'k' : String(a >= 10 && span >= 4 ? Math.round(v) : round(v, 1));
   }
 
+  /** 훈련 밸런스 차트(Chart.js monotone)와 같은 부드러운 곡선: 단조 3차 보간(Fritsch-Carlson) → SVG 베지어 */
+  function smoothPath(pts) {
+    var n = pts.length;
+    if (!n) return '';
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    if (n === 1) return d;
+    var dx = [], sl = [], m = [], i;
+    for (i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; sl[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+    m[0] = sl[0]; m[n - 1] = sl[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (sl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      var a = m[i] / sl[i], b = m[i + 1] / sl[i], r = a * a + b * b;
+      if (r > 9) { var k = 3 / Math.sqrt(r); m[i] = k * a * sl[i]; m[i + 1] = k * b * sl[i]; }
+    }
+    for (i = 0; i < n - 1; i++) {
+      var h3 = dx[i] / 3;
+      d += 'C' + (pts[i][0] + h3) + ',' + (pts[i][1] + m[i] * h3) + ' ' + (pts[i + 1][0] - h3) + ',' + (pts[i + 1][1] - m[i + 1] * h3) + ' ' + pts[i + 1][0] + ',' + pts[i + 1][1];
+    }
+    return d;
+  }
+
   /** 선택한 지점 안내(대시보드 그래프와 같은 흰 패널 + 테두리) */
   function Chip(props) {
     var h = w.React.createElement;
@@ -221,11 +243,11 @@
       });
     } else {
       c.series.forEach(function (s, si) {
-        var d = '', pen = false;
-        s.values.forEach(function (v, k) {
-          if (v == null) { pen = false; return; }
-          d += (pen ? 'L' : 'M') + x(k) + ',' + y(v);
-          pen = true;
+        var d = '', run = [];
+        s.values.concat([null]).forEach(function (v, k) {
+          if (v != null) { run.push([x(k), y(v)]); return; }
+          d += smoothPath(run);
+          run = [];
         });
         marks.push(h('path', { key: 'l' + si, d: d, fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round', opacity: 0.85 }));
         if (s.values[i] != null) marks.push(h('circle', { key: 'd' + si, cx: x(i), cy: y(s.values[i]), r: 4, fill: s.color, stroke: '#fff', strokeWidth: 2 }));
