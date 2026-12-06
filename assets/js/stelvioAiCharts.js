@@ -273,6 +273,13 @@
 
   var ORDER = ['load', 'trend', 'intensity', 'efficiency', 'limiter', 'recovery', 'plan', 'run_program'];
 
+  /** 설명이 어느 그래프 것인지: 제목 우선(key 가 없는 이전 저장 결과 대비), 없으면 key */
+  var TITLE_KEYS = [['run_program', /러닝 프로그램/], ['limiter', /한계|성장 기회/], ['recovery', /회복|부상/], ['load', /부하와 피로/], ['trend', /추세/], ['intensity', /강도 분/], ['efficiency', /효율|파워 프로필/], ['plan', /7일|계획/]];
+  function sectionKey(s) {
+    var hit = TITLE_KEYS.filter(function (t) { return t[1].test(String((s && s.title) || '')); })[0];
+    return hit ? hit[0] : s && s.key;
+  }
+
   /** 컨디션 분석 결과: 항목마다 숫자 → 그래프 → 접을 수 있는 설명(AI 설명이 없으면 기록 기반 설명). */
   function Report(props) {
     var React = w.React, h = React.createElement, d = props.data || {};
@@ -292,13 +299,22 @@
     var plan = Array.isArray(d.plan) ? d.plan : [];
     var used = {};
     var blocks = ORDER.map(function (key) {
-      var s = sections.filter(function (x) { return x.key === key; })[0];
+      var s = sections.filter(function (x) { return sectionKey(x) === key; })[0];
       var c = charts[key];
       if (s) used[sections.indexOf(s)] = true;
       if (key === 'plan' && plan.length) c = { title: '앞으로 7일 계획', kind: 'plan' };
       return s || c ? { key: key, chart: c, section: s } : null;
     }).filter(Boolean).concat(sections.map(function (s, i) { return used[i] ? null : { key: 'x' + i, section: s }; }).filter(Boolean));
     var body = { fontSize: 13.5, color: '#374151', lineHeight: 1.75, wordBreak: 'keep-all' };
+    // 한계 요인과 성장 기회는 접지 않고 바로 표시, 나머지는 + 설명 보기
+    function explain(b, c) {
+      var text = b.section ? b.section.body : c && c.note;
+      if (!text) return null;
+      if (b.key !== 'limiter') return h(Fold, { text: text });
+      return h('div', { style: { marginTop: 12 } },
+        b.section && b.section.title ? h('h4', { style: { margin: '0 0 4px', fontSize: 13.5, fontWeight: 800, color: INK } }, b.section.title) : null,
+        h('p', { style: Object.assign({ margin: 0, whiteSpace: 'pre-wrap' }, body) }, text));
+    }
     return h('div', { style: { textAlign: 'left', marginBottom: 24 } },
       state[0] ? null : h('p', { style: { fontSize: 12, color: MUTED, textAlign: 'center' } }, '그래프를 불러오는 중입니다'),
       blocks.map(function (b) {
@@ -310,7 +326,7 @@
               h('div', { style: { fontSize: 24, fontWeight: 800, color: INK, lineHeight: 1.1 } }, c.stat),
               h('div', { style: { fontSize: 11, color: MUTED } }, c.statLabel)) : null),
           !c ? null : c.kind === 'plan' ? h(PlanStrip, { plan: plan }) : c.kind === 'pairs' ? h(Pairs, { chart: c }) : h(Plot, { chart: c }),
-          b.section || (c && c.note) ? h(Fold, { text: b.section ? b.section.body : c.note }) : null);
+          explain(b, c));
       }),
       state[0] && state[0].hasGarmin && sections.length
         ? h('p', { style: { fontSize: 11.5, color: MUTED } }, '그래프에는 Garmin 기록이 포함되고, AI 설명은 Garmin 기록을 제외한 값입니다.') : null,
@@ -336,5 +352,5 @@
 
   ai.Report = Report;
   ai.Insight = Insight;
-  ai.charts = { buildCharts: buildCharts, percent: percent, dailyLoad: dailyLoad, splitInsight: splitInsight };
+  ai.charts = { buildCharts: buildCharts, percent: percent, dailyLoad: dailyLoad, splitInsight: splitInsight, sectionKey: sectionKey };
 })(window);
