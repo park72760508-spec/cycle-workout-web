@@ -2151,29 +2151,126 @@
       padding: 15px 20px;
     }
 
-    #editUserModal #editUserSaveIcon {
-      position: absolute;
-      left: 20px;
-      width: 24px;
-      height: 24px;
-      cursor: pointer;
-      z-index: 10;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    #editUserModal #editUserSaveIcon:hover {
-      opacity: 0.8;
-      transform: scale(1.1);
-    }
-
-    #editUserModal #editUserSaveIcon:active {
-      transform: scale(0.95);
-    }
-
     #editUserModal #editUserModalTitle {
       margin: 0;
       text-align: center;
       flex: 1;
+    }
+
+    /* 사용자 정보 수정 — 분석 화면 레벨 표시와 같은 언어(슬레이트 잉크·육각 마커·800 굵기·가는 선) */
+    #editUserModal .modal-content.edit-user-modal-content {
+      background: #fff !important;
+      border-radius: 20px !important;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+      overflow: hidden;
+    }
+    #editUserModal .edit-user-header {
+      display: grid !important;
+      grid-template-columns: 84px 1fr 84px;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px !important;
+      background: linear-gradient(180deg, #f8fafc, #fff);
+      border-bottom: 1px solid #e2e8f0 !important;
+    }
+    #editUserModal #editUserModalTitle {
+      margin: 0;
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+    #editUserModal .edit-user-hbtn {
+      position: static !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s, box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #editUserModal .edit-user-hbtn img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      opacity: 0.75;
+    }
+    #editUserModal .edit-user-hbtn--close { justify-self: start; }
+    #editUserModal .edit-user-hbtn--save {
+      justify-self: end;
+      border-color: #0f172a;
+      background: linear-gradient(160deg, #334155, #0f172a);
+      color: #fff;
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.45);
+    }
+    #editUserModal .edit-user-hbtn--save img { filter: invert(1); opacity: 1; }
+    #editUserModal .edit-user-hbtn:hover { transform: none; }
+    #editUserModal .edit-user-hbtn:active { transform: scale(0.96); }
+    #editUserModal .edit-user-hbtn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+
+    #editUserModal .edit-user-modal-body { background: #fff; }
+    #editUserModal h4 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px !important;
+      padding: 0 0 10px !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      font-size: 15px !important;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      --mk: #7c3aed;
+    }
+    #editUserModal h4::before {
+      content: '';
+      flex-shrink: 0;
+      width: 11px;
+      height: 12px;
+      background: linear-gradient(160deg, color-mix(in srgb, var(--mk) 45%, #fff), var(--mk) 60%, color-mix(in srgb, var(--mk) 75%, #000));
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    }
+    #editUserModal h4[style*="#667eea"] { color: #0f172a !important; }
+    #editUserModal h4[style*="#dc2626"] { --mk: #dc2626; }
+    #editUserModal label {
+      color: #475569 !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.01em;
+    }
+    #editUserModal input:not([type="checkbox"]):not([type="radio"]),
+    #editUserModal select,
+    #editUserModal textarea {
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 12px !important;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    #editUserModal input:not([type="checkbox"]):not([type="radio"]):focus,
+    #editUserModal select:focus,
+    #editUserModal textarea:focus {
+      outline: none;
+      background: #fff !important;
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+    }
+    #editUserModal [style*="background: #f8f9fa"] {
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 14px !important;
     }
 
     /* 저장 중 오버레이 스타일 */
@@ -6597,12 +6694,18 @@
       <div id="editUserModal" class="modal hidden" style="z-index: 10100300;">
         <div class="modal-overlay" onclick="closeEditUserModal()"></div>
         <div class="modal-content edit-user-modal-content">
-          <div class="modal-header" style="display: flex; align-items: center; justify-content: center; position: relative; padding: 15px 20px;">
-            <img src="assets/img/check-ok.png" alt="수정" id="editUserSaveIcon" onclick="performUpdateFromModal()" style="position: absolute; left: 20px; width: 24px; height: 24px; cursor: pointer; z-index: 10;" />
-            <h3 id="editUserModalTitle" style="margin: 0; text-align: center; flex: 1;">사용자 정보 수정</h3>
-            <button class="modal-close" onclick="closeEditUserModal()" aria-label="닫기" style="position: absolute; right: 20px;">&times;</button>
+          <div class="modal-header edit-user-header">
+            <button type="button" class="edit-user-hbtn edit-user-hbtn--close" onclick="closeEditUserModal()" aria-label="닫기">
+              <img src="assets/img/cancel2.png" alt="" width="20" height="20" />
+              <span>닫기</span>
+            </button>
+            <h3 id="editUserModalTitle">사용자 정보 수정</h3>
+            <button type="button" class="edit-user-hbtn edit-user-hbtn--save" id="editUserSaveIcon" onclick="performUpdateFromModal()" aria-label="저장">
+              <img src="assets/img/save2.png" alt="" width="20" height="20" />
+              <span>저장</span>
+            </button>
           </div>
-          
+
           <!-- 저장 중 오버레이 (스피너 + 메시지) -->
           <div id="editUserModalSavingOverlay" class="edit-user-saving-overlay hidden">
             <div class="edit-user-saving-content">
