@@ -59,6 +59,26 @@
     }, 300);
   }
 
+  /** 탭을 바꾸면 결과 영역 높이가 바뀌어 화면이 위로 튀므로, 기준 요소의 화면상 위치를 잠시 고정한다 */
+  function holdPosition(el) {
+    if (!el || !el.getBoundingClientRect) return;
+    var top = el.getBoundingClientRect().top, scroller = null, p = el.parentElement;
+    for (; p && p !== document.body; p = p.parentElement) {
+      var oy = w.getComputedStyle(p).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) { scroller = p; break; }
+    }
+    var stop = false, until = Date.now() + 1500;
+    function cancel() { stop = true; }
+    w.addEventListener('wheel', cancel, { once: true, passive: true });
+    w.addEventListener('touchstart', cancel, { once: true, passive: true });
+    (function tick() {
+      if (stop || Date.now() > until || !el.isConnected) return;
+      var d = el.getBoundingClientRect().top - top;
+      if (Math.abs(d) > 1) { if (scroller) scroller.scrollTop += d; else w.scrollBy(0, d); }
+      w.requestAnimationFrame(tick);
+    })();
+  }
+
   function Switch(props) {
     var React = w.React, h = React.createElement;
     var tick = React.useState(0), bump = tick[1];
@@ -73,12 +93,13 @@
       w.addEventListener('stelvio-claude-apikey-changed', on);
       return function () { w.removeEventListener(EVT, on); w.removeEventListener('stelvio-claude-apikey-changed', on); };
     }, []);
+    var root = React.useRef(null);
     var engine = get(), key = hasKey();
     function option(id, label, icon, disabled) {
       var on = engine === id;
       return h('button', {
         key: id, type: 'button', role: 'radio', 'aria-checked': on, disabled: disabled,
-        onClick: function (e) { e.preventDefault(); e.stopPropagation(); set(id); },
+        onClick: function (e) { e.preventDefault(); e.stopPropagation(); if (id !== engine) holdPosition(root.current); set(id); },
         style: {
           flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40,
           border: 0, borderRadius: 999, fontSize: 13, fontWeight: on ? 700 : 500,
@@ -88,7 +109,7 @@
         }
       }, h('img', { src: 'assets/img/' + icon + '?v=20261111', alt: '', style: { width: 18, height: 18, filter: disabled ? 'grayscale(1)' : 'none' } }), label);
     }
-    return h('div', { style: { width: '100%', maxWidth: 320, margin: '0 auto 12px' } },
+    return h('div', { ref: root, style: { width: '100%', maxWidth: 320, margin: '0 auto 12px' } },
       h('div', { role: 'radiogroup', 'aria-label': 'AI 분석 엔진', style: { display: 'flex', gap: 4, padding: 4, background: '#eef0f4', borderRadius: 999 } },
         option('gemini', '기본분석', 'gemini-icon.svg', false),
         option('claude', '심층분석', 'claude-icon.svg', !key)),

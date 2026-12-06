@@ -352,7 +352,9 @@
         onClick: function (e) { e.preventDefault(); e.stopPropagation(); open[1](!open[0]); },
         style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: 0, border: 0, background: 'none', cursor: 'pointer', color: INK, fontSize: 13, fontWeight: 600 }
       },
-        h('span', { 'aria-hidden': 'true', style: { width: 22, height: 22, borderRadius: '50%', border: '1.5px solid #9ca3af', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, lineHeight: 1 } }, open[0] ? '−' : '+'),
+        h('span', { 'aria-hidden': 'true', style: { width: 22, height: 22, borderRadius: '50%', border: '1.5px solid #9ca3af', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+          h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', style: { display: 'block' } },
+            h('path', { d: open[0] ? 'M1.5 6h9' : 'M6 1.5v9M1.5 6h9', stroke: INK, strokeWidth: 1.8, strokeLinecap: 'round', fill: 'none' }))),
         props.label || (open[0] ? '설명 접기' : '설명 보기')),
       open[0] ? h('p', { style: { fontSize: 13.5, color: '#374151', lineHeight: 1.75, whiteSpace: 'pre-wrap', wordBreak: 'keep-all', margin: '4px 0 0' } }, props.text) : null);
   }
