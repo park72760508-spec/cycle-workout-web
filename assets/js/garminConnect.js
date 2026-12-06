@@ -113,7 +113,23 @@
     }, [logs, viewsState[0], pickState[0], date]);
   };
 
+  /** 연결 여부를 기기에 기억해 둔다: 환경설정 자동 표시 판단(userManager)이 서버 호출 없이 쓴다 */
+  function hintKey() {
+    var u = (w.authV9 && w.authV9.currentUser) || w.currentUser || {};
+    var id = u.uid || u.id;
+    return id ? 'stelvio_garmin_connected:' + id : '';
+  }
+  w.stelvioGarminConnectedHint = function () {
+    try { return w.localStorage.getItem(hintKey()) === '1'; } catch (e) { return false; }
+  };
+
   function render(state, message) {
+    try {
+      var hk = hintKey();
+      if (hk && state && typeof state.connected === 'boolean') {
+        if (state.connected) w.localStorage.setItem(hk, '1'); else w.localStorage.removeItem(hk);
+      }
+    } catch (e) { /* 저장 불가 시 힌트 없이 동작 */ }
     var line = document.getElementById('settingsGarminStatusLine');
     var connectBtn = document.getElementById('btnConnectGarmin');
     var disconnectBtn = document.getElementById('btnDisconnectGarmin');

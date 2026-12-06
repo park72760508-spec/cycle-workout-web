@@ -4124,7 +4124,7 @@ window.userHasGeminiApiRegistered = userHasGeminiApiRegistered;
 window.userHasStravaConnected = userHasStravaConnected;
 
 /**
- * 베이스캠프 인증 후 강제 환경설정 게이트: Strava 토큰 없음 또는 Gemini/API_sts 미등록
+ * 베이스캠프 인증 후 강제 환경설정 게이트: Strava·Garmin 모두 미연결일 때만 표시(둘 중 하나라도 연결되면 제외)
  */
 /*
  * 환경설정 '다시 보이지 않기'(2026-10-23): 체크하고 닫으면 이 사용자(기기)에서는 미연결(Strava·Gemini)이어도
@@ -4162,14 +4162,9 @@ function userNeedsMandatoryIntegratedSetup(u) {
   } catch (_mergeErr) {}
 
   var hasStrava = userHasStravaConnected(merged);
-  var hasGemini = userHasGeminiApiRegistered(merged);
-  if (!hasGemini) {
-    try {
-      var localKey = localStorage.getItem('geminiApiKey');
-      hasGemini = !!(localKey && String(localKey).trim());
-    } catch (_localKeyErr) {}
-  }
-  return !hasStrava || !hasGemini;
+  // Strava 또는 Garmin 이 연결돼 있으면 자동 표시하지 않는다(Gemini 미등록만으로는 띄우지 않음)
+  var hasGarmin = typeof window.stelvioGarminConnectedHint === 'function' && window.stelvioGarminConnectedHint();
+  return !(hasStrava || hasGarmin);
 }
 window.userNeedsMandatoryIntegratedSetup = userNeedsMandatoryIntegratedSetup;
 
