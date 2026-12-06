@@ -130,7 +130,13 @@
           note: (isRun ? '심박 1회당 이동 거리' : '평균 심박 1당 파워') + '가 ' + known[0] + '에서 ' + known[known.length - 1] + '(으)로 변했습니다. 값이 오를수록 같은 심박에서 더 ' + (isRun ? '멀리 달립니다' : '큰 파워를 냅니다') + '. 더위·피로·코스에 따라서도 달라집니다.',
           title: isRun ? '심박 대비 주행 효율' : '심박 대비 파워 효율', kind: 'line', fit: true,
           stat: String(known[known.length - 1]), statLabel: isRun ? '심박 1회당 이동 거리(m), 최근 주' : '평균 심박 1당 파워(W), 최근 주',
-          labels: weekLabels, series: [{ name: '효율', color: NOW, values: eff }]
+          labels: weekLabels, series: [{ name: '효율', color: NOW, values: eff }],
+          // shortcut: 공인 기준이 없는 경험칙 범위(NP÷평균심박). 근거 자료가 정리되면 교체
+          refs: isRun ? null : [
+            { label: '일반 라이더', from: 1.2, to: 1.6, rgb: '156,163,175' },
+            { label: '상급·선수급', from: 1.6, to: 2.0, rgb: '59,130,246' },
+            { label: '엘리트·PRO', from: 2.0, to: 2.6, rgb: '168,85,247' }
+          ]
         };
       }
     }
@@ -225,12 +231,16 @@
     var sel = React.useState(c.labels.length - 1), n = c.labels.length, i = Math.min(sel[0], n - 1);
     var isBar = c.kind === 'bar', step = PW / n;
     var all = isBar ? c.values : [].concat.apply([], c.series.map(function (s) { return s.values; })).filter(function (v) { return v != null; });
+    if (c.refs) c.refs.forEach(function (r) { all = all.concat([r.from, r.to]); });
     var max = Math.max.apply(null, all.concat([1])), min = c.fit ? Math.min.apply(null, all) : 0;
     if (c.fit) { var pad = (max - min) * 0.15 || 0.1; max += pad; min -= pad; } else max *= 1.1;
     var span = max - min || 1;
     function x(k) { return ML + step * k + step / 2; }
     function y(v) { return MT + PH - ((v - min) / span) * PH; }
     var marks = [];
+    (c.refs || []).forEach(function (r, k) {
+      marks.push(h('rect', { key: 'ref' + k, x: ML, y: y(r.to), width: PW, height: Math.max(0, y(r.from) - y(r.to)), fill: rgba(r.rgb, 0.14) }));
+    });
     [0, 0.5, 1].forEach(function (f) {
       var v = min + span * f;
       marks.push(h('line', { key: 'g' + f, x1: ML, x2: W - MR, y1: y(v), y2: y(v), stroke: f ? GRID : '#d1d5db', strokeWidth: 1, strokeDasharray: f ? '3 3' : undefined }));
@@ -270,7 +280,13 @@
     return h('div', null,
       h(Chip, { accent: isBar ? NOW + '99' : c.series[0].color + '99', title: c.labels[i] }, readout),
       h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': c.title + ' 그래프', onPointerMove: pick, onPointerDown: pick, style: { display: 'block', touchAction: 'pan-y', cursor: 'crosshair' } }, marks),
-      h('div', { style: axis }, h('span', null, c.labels[0]), n > 2 ? h('span', null, c.labels[Math.floor((n - 1) / 2)]) : null, h('span', null, c.labels[n - 1])));
+      h('div', { style: axis }, h('span', null, c.labels[0]), n > 2 ? h('span', null, c.labels[Math.floor((n - 1) / 2)]) : null, h('span', null, c.labels[n - 1])),
+      c.refs ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px 6px', marginTop: 8 } },
+        c.refs.map(function (r) {
+          return h('span', { key: r.label, style: { display: 'inline-flex', alignItems: 'center', gap: 5, border: '1px solid #e2e8f0', borderRadius: 999, padding: '2px 8px', fontSize: 10, fontWeight: 600, color: '#475569' } },
+            h('i', { style: { width: 10, height: 10, borderRadius: 3, background: rgba(r.rgb, 0.45) } }), r.label + ' ' + r.from + '~' + r.to);
+        })) : null,
+      c.refs ? h('p', { style: { margin: '6px 0 0', fontSize: 10.5, color: MUTED, lineHeight: 1.5, wordBreak: 'keep-all' } }, '대략적인 경험 범위(NP÷평균 심박)이며 공식 기준이 아닙니다. 개인 심박 특성·기온·코스에 따라 달라 참고용으로만 보세요.') : null);
   }
 
   /** 두 기간을 나란히 비교하는 가로 막대. 존 항목은 대시보드와 같은 존 색 원형 표시 */
