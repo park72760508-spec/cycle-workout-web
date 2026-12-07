@@ -27,6 +27,12 @@
     cands: null, saved: null, title: ''
   };
   var limit = null;
+  var ICON = {
+    close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+    redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+  };
 
   function toast(m, t) { if (API().toast) API().toast(m, t || 'info'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
@@ -139,10 +145,17 @@
     return p ? (p.name || '지도에서 고른 위치') : '';
   }
   function ptLabel(i) { return i === 0 ? '출발' : i === cb.pts.length - 1 && cb.pts.length > 1 ? '도착' : String(i); }
-  function ptName(i) { return cb.pts[i].name || (i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유 ' + i); }
+  function ptName(i) { return cb.pts[i].name || (i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유지' + i); }
+  /** 순서 역할 이름: 출발지 / 경유지N / 도착지 */
+  function roleName(i) { return i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유지' + i; }
+  /** 코스 순서 문구 — 장소 이름이 있으면 역할과 함께: 출발지(여의도공원) → 경유지1(노들섬) → 도착지(반포) */
+  function courseChain() {
+    return cb.pts.map(function (p, i) { return p.name ? roleName(i) + '(' + p.name + ')' : roleName(i); }).join(' → ');
+  }
 
   function render() {
     if (!cb.map) return;
+    renderCourse();
     if (cb.dragging) return;
     cb.layer.clearLayers();
     if (!cb.cands) cb.candLayer.clearLayers();
@@ -151,6 +164,25 @@
     cb.pts.forEach(function (p, i) { drawMarker(p, i); });
     renderPanel();
     scheduleElev();
+  }
+
+  /** 위쪽 코스 표시란: 출발지 → 경유지1 → … → 도착지 (칩을 누르면 그 점으로 이동) */
+  function renderCourse() {
+    var nav = cb.el && cb.el.querySelector('.cb-course');
+    if (!nav) return;
+    var n = cb.pts.length, items = [];
+    cb.pts.forEach(function (p, i) {
+      var role = i === 0 ? 'is-start' : i === n - 1 ? 'is-end' : 'is-via';
+      items.push('<button type="button" class="cb-stop ' + role + (cb.editVia === i ? ' is-edit' : '') + '" data-cb-goto="' + i + '"><b>' + esc(roleName(i)) + '</b>' + (p.name ? '<span>' + esc(p.name) + '</span>' : '') + '</button>');
+    });
+    if (n < 2) { // 아직 안 정한 칸은 점선 자리표시
+      if (!n) items.push('<span class="cb-stop is-start is-empty"><b>출발지</b></span>');
+      items.push('<span class="cb-stop is-end is-empty"><b>도착지</b></span>');
+    }
+    nav.innerHTML = '<ol>' + items.map(function (h, i) { return '<li>' + (i ? '<span class="cb-arw">' + ICON.next + '</span>' : '') + h + '</li>'; }).join('') + '</ol>';
+    var u = cb.el.querySelector('[data-cb-undo]'), r = cb.el.querySelector('[data-cb-redo]');
+    if (u) u.disabled = !cb.undo.length;
+    if (r) r.disabled = !cb.redo.length;
   }
 
   function drawSeg(i) {
@@ -444,8 +476,8 @@
   }
   function gpxText() {
     var f = full();
-    var wp = cb.pts.map(function (p, i) { return { lat: p.lat, lng: p.lng, name: ptName(i) }; });
-    return C().buildCourseGpx(courseTitle(), f.latlngs, elevFor(f.latlngs), wp);
+    var wp = cb.pts.map(function (p, i) { return { lat: p.lat, lng: p.lng, name: ptName(i), desc: roleName(i) }; });
+    return C().buildCourseGpx(courseTitle(), f.latlngs, elevFor(f.latlngs), wp, courseChain());
   }
   function ready() {
     if (!settled()) { toast(cb.pts.length < 2 ? '출발지와 도착지를 먼저 찍어 주세요' : '경로를 찾는 중이에요. 잠시 후 다시 눌러 주세요', 'error'); return false; }
@@ -514,6 +546,11 @@
     if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
     if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
     if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.invalidateSize(); }, 260); return; }
+    if ((b = t.closest('[data-cb-goto]'))) {
+      var gi = Number(b.getAttribute('data-cb-goto')), gp = cb.pts[gi];
+      if (gp) cb.map.setView([gp.lat, gp.lng], Math.max(cb.map.getZoom(), 15));
+      return;
+    }
     if ((b = t.closest('[data-cb-del]'))) { delPoint(Number(b.getAttribute('data-cb-del'))); return; }
     if ((b = t.closest('[data-cb-ins]'))) {
       var i = Number(b.getAttribute('data-cb-ins')), s = segAt(i);
@@ -614,8 +651,10 @@
     el.id = 'courseBuilder';
     el.className = 'cb';
     el.innerHTML =
-      '<header class="cb-top"><button type="button" class="cb-ic" data-cb-close aria-label="닫기">✕</button><h2>코스맵 그리기</h2>' +
-      '<button type="button" class="cb-ic" data-cb-undo aria-label="실행 취소">↶</button><button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행">↷</button></header>' +
+      '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="닫기">' + ICON.close + '</button><h2>코스맵 그리기</h2>' +
+      '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
+      '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div></header>' +
+      '<nav class="cb-course" aria-label="코스 순서"></nav>' +
       '<div class="cb-map"></div>' +
       '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
       '<div class="cb-route">' +

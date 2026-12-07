@@ -100,18 +100,20 @@
     return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; });
   }
 
-  function buildCourseGpx(name, latlngs, eles, wpts) {
+  /** desc = 코스 순서 문구(예: 출발지 → 경유지1 → 도착지). 메타·트랙에 넣어 가민·스트라바 등에서 보이게 한다. */
+  function buildCourseGpx(name, latlngs, eles, wpts, desc) {
     var w = (wpts || []).map(function (p) {
-      return '  <wpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lng.toFixed(6) + '"><name>' + esc(p.name) + '</name></wpt>';
+      return '  <wpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lng.toFixed(6) + '"><name>' + esc(p.name) + '</name>' + (p.desc ? '<desc>' + esc(p.desc) + '</desc>' : '') + '</wpt>';
     }).join('\n');
+    var d = desc ? '<desc>' + esc(desc) + '</desc>' : '';
     var t = (latlngs || []).map(function (p, i) {
       var e = eles && typeof eles[i] === 'number' && isFinite(eles[i]) ? '<ele>' + Math.round(eles[i] * 10) / 10 + '</ele>' : '';
       return '      <trkpt lat="' + p[0].toFixed(6) + '" lon="' + p[1].toFixed(6) + '">' + e + '</trkpt>';
     }).join('\n');
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<gpx version="1.1" creator="STELVIO" xmlns="http://www.topografix.com/GPX/1/1">\n' +
-      '  <metadata><name>' + esc(name) + '</name></metadata>\n' + (w ? w + '\n' : '') +
-      '  <trk><name>' + esc(name) + '</name><type>cycling</type><trkseg>\n' + t + '\n  </trkseg></trk>\n</gpx>\n';
+      '  <metadata><name>' + esc(name) + '</name>' + d + '</metadata>\n' + (w ? w + '\n' : '') +
+      '  <trk><name>' + esc(name) + '</name>' + d + '<type>cycling</type><trkseg>\n' + t + '\n  </trkseg></trk>\n</gpx>\n';
   }
 
   /** 균등 샘플(첫·끝점 보존) */

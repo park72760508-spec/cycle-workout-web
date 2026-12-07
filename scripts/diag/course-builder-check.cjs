@@ -51,6 +51,11 @@ const C = require('../../assets/js/courseBuilderCore.js');
   assert.strictEqual((g.match(/<trkpt/g) || []).length, 2);
   assert.ok(g.includes('<wpt lat="37.000000" lon="127.000000"><name>출발</name></wpt>'));
 
+  const g2 = C.buildCourseGpx('T', [[37, 127], [37.1, 127.1]], null, [{ lat: 37, lng: 127, name: 'A', desc: '출발지' }], '출발지 → 경유지1 → 도착지');
+  assert.strictEqual((g2.match(/<desc>출발지 → 경유지1 → 도착지<\/desc>/g) || []).length, 2, 'metadata + trk desc');
+  assert.ok(g2.includes('<name>A</name><desc>출발지</desc></wpt>'));
+  assert.ok(!C.buildCourseGpx('T', [[1, 1]], null, [], '').includes('<desc>'));
+
   const many = Array.from({ length: 1000 }, (_, i) => [i, i]);
   const sp = C.simplify(many, 100);
   assert.ok(sp.length <= 100);
