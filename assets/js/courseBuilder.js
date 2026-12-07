@@ -46,11 +46,18 @@
     cb.undo.push(snap());
     if (cb.undo.length > 50) cb.undo.shift();
     cb.redo = [];
-    cb.cands = null; cb.saved = null;
+    cb.cands = null; cb.saved = null; cb.editVia = null; cb.pick = null; // 점 번호가 바뀔 수 있어 경유 지정은 닫음
     fn();
     sync();
   }
-  function restore(s) { cb.pts = s.pts; cb.modes = s.modes; cb.cands = null; cb.saved = null; sync(); }
+  function restore(s) { cb.pts = s.pts; cb.modes = s.modes; cb.cands = null; cb.saved = null; cb.editVia = null; cb.pick = null; sync(); }
+  /** 경유 i 지정 열기(위쪽 입력칸: 장소 검색 / 지도에서 지정) */
+  function openVia(i, focus) {
+    cb.editVia = i; cb.pick = null;
+    render();
+    var inp = cb.el.querySelector('[data-cb-q="via"]');
+    if (focus && inp) inp.focus();
+  }
   function viaCount() { return Math.max(0, cb.pts.length - 2); }
   function canAdd(n) {
     if (viaCount() + (n || 1) > MAX_VIA && cb.pts.length + (n || 1) > 2) { toast('경유지는 최대 50개까지 추가할 수 있어요', 'error'); return false; }
@@ -91,6 +98,12 @@
     cb.candLayer = L.layerGroup().addTo(cb.map);
     cb.map.on('click', function (e) {
       if (Date.now() < cb.noClickUntil || cb.cands) return;
+      if (cb.pick != null) {
+        var k = cb.pick;
+        placePoint({ lat: e.latlng.lat, lng: e.latlng.lng }, 'via:' + k);
+        toast('경유 ' + k + ' 위치를 지정했어요', 'success');
+        return;
+      }
       placePoint({ lat: e.latlng.lat, lng: e.latlng.lng });
     });
     if (!(api.mapCenter && api.mapCenter()) && navigator.geolocation) {
@@ -103,7 +116,12 @@
    * 없음(지도 탭) = 출발 → 도착 순서로 채우고, 둘 다 있으면 도착지 앞에 경유지 추가.
    */
   function placePoint(p, role) {
-    var n = cb.pts.length;
+    var n = cb.pts.length, vi = /^via:(\d+)$/.exec(role || '');
+    if (vi) {
+      var k = Number(vi[1]);
+      if (k > 0 && k < n - 1) commit(function () { cb.pts[k] = p; });
+      return;
+    }
     if (!role && n >= 2 && !canAdd(1)) return;
     commit(function () {
       if (role === 'start') { if (!n) cb.pts.push(p); else cb.pts[0] = p; }
@@ -179,7 +197,7 @@
 
   function drawMarker(p, i) {
     var lab = ptLabel(i);
-    var cls = 'cb-pin' + (i === 0 ? ' is-start' : i === cb.pts.length - 1 && cb.pts.length > 1 ? ' is-end' : '');
+    var cls = 'cb-pin' + (i === cb.editVia ? ' is-edit' : '') + (i === 0 ? ' is-start' : i === cb.pts.length - 1 && cb.pts.length > 1 ? ' is-end' : '');
     var mk = L.marker([p.lat, p.lng], {
       draggable: !cb.cands,
       icon: L.divIcon({ className: '', html: '<span class="' + cls + '">' + esc(lab) + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] })
@@ -276,17 +294,30 @@
     var f = full(), n = cb.pts.length;
     var es = cb.elev && settled() ? C().elevStats(cb.elev.h) : null;
     var stat = cb.el.querySelector('.cb-stat');
+    var vf = cb.el.querySelector('.cb-fld--via'), ev = cb.editVia, vOn = ev != null && ev > 0 && ev < n - 1;
+    if (vf) {
+      vf.hidden = !vOn;
+      if (vOn) {
+        vf.querySelector('[data-cb-vlab]').textContent = ev;
+        var vi = vf.querySelector('[data-cb-q="via"]');
+        vi.placeholder = '경유 ' + ev + ' 장소 검색';
+        if (document.activeElement !== vi) vi.value = cb.pts[ev].name || '';
+        vf.querySelector('[data-cb-pick]').classList.toggle('is-on', cb.pick === ev);
+      }
+    }
     ['start', 'end'].forEach(function (r) {
       var inp = cb.el.querySelector('[data-cb-q="' + r + '"]');
       if (inp && document.activeElement !== inp) inp.value = fieldName(r);
     });
-    stat.innerHTML = n < 2 ? '<span>' + (n ? '도착지를 검색하거나 지도를 눌러 찍으세요' : '출발지를 검색하거나 지도를 눌러 찍으세요') + '</span>' :
+    stat.innerHTML = cb.pick != null ? '<span class="cb-pickhint">지도에서 경유 ' + cb.pick + ' 위치를 누르세요</span>' : n < 2 ? '<span>' + (n ? '도착지를 검색하거나 지도를 눌러 찍으세요' : '출발지를 검색하거나 지도를 눌러 찍으세요') + '</span>' :
       '<b>' + f.km.toFixed(1) + '<small>km</small></b><b>' + (es ? '↑' + es.gain : '–') + '<small>m</small></b><b>' + fmtTime(f.km) + '</b>' +
       (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
     var scroll = body.scrollTop;
     var list = cb.pts.map(function (p, i) {
       var row = '<li class="cb-pt"><span class="cb-pin' + (i === 0 ? ' is-start' : i === n - 1 && n > 1 ? ' is-end' : '') + '">' + esc(ptLabel(i)) + '</span>' +
-        '<span class="cb-pt__nm">' + esc(ptName(i)) + '</span><button type="button" class="cb-x" data-cb-del="' + i + '" aria-label="' + esc(ptName(i)) + ' 삭제">✕</button></li>';
+        (i > 0 && i < n - 1
+          ? '<button type="button" class="cb-pt__nm cb-pt__btn" data-cb-edit="' + i + '">' + esc(ptName(i)) + '<small>' + (cb.editVia === i ? '지정 중' : '장소 지정') + '</small></button>'
+          : '<span class="cb-pt__nm">' + esc(ptName(i)) + '</span>') + '<button type="button" class="cb-x" data-cb-del="' + i + '" aria-label="' + esc(ptName(i)) + ' 삭제">✕</button></li>';
       if (i < n - 1) {
         var s = segAt(i);
         var st = !s ? '찾는 중' : s.failed ? '경로 없음 · 직선' : s.fallback ? '카카오 대신 STELVIO' : s.km.toFixed(1) + 'km';
@@ -482,9 +513,20 @@
       if (!canAdd(1)) return;
       var mid = s && s.latlngs.length > 2 ? s.latlngs[Math.floor(s.latlngs.length / 2)] : [(cb.pts[i].lat + cb.pts[i + 1].lat) / 2, (cb.pts[i].lng + cb.pts[i + 1].lng) / 2];
       commit(function () { cb.pts.splice(i + 1, 0, { lat: mid[0], lng: mid[1] }); cb.modes.splice(i + 1, 0, cb.modes[i]); });
-      toast('경유지를 추가했어요. 지도에서 끌어 옮기세요');
+      openVia(i + 1, true);
+      toast('경유 ' + (i + 1) + ' 장소를 검색하거나 [지도]를 눌러 지정하세요');
       return;
     }
+    if ((b = t.closest('[data-cb-edit]'))) { openVia(Number(b.getAttribute('data-cb-edit')), true); return; }
+    if (t.closest('[data-cb-pick]')) {
+      if (cb.editVia == null) return;
+      cb.pick = cb.pick === cb.editVia ? null : cb.editVia;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      renderPanel();
+      if (cb.pick != null) toast('지도에서 경유 ' + cb.pick + ' 위치를 누르세요');
+      return;
+    }
+    if (t.closest('[data-cb-vclose]')) { cb.editVia = null; cb.pick = null; cb.results = null; cb.el.querySelector('[data-cb-res]').innerHTML = ''; render(); return; }
     if ((b = t.closest('[data-cb-retry]'))) { delete cb.cache[key(Number(b.getAttribute('data-cb-retry')))]; sync(); return; }
     if ((b = t.closest('[data-cb-allmode]'))) { commit(function () { cb.modes = cb.modes.map(function () { return cb.defMode; }); }); return; }
     if ((b = t.closest('[data-cb-tool]'))) { tool(b.getAttribute('data-cb-tool')); return; }
@@ -546,7 +588,7 @@
     else if (k === 'close') { if (!canAdd(1)) return; commit(function () { cb.pts.push({ lat: cb.pts[0].lat, lng: cb.pts[0].lng, name: '출발지(도착)' }); cb.modes.push(cb.defMode); }); }
   }
   function search(role) {
-    cb.resRole = role;
+    cb.resRole = role === 'via' ? 'via:' + cb.editVia : role;
     var q = String((cb.el.querySelector('[data-cb-q="' + role + '"]') || {}).value || '').trim();
     var box = cb.el.querySelector('[data-cb-res]');
     if (!q || !box || typeof API().searchPlaces !== 'function') return;
@@ -572,6 +614,8 @@
       '<div class="cb-route">' +
       '<div class="cb-fld"><span class="cb-pin is-start">출발</span><input type="search" data-cb-q="start" placeholder="출발지 검색" enterkeyhint="search" aria-label="출발지 검색"><button type="button" class="cb-go" data-cb-go="start">검색</button><button type="button" class="cb-here" data-cb-here aria-label="현재 위치를 출발지로">◎</button></div>' +
       '<div class="cb-fld"><span class="cb-pin is-end">도착</span><input type="search" data-cb-q="end" placeholder="도착지 검색" enterkeyhint="search" aria-label="도착지 검색"><button type="button" class="cb-go" data-cb-go="end">검색</button></div>' +
+      '<div class="cb-fld cb-fld--via" hidden><span class="cb-pin is-edit" data-cb-vlab></span><input type="search" data-cb-q="via" enterkeyhint="search" aria-label="경유지 장소 검색"><button type="button" class="cb-go" data-cb-go="via">검색</button>' +
+      '<button type="button" class="cb-pickbtn" data-cb-pick>지도</button><button type="button" class="cb-x" data-cb-vclose aria-label="경유지 지정 닫기">✕</button></div>' +
       '<ul class="cb-res" data-cb-res></ul></div>' +
       '<div class="cb-body"></div></div>';
     el.addEventListener('click', onClick);
