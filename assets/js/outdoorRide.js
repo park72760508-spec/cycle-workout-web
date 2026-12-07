@@ -3466,9 +3466,46 @@
       }
     });
   }
+  /** 앱(2026-12-07 이후 빌드)이면 조회·판정·알람을 앱 네이티브에 맡김 — 화면이 잠겨도 동작(Android 포그라운드 서비스 / iOS 백그라운드 위치+오디오) */
+  function arrNative() {
+    try { if (window.AndroidBridge && typeof window.AndroidBridge.hasTransitAlarm === 'function' && window.AndroidBridge.hasTransitAlarm()) return 'a'; } catch (e) {}
+    if (window.StelvioTransitAlarmIOS && window.ReactNativeWebView && window.ReactNativeWebView.postMessage) return 'i';
+    return null;
+  }
+  function arrNativeSend(o) {
+    var nv = arrNative();
+    try {
+      if (nv === 'a') { if (o.cmd === 'start') return !!window.AndroidBridge.startTransitAlarm(JSON.stringify(o)); window.AndroidBridge.stopTransitAlarm(); return true; }
+      if (nv === 'i') { window.ReactNativeWebView.postMessage(JSON.stringify(Object.assign({ type: 'STELVIO_TRANSIT_ALARM' }, o))); return true; }
+    } catch (e) {}
+    return false;
+  }
+  /** 앱 네이티브가 보내는 상태 {state:'wait'|'near'|'arrived'|'lost'|'stopped'|'noloc', left, id} */
+  window.stelvioTransitAlarmState = function (o) {
+    var w = arr.w;
+    if (!o || !w || !w.native || (o.id && o.id !== w.id)) return;
+    if (o.left != null) w.left = o.left;
+    w.fail = o.fail || 0;
+    if (o.state === 'near' && !w.near) { w.near = true; arrBox('🔔 곧 도착해요', w.destName + '에 곧 도착합니다. 내릴 준비를 하세요.', 'info'); }
+    else if (o.state === 'arrived' && !w.rang) { w.rang = true; if (st.saver) exitSaver(); arrBox('🔔 ' + w.destName + ' 도착!', w.label + '이(가) 도착했습니다.', 'ring'); }
+    else if (o.state === 'lost') { arrStop(true); arrBox('알림을 해제했어요', w.label + ' 위치를 3분 넘게 찾지 못했습니다. 운행이 끝났거나 조회가 끊겼을 수 있어요.', 'info'); return; }
+    else if (o.state === 'stopped') { arrStop(true); return; }
+    else if (o.state === 'noloc') arrBox('위치 권한을 허용해 주세요', '위치 권한이 꺼져 있으면 화면을 잠갔을 때 알림이 멈출 수 있어요. 설정 > STELVIO > 위치에서 허용해 주세요.', 'info');
+    arrChip();
+  };
   function arrStart(w) {
     arrStop();
     arr.w = w; w.miss = 0; w.near = false; w.fail = 0; w.lastSteps = null; w.left = null;
+    w.id = String(Date.now());
+    if (arrNative()) {
+      var ok = arrNativeSend({
+        cmd: 'start', id: w.id, kind: w.kind, url: LIVE_URL + '?' + new URLSearchParams(w.params).toString(), every: w.kind === 'sub' ? 10 : 15,
+        no: w.no, names: w.names, n: w.n, loop: w.loop, step: w.step, destK: w.destK, alias: SUB_ALIAS,
+        plate: w.plate, ids: (w.ids || []).map(String), destIdx: w.destIdx, destName: w.destName, label: w.label
+      });
+      if (ok) { w.native = true; arrChip(); return; }
+      arrBox('화면을 켜 두세요', '위치 권한이 없어 잠금 화면 알림을 쓸 수 없습니다. 화면이 켜져 있는 동안만 알려 드려요.', 'info');
+    }
     unlockAudio();
     arrAudioUnlock();
     arrKeepAlive(true);
@@ -3479,7 +3516,8 @@
     arrTick();
     arrChip();
   }
-  function arrStop() {
+  function arrStop(fromNative) {
+    if (arr.w && arr.w.native && fromNative !== true) arrNativeSend({ cmd: 'stop' });
     if (arr.timer) clearInterval(arr.timer);
     if (arr.ring) clearInterval(arr.ring);
     clearTimeout(arr.boxT);
@@ -3505,6 +3543,10 @@
   }
   document.addEventListener('visibilitychange', function () { // 화면이 다시 보이면 Wake Lock 복구 + 놓친 구간 즉시 확인
     if (document.hidden || !arr.w) return;
+    if (arr.w.native) { // 앱: 화면이 꺼진 사이의 상태를 다시 받아 옴(Android)
+      try { if (arrNative() === 'a') window.stelvioTransitAlarmState(JSON.parse(window.AndroidBridge.transitAlarmState())); } catch (e) {}
+      return;
+    }
     arrLock();
     if (arr.timer) arrTick();
   });
