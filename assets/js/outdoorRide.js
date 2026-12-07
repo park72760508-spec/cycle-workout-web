@@ -7699,9 +7699,11 @@
   function closeMenu() {
     var m = $('outdMenu');
     if (m) m.classList.remove('show');
-    var sub = $('outdRecordsSub'), it = $('outdRecordsItem'); // '기록 보기' 펼침도 접기
-    if (sub) sub.style.display = 'none';
-    if (it) it.setAttribute('aria-expanded', 'false');
+    [['outdRecordsSub', 'outdRecordsItem'], ['outdCourseSub', 'outdCourseItem']].forEach(function (ids) { // '기록 보기'·'코스맵 선택' 펼침도 접기
+      var sub = $(ids[0]), it = $(ids[1]);
+      if (sub) sub.style.display = 'none';
+      if (it) it.setAttribute('aria-expanded', 'false');
+    });
   }
   document.addEventListener('click', function (e) {
     var m = $('outdMenu');
@@ -8277,6 +8279,22 @@
     var open = sub.style.display === 'none';
     sub.style.display = open ? '' : 'none';
     if (it) it.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  /** ☰ 메뉴 '코스맵 선택' 펼치기/접기(2026-12-07) — 코스맵 불러오기 / 코스맵 그리기 */
+  window.toggleOutdoorCourseMenu = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    var sub = $('outdCourseSub'), it = $('outdCourseItem');
+    if (!sub) return;
+    var open = sub.style.display === 'none';
+    sub.style.display = open ? '' : 'none';
+    if (it) it.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  /** ☰ 메뉴 > 코스맵 선택 > 코스맵 그리기 */
+  window.openOutdoorCourseDraw = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    closeMenu();
+    if (typeof window.openCourseBuilder === 'function') window.openCourseBuilder();
+    else toast('코스맵 그리기를 불러오지 못했습니다. 새로고침해 주세요.', 'error');
   };
   /** 기록 보기 → CYCLE 나의 기록(라이딩) / RUN 나의 기록(러닝·걷기). 기록 중이어도 루트맵 기록은 그대로 이어짐 */
   window.openOutdoorJournal = function (e, sport) {
