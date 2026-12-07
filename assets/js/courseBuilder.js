@@ -169,6 +169,13 @@
   function lineDrag(ev, i) {
     if (cb.cands) return;
     ev.stopPropagation(); ev.preventDefault();
+    if (cb.pick != null) { // 경유 '지도에서 지정' 중이면 선 위를 눌러도 그 경유 위치로
+      var k = cb.pick, at = cb.map.mouseEventToLatLng(ev);
+      cb.noClickUntil = Date.now() + 500;
+      placePoint({ lat: at.lat, lng: at.lng }, 'via:' + k);
+      toast('경유 ' + k + ' 위치를 지정했어요', 'success');
+      return;
+    }
     cb.map.dragging.disable();
     var ll = cb.map.mouseEventToLatLng(ev);
     var ghost = L.circleMarker(ll, { radius: 9, color: '#0f172a', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(cb.map);
