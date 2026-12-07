@@ -41044,3 +41044,5 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-ic--clear:active:not(:disabled) { background: #fecaca; }
 .cb-ic--clear:disabled { background: #f8fafc; color: #cbd5e1; }
 .cb-save .cb-desc { width: 100%; box-sizing: border-box; flex: none; height: 40px; margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 14px; background: #fff; color: #0f172a; }
+/* 경로 설명: 한 줄 + 길면 좌우 스크롤 */
+.cb-save textarea.cb-desc { display: block; height: 44px; padding: 9px 12px 0; line-height: 22px; font-family: inherit; white-space: pre; overflow-x: auto; overflow-y: hidden; resize: none; -webkit-overflow-scrolling: touch; scrollbar-width: thin; touch-action: pan-x pan-y; }

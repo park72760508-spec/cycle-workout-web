@@ -397,7 +397,7 @@
       chips('bike', BIKES, cb.bike) + '</section>' +
       '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
       '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
-      '<input type="text" maxlength="300" class="cb-desc" placeholder="경로 설명" data-cb-desc aria-label="경로 설명" value="' + esc(cb.descEdited ? cb.desc : descAuto()) + '">' +
+      '<textarea rows="1" wrap="off" maxlength="300" class="cb-desc" placeholder="경로 설명" data-cb-desc aria-label="경로 설명" spellcheck="false">' + esc(cb.descEdited ? cb.desc : descAuto()) + '</textarea>' +
       '<label class="cb-check"><input type="checkbox" data-cb-pub' + (cb.pub ? ' checked' : '') + '> 공개 코스로 공유</label>' +
       '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="gpx">GPX 저장·공유</button><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
       '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button><button type="button" class="cb-btn cb-btn--main" data-cb-act="nav">이 코스로 안내</button></div></section>';
@@ -635,7 +635,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.matches('[data-cb-title]')) cb.title = t.value;
-    else if (t.matches('[data-cb-desc]')) { cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
+    else if (t.matches('[data-cb-desc]')) { if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+/g, ' '); cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
     else if (t.matches('[data-cb-target]')) cb.target = t.value;
   }
   function tool(k) {
@@ -683,7 +683,8 @@
     el.addEventListener('change', onChange);
     el.addEventListener('input', onInput);
     el.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('[data-cb-title],[data-cb-desc]')) setTimeout(renderPanel, 0); });
-    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-cb-q]')) { e.preventDefault(); search(e.target.getAttribute('data-cb-q')); } });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-cb-desc]')) { e.preventDefault(); e.target.blur(); return; } // 한 줄 입력
+      if (e.key === 'Enter' && e.target.matches('[data-cb-q]')) { e.preventDefault(); search(e.target.getAttribute('data-cb-q')); } });
     // 지도 위 팝업(마커 삭제 버튼)
     el.querySelector('.cb-map').addEventListener('click', function (e) {
       var d = e.target.closest && e.target.closest('.cb-pop [data-cb-del]');
