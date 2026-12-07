@@ -33,6 +33,7 @@
     redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
     folder: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>',
     trash: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>',
+    star: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
     next: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
   };
 
@@ -556,11 +557,7 @@
   function onClick(e) {
     var t = e.target, b;
     if (t.closest('[data-cb-close]')) { window.closeCourseBuilder(); return; }
-    if (t.closest('[data-cb-open]')) {
-      var fi = cb.el.querySelector('[data-cb-file]');
-      if (fi) { fi.value = ''; fi.click(); }
-      return;
-    }
+    if (t.closest('[data-cb-open]')) { openSrc(); return; }
     if (t.closest('[data-cb-clear]')) {
       if (!cb.pts.length) return;
       tool('clear');
@@ -659,7 +656,7 @@
     for (var c = parent.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && (c.localName || c.nodeName) === tag) return String(c.textContent || '').trim();
     return '';
   }
-  function importGpx(text, fname) {
+  function importGpx(text, fname, titleOv) {
     var doc = new DOMParser().parseFromString(text, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new Error('GPX 파일을 읽지 못했어요');
     var pick = function (tag) {
@@ -677,7 +674,7 @@
     var plan = C().gpxPlan(track, wpts, 20, MAX_VIA + 2);
     if (!plan) throw new Error('경로(트랙) 점이 없는 GPX 예요');
     var md = doc.getElementsByTagName('metadata')[0], trk = doc.getElementsByTagName('trk')[0];
-    var title = childText(md, 'name') || childText(trk, 'name') || String(fname || '').replace(/\.[^.]+$/, '');
+    var title = titleOv || childText(md, 'name') || childText(trk, 'name') || String(fname || '').replace(/\.[^.]+$/, '');
     var desc = childText(md, 'desc') || childText(trk, 'desc');
     // 구간 모양 = 원본 트랙(캐시에 미리 넣어 두면 길찾기를 부르지 않음)
     plan.segs.forEach(function (sg, i) {
@@ -698,6 +695,58 @@
     rd.onload = function () { try { importGpx(String(rd.result || ''), file.name); } catch (e) { toast((e && e.message) || 'GPX 파일을 읽지 못했어요', 'error'); } };
     rd.onerror = function () { toast('GPX 파일을 읽지 못했어요', 'error'); };
     rd.readAsText(file);
+  }
+
+  /* ---------- 불러오기 창: 내 기기 파일 / 내 즐겨찾기 ---------- */
+  function srcBox() {
+    var m = cb.el.querySelector('.cb-src');
+    if (!m) {
+      m = document.createElement('div'); m.className = 'cb-src'; m.hidden = true;
+      m.addEventListener('click', onSrcClick);
+      cb.el.appendChild(m);
+    }
+    return m;
+  }
+  function srcCard(html) { var m = srcBox(); m.hidden = false; m.innerHTML = '<div class="cb-src__card" role="dialog" aria-modal="true" aria-label="코스 불러오기">' + html + '</div>'; }
+  function openSrc() {
+    srcCard('<h3>코스 불러오기</h3>' +
+      '<button type="button" class="cb-src__btn" data-cb-src="file">' + ICON.folder + '<span><b>내 기기에서 GPX 파일</b><small>휴대폰·PC에 있는 GPX 파일을 열어요</small></span></button>' +
+      '<button type="button" class="cb-src__btn" data-cb-src="fav">' + ICON.star + '<span><b>내 즐겨찾기에서</b><small>내가 저장한 코스를 열어요</small></span></button>' +
+      '<button type="button" class="cb-src__x" data-cb-src="close">취소</button>');
+  }
+  function showFavs() {
+    srcCard('<h3>내 즐겨찾기</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+    var f = API().myCourses;
+    (typeof f === 'function' ? f() : Promise.reject(new Error('즐겨찾기를 불러오지 못했어요'))).then(function (list) {
+      cb.favs = list || [];
+      srcCard('<h3>내 즐겨찾기</h3>' + (cb.favs.length
+        ? '<ul class="cb-src__list">' + cb.favs.map(function (c, i) {
+          return '<li><button type="button" data-cb-fav="' + i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (c.pub ? ' · 공개' : '') + '</span></button></li>';
+        }).join('') + '</ul>'
+        : '<p class="cb-muted">저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.</p>') +
+        '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+    }, function (e) {
+      srcCard('<h3>내 즐겨찾기</h3><p class="cb-muted">' + esc((e && e.message) || '즐겨찾기를 불러오지 못했어요') + '</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+    });
+  }
+  function onSrcClick(e) {
+    var m = srcBox(), b = e.target.closest && e.target.closest('[data-cb-src],[data-cb-fav]');
+    if (e.target === m || (b && b.getAttribute('data-cb-src') === 'close')) { m.hidden = true; return; }
+    if (!b) return;
+    var k = b.getAttribute('data-cb-src');
+    if (k === 'back') { openSrc(); return; }
+    if (k === 'file') { m.hidden = true; var fi = cb.el.querySelector('[data-cb-file]'); if (fi) { fi.value = ''; fi.click(); } return; }
+    if (k === 'fav') { showFavs(); return; }
+    var it = cb.favs && cb.favs[Number(b.getAttribute('data-cb-fav'))];
+    if (!it) return;
+    b.disabled = true; b.querySelector('span').textContent = '불러오는 중…';
+    (API().gpxText ? API().gpxText(it.url) : Promise.reject(new Error('불러오지 못했어요'))).then(function (txt) {
+      m.hidden = true;
+      importGpx(txt, it.title, it.title);
+    }).catch(function (err) {
+      b.disabled = false; b.querySelector('span').textContent = '불러오지 못했어요 · 다시 눌러 보세요';
+      toast((err && err.message) || '코스를 불러오지 못했어요', 'error');
+    });
   }
 
   function tool(k) {
@@ -730,7 +779,7 @@
     el.className = 'cb';
     el.innerHTML =
       '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="닫기">' + ICON.close + '</button><h2>코스맵 그리기</h2>' +
-      '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="GPX 파일 불러오기" title="GPX 파일 불러오기">' + ICON.folder + '</button>' +
+      '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="코스 불러오기" title="코스 불러오기(파일·내 즐겨찾기)">' + ICON.folder + '</button>' +
       '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
       '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div>' +
       '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '</button></header>' +

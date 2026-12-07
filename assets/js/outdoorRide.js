@@ -9192,6 +9192,15 @@
     sendGpxUrlToGarmin: crsSendToGarmin,
     reloadCourses: function () { crs.pub = null; crs.mine = null; },
     crsSig: crsSig,
+    /** 코스맵 그리기: 내 즐겨찾기 목록 [{url,title,km(m),pub}] / GPX 글자 */
+    myCourses: function () {
+      var uid = currentUid();
+      if (!uid) return Promise.reject(new Error('로그인 후 내 즐겨찾기를 열 수 있어요'));
+      return (crs.mine ? Promise.resolve() : loadCourseMine(uid)).then(function () {
+        return crsMineItems().map(function (it) { return { url: it.url, title: it.title, km: it.km, pub: it.pub }; });
+      });
+    },
+    gpxText: function (url) { return crsGpx(url).then(function (g) { return g.txt; }); },
     placeNameAt: placeNameAt,
     mapCenter: function () { if (!st.map) return null; var c = st.map.getCenter(); return { lat: c.lat, lng: c.lng }; }
   };

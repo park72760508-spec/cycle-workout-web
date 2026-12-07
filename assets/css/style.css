@@ -41050,3 +41050,18 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-ic--open { background: #ecfdf5; color: #00866a; }
 .cb-ic--open:active:not(:disabled) { background: #a7f3d0; }
 .cb-top h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* 코스맵 그리기: 불러오기 창(내 기기 / 내 즐겨찾기) */
+.cb-src { position: absolute; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); }
+.cb-src[hidden] { display: none; }
+.cb-src__card { width: 100%; max-width: 440px; max-height: 80%; overflow-y: auto; box-sizing: border-box; padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); border-radius: 18px 18px 0 0; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.cb-src__card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+.cb-src__btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; color: #0f172a; font: inherit; cursor: pointer; }
+.cb-src__btn svg { flex: none; color: #00a884; }
+.cb-src__btn b { display: block; font-size: 15px; }
+.cb-src__btn small { font-size: 12px; color: #64748b; }
+.cb-src__x { height: 44px; border: 0; border-radius: 12px; background: #f1f5f9; color: #0f172a; font-weight: 700; cursor: pointer; }
+.cb-src__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cb-src__list button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; font: inherit; color: #0f172a; cursor: pointer; }
+.cb-src__list b { font-size: 15px; }
+.cb-src__list span { font-size: 12px; color: #64748b; }
+.cb-src__list button:disabled { opacity: .6; }
