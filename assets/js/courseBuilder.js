@@ -22,7 +22,7 @@
   var cb = {
     el: null, map: null, layer: null, candLayer: null, hoverMk: null,
     pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
-    preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'kakao',
+    preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'stelvio',
     elev: null, elevKey: '', elevT: null, names: {}, nameBusy: {}, desc: '', descEdited: false, dragging: false, noClickUntil: 0,
     cands: null, saved: null, title: ''
   };
