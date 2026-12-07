@@ -41072,3 +41072,12 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-elev__tip { position: absolute; top: 2px; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: rgba(15, 23, 42, .9); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; display: none; pointer-events: none; }
 .cb-elevbox.is-on .cb-elev__line, .cb-elevbox.is-on .cb-elev__dot, .cb-elevbox.is-on .cb-elev__tip { display: block; }
 .cb-elev__ax span:nth-child(2) { flex: 1; text-align: center; font-size: 10px; color: #94a3b8; }
+/* 코스맵 그리기: 종료 확인 */
+.cb-ask { position: absolute; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15, 23, 42, .5); }
+.cb-ask[hidden] { display: none; }
+.cb-ask__card { width: 100%; max-width: 340px; padding: 20px; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px rgba(15, 23, 42, .3); }
+.cb-ask__card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #0f172a; }
+.cb-ask__card p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #475569; word-break: keep-all; }
+.cb-ask__btns { display: flex; gap: 8px; }
+.cb-ask__btns button { flex: 1; height: 46px; border: 0; border-radius: 12px; background: #f1f5f9; color: #0f172a; font-size: 15px; font-weight: 800; cursor: pointer; }
+.cb-ask__btns .is-main { background: #0f172a; color: #fff; }

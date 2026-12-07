@@ -178,6 +178,7 @@
   function render() {
     if (!cb.map) return;
     updateHeader();
+    scheduleDraft();
     if (cb.dragging) return;
     cb.layer.clearLayers();
     if (!cb.cands) cb.candLayer.clearLayers();
@@ -602,7 +603,7 @@
   /* ---------- 이벤트 ---------- */
   function onClick(e) {
     var t = e.target, b;
-    if (t.closest('[data-cb-close]')) { window.closeCourseBuilder(); return; }
+    if (t.closest('[data-cb-close]')) { requestClose(); return; }
     if (t.closest('[data-cb-open]')) { openSrc(); return; }
     if (t.closest('[data-cb-clear]')) {
       if (!cb.pts.length) return;
@@ -685,8 +686,8 @@
   }
   function onInput(e) {
     var t = e.target;
-    if (t.matches('[data-cb-title]')) cb.title = t.value;
-    else if (t.matches('[data-cb-desc]')) { if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+/g, ' '); cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
+    if (t.matches('[data-cb-title]')) { cb.title = t.value; scheduleDraft(); }
+    else if (t.matches('[data-cb-desc]')) { scheduleDraft(); if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+/g, ' '); cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
     else if (t.matches('[data-cb-target]')) cb.target = t.value;
   }
   /** 뒤집기·왕복 때 GPX 원본 구간은 반대 방향 모양도 미리 넣어 두어 그대로 이어지게 */
@@ -818,6 +819,87 @@
     }, function () { box.innerHTML = '<li class="cb-muted">검색하지 못했어요</li>'; });
   }
 
+  /* ---------- 임시 저장(2026-12-08): 이 기기 localStorage — 앱을 완전히 종료해도 남음 ---------- */
+  function draftKey() {
+    var u = '';
+    try { u = (window.authV9 && window.authV9.currentUser && window.authV9.currentUser.uid) || ''; } catch (e) {}
+    return 'stelvio_course_draft_v1_' + (u || 'anon');
+  }
+  function buildDraft(withSegs) {
+    var d = {
+      v: 1, ts: Date.now(), modes: cb.modes.slice(), title: cb.title, desc: cb.desc, descEdited: cb.descEdited, defMode: cb.defMode,
+      preset: cb.preset, hills: cb.hills, rough: cb.rough, bike: cb.bike, speed: cb.speed, pub: !!cb.pub, names: {},
+      pts: cb.pts.map(function (p) { var o = { lat: p.lat, lng: p.lng }; if (p.name) o.name = p.name; return o; })
+    };
+    cb.pts.forEach(function (p) { var k = nkey(p); if (cb.names[k]) d.names[k] = cb.names[k]; });
+    if (cb.map) { var c = cb.map.getCenter(); d.view = { lat: c.lat, lng: c.lng, z: cb.map.getZoom() }; }
+    if (withSegs) { // 구간 모양도 저장: GPX 원본·카카오 결과를 다시 찾지 않고 그대로 복원
+      d.segs = {};
+      for (var i = 0; i < cb.pts.length - 1; i++) {
+        var sg = segAt(i);
+        if (sg && !sg.failed) d.segs[key(i)] = { latlngs: sg.latlngs.map(function (q) { return [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5]; }), km: sg.km, mode: sg.mode, fallback: !!sg.fallback, failed: false };
+      }
+    }
+    return d;
+  }
+  function clearDraft() { clearTimeout(cb.draftT); try { localStorage.removeItem(draftKey()); } catch (e) {} }
+  function saveDraftNow() {
+    clearTimeout(cb.draftT);
+    if (cb.restoring || cb.saved) return; // 이미 코스로 저장한 상태는 임시 저장하지 않음
+    if (!cb.pts.length) { clearDraft(); return; }
+    try { localStorage.setItem(draftKey(), JSON.stringify(buildDraft(true))); }
+    catch (e) { try { localStorage.setItem(draftKey(), JSON.stringify(buildDraft(false))); } catch (e2) { /* shortcut: 저장 공간 부족이면 임시 저장 포기, 다음에 다시 시도 */ } }
+  }
+  function scheduleDraft() { clearTimeout(cb.draftT); cb.draftT = setTimeout(saveDraftNow, 600); }
+  function restoreDraft() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) {}
+    if (!d || d.v !== 1 || !Array.isArray(d.pts) || !d.pts.length || Date.now() - (d.ts || 0) > 90 * 864e5) return false;
+    var okPt = function (p) { return p && isFinite(p.lat) && isFinite(p.lng); };
+    if (!d.pts.every(okPt)) return false;
+    var valid = { kakao: 1, kakaoShort: 1, stelvio: 1, line: 1, gpx: 1 };
+    cb.restoring = true;
+    cb.pts = d.pts.map(function (p) { var o = { lat: Number(p.lat), lng: Number(p.lng) }; if (p.name) o.name = String(p.name); return o; });
+    cb.modes = cb.pts.slice(1).map(function (_, i) { return valid[d.modes && d.modes[i]] ? d.modes[i] : 'stelvio'; });
+    if (PRESETS[d.preset]) cb.preset = d.preset;
+    if (valid[d.defMode] && d.defMode !== 'gpx') cb.defMode = d.defMode;
+    if (isFinite(d.hills)) cb.hills = Number(d.hills);
+    cb.rough = d.rough !== false;
+    if (/^(Road|Hybrid|Mountain)$/.test(d.bike)) cb.bike = d.bike;
+    if (d.speed >= 5 && d.speed <= 60) cb.speed = Number(d.speed);
+    cb.pub = !!d.pub; cb.title = String(d.title || '').slice(0, 40);
+    cb.desc = String(d.desc || '').slice(0, 300); cb.descEdited = !!d.descEdited && !!cb.desc;
+    Object.keys(d.names || {}).forEach(function (k) { if (typeof d.names[k] === 'string') cb.names[k] = d.names[k]; });
+    Object.keys(d.segs || {}).forEach(function (k) { var sg = d.segs[k]; if (sg && Array.isArray(sg.latlngs) && sg.latlngs.length >= 2) cb.cache[k] = sg; });
+    cb.undo = []; cb.redo = []; cb.cands = null; cb.saved = null; cb.editVia = null; cb.pick = null;
+    cb.restoring = false;
+    if (d.view && isFinite(d.view.lat) && isFinite(d.view.lng)) cb.map.setView([d.view.lat, d.view.lng], d.view.z || 14);
+    sync();
+    toast('임시 저장된 코스를 불러왔어요 · 새로 시작하려면 휴지통을 누르세요', 'success');
+    return true;
+  }
+  /** X 닫기: 그리던 작업이 있으면 확인 후 닫기(작업은 임시 저장). 이미 저장한 코스면 그냥 닫기 */
+  function requestClose() {
+    if (!cb.pts.length) { window.closeCourseBuilder(); return; }
+    if (cb.saved) { clearDraft(); window.closeCourseBuilder(); return; }
+    saveDraftNow();
+    var m = cb.el.querySelector('.cb-ask');
+    if (!m) {
+      m = document.createElement('div'); m.className = 'cb-ask';
+      m.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-cb-ask]');
+        if (e.target === m || (b && b.getAttribute('data-cb-ask') === 'stay')) { m.hidden = true; return; }
+        if (b) { m.hidden = true; window.closeCourseBuilder(); }
+      });
+      cb.el.appendChild(m);
+    }
+    m.innerHTML = '<div class="cb-ask__card" role="alertdialog" aria-modal="true" aria-labelledby="cbAskT"><h3 id="cbAskT">정말 종료하시겠습니까?</h3>' +
+      '<p>그리던 코스는 이 기기에 임시 저장돼요. 코스맵 그리기를 다시 열면 이어서 그릴 수 있어요.</p>' +
+      '<div class="cb-ask__btns"><button type="button" data-cb-ask="stay">계속 그리기</button><button type="button" class="is-main" data-cb-ask="exit">종료</button></div></div>';
+    m.hidden = false;
+    var stay = m.querySelector('[data-cb-ask="stay"]'); if (stay) stay.focus();
+  }
+
   /* ---------- 열기·닫기 ---------- */
   function build() {
     var el = document.createElement('div');
@@ -874,6 +956,9 @@
       var bx = e.target.closest && e.target.closest('[data-cb-elevbox]');
       if (bx && e.pointerType === 'mouse' && !cb.elevBox && !bx.contains(e.relatedTarget)) hideElevPos();
     });
+    var flush = function () { if (cb.el && cb.el.style.display !== 'none') saveDraftNow(); };
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+    window.addEventListener('pagehide', flush);
     document.body.appendChild(el);
     return el;
   }
@@ -886,9 +971,13 @@
     cb.el.style.display = 'flex';
     ensureMap();
     setTimeout(function () { cb.map.invalidateSize(); }, 50);
+    if (!cb.pts.length) restoreDraft();
     render();
   };
   window.closeCourseBuilder = function () {
+    var ask = cb.el && cb.el.querySelector('.cb-ask'); if (ask) ask.hidden = true;
+    var src = cb.el && cb.el.querySelector('.cb-src'); if (src) src.hidden = true;
+    if (cb.el && cb.el.style.display !== 'none') saveDraftNow();
     if (cb.el) cb.el.style.display = 'none';
     if (cb.hoverMk) { cb.map.removeLayer(cb.hoverMk); cb.hoverMk = null; }
   };
