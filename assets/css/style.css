@@ -41065,3 +41065,10 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-src__list b { font-size: 15px; }
 .cb-src__list span { font-size: 12px; color: #64748b; }
 .cb-src__list button:disabled { opacity: .6; }
+/* 고도 그래프 위치 점(지도 코스선과 연동) */
+.cb-elevbox { position: relative; touch-action: none; }
+.cb-elev__line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(124, 58, 237, .55); display: none; pointer-events: none; }
+.cb-elev__dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3px solid #7c3aed; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); display: none; pointer-events: none; box-sizing: border-box; }
+.cb-elev__tip { position: absolute; top: 2px; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: rgba(15, 23, 42, .9); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; display: none; pointer-events: none; }
+.cb-elevbox.is-on .cb-elev__line, .cb-elevbox.is-on .cb-elev__dot, .cb-elevbox.is-on .cb-elev__tip { display: block; }
+.cb-elev__ax span:nth-child(2) { flex: 1; text-align: center; font-size: 10px; color: #94a3b8; }

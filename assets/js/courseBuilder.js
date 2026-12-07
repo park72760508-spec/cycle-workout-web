@@ -298,7 +298,10 @@
           var rh = (j && j.range_height) || [];
           cb.elevKey = k;
           var sm = C().smoothElev(rh.map(function (x) { return x[0]; }), rh.map(function (x) { return x[1]; }), 100);
-          cb.elev = { pts: sp, d: sm.d, h: sm.h };
+          var cum = [0];
+          for (var q = 1; q < sp.length; q++) cum.push(cum[q - 1] + C().haversineM({ lat: sp[q - 1][0], lng: sp[q - 1][1] }, { lat: sp[q][0], lng: sp[q][1] }));
+          var mn = Math.min.apply(null, sm.h), mx = Math.max.apply(null, sm.h);
+          cb.elev = { pts: sp, d: sm.d, h: sm.h, cum: cum, mn: mn, mx: mx, span: Math.max(20, mx - mn) };
           renderPanel();
         }).catch(function () { cb.elev = null; renderPanel(); });
     }, 1000);
@@ -326,13 +329,54 @@
   function elevSvg() {
     var e = cb.elev;
     if (!e || e.h.length < 2) return '<p class="cb-muted">' + (settled() ? '고도 불러오는 중…' : '경로를 만들면 고도 그래프가 보여요') + '</p>';
-    var W = 320, H = 90, mn = Math.min.apply(null, e.h), mx = Math.max.apply(null, e.h), span = Math.max(20, mx - mn), dmax = e.d[e.d.length - 1] || 1;
-    var pts = e.h.map(function (h, i) { return (e.d[i] / dmax * W).toFixed(1) + ',' + (H - 6 - (h - mn) / span * (H - 14)).toFixed(1); });
-    return '<svg class="cb-elev" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" data-cb-elev>' +
-      '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="rgba(0,168,132,0.16)"/>' +
-      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#00a884" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
-      '<div class="cb-elev__ax"><span>' + Math.round(mn) + 'm</span><span>최고 ' + Math.round(mx) + 'm</span></div>';
+    var W = 320, H = 90, dmax = e.d[e.d.length - 1] || 1;
+    var pts = e.h.map(function (h, i) { return (e.d[i] / dmax * W).toFixed(1) + ',' + (H - 6 - (h - e.mn) / e.span * (H - 14)).toFixed(1); });
+    return '<div class="cb-elevbox" data-cb-elevbox><svg class="cb-elev" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" data-cb-elev>' +
+      '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="rgba(124,58,237,0.14)"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#7c3aed" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
+      '<i class="cb-elev__line"></i><i class="cb-elev__dot"></i><span class="cb-elev__tip"></span></div>' +
+      '<div class="cb-elev__ax"><span>' + Math.round(e.mn) + 'm</span><span>그래프를 누르거나 끌면 지도에 위치가 표시돼요</span><span>최고 ' + Math.round(e.mx) + 'm</span></div>';
   }
+  /* 고도 그래프 ↔ 지도 위치: t(0~1) = 거리 비율 */
+  function elevAt(t) {
+    var e = cb.elev, dmax = e.d[e.d.length - 1] || 1, x = Math.max(0, Math.min(1, t)) * dmax, j = 0;
+    while (j < e.d.length - 2 && e.d[j + 1] < x) j++;
+    var a = e.d[j], b = e.d[j + 1], f = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : 0;
+    return { x: x, h: e.h[j] + (e.h[j + 1] - e.h[j]) * f };
+  }
+  function lineAt(t) {
+    var e = cb.elev, tot = e.cum[e.cum.length - 1];
+    if (!(tot > 0)) return e.pts[0];
+    var x = Math.max(0, Math.min(1, t)) * tot, i = 0;
+    while (i < e.cum.length - 2 && e.cum[i + 1] < x) i++;
+    var f = (x - e.cum[i]) / ((e.cum[i + 1] - e.cum[i]) || 1);
+    return [e.pts[i][0] + (e.pts[i + 1][0] - e.pts[i][0]) * f, e.pts[i][1] + (e.pts[i + 1][1] - e.pts[i][1]) * f];
+  }
+  function hideElevPos() {
+    clearTimeout(cb.elevHide);
+    var bx = cb.el && cb.el.querySelector('[data-cb-elevbox]');
+    if (bx) bx.classList.remove('is-on');
+    if (cb.hoverMk && cb.map) { cb.map.removeLayer(cb.hoverMk); cb.hoverMk = null; }
+  }
+  function showElevPos(ev, bx) {
+    if (!cb.elev || cb.elev.h.length < 2) return;
+    clearTimeout(cb.elevHide);
+    var r = bx.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+    var cur = elevAt(t), dmax = cb.elev.d[cb.elev.d.length - 1] || 1, dt = 150 / dmax;
+    var a = elevAt(t - dt), b = elevAt(t + dt), slope = (b.h - a.h) / ((b.x - a.x) || 1) * 100;
+    var top = (90 - 6 - (cur.h - cb.elev.mn) / cb.elev.span * (90 - 14)) / 90 * 100;
+    bx.classList.add('is-on');
+    bx.querySelector('.cb-elev__line').style.left = (t * 100) + '%';
+    var dot = bx.querySelector('.cb-elev__dot'); dot.style.left = (t * 100) + '%'; dot.style.top = top + '%';
+    var tip = bx.querySelector('.cb-elev__tip');
+    tip.textContent = (cur.x / 1000).toFixed(1) + 'km · ' + Math.round(cur.h) + 'm · 경사 ' + (slope > 0 ? '+' : '') + slope.toFixed(1) + '%';
+    tip.style.left = Math.max(22, Math.min(78, t * 100)) + '%';
+    var p = lineAt(t);
+    if (!cb.hoverMk) cb.hoverMk = L.circleMarker(p, { radius: 8, color: '#7c3aed', weight: 4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(cb.map);
+    else cb.hoverMk.setLatLng(p);
+    if (!cb.map.getBounds().pad(-0.1).contains(p)) cb.map.panTo(p, { animate: false });
+  }
+
   function chips(name, list, cur) {
     return '<div class="cb-chips">' + list.map(function (x) {
       return '<button type="button" class="cb-chip' + (x[0] === cur ? ' is-on' : '') + '" data-cb-' + name + '="' + x[0] + '">' + x[1] + '</button>';
@@ -362,8 +406,10 @@
     stat.innerHTML = cb.pick != null ? '<span class="cb-pickhint">지도에서 경유 ' + cb.pick + ' 위치를 누르세요</span>' : n < 2 ? '<span>' + (n ? '도착지를 검색하거나 지도를 눌러 찍으세요' : '출발지를 검색하거나 지도를 눌러 찍으세요') + '</span>' :
       '<b>' + f.km.toFixed(1) + '<small>km</small></b><b>' + (es ? '↑' + es.gain : '–') + '<small>m</small></b><b>' + fmtTime(f.km) + '</b>' +
       (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
+    if (cb.elevBox) return; // 그래프를 끄는 중에는 패널을 다시 그리지 않음
     var ae = document.activeElement;
     if (ae && ae.matches && ae.matches('[data-cb-title],[data-cb-desc]') && body.contains(ae)) return; // 입력 중 다시 그리면 커서가 사라짐 → 입력을 마친 뒤 반영
+    hideElevPos();
     var scroll = body.scrollTop;
     var list = cb.pts.map(function (p, i) {
       var row = '<li class="cb-pt"><span class="cb-pin' + (i === 0 ? ' is-start' : i === n - 1 && n > 1 ? ' is-end' : '') + '">' + esc(ptLabel(i)) + '</span>' +
@@ -804,15 +850,29 @@
       var d = e.target.closest && e.target.closest('.cb-pop [data-cb-del]');
       if (d) { e.stopPropagation(); delPoint(Number(d.getAttribute('data-cb-del'))); }
     });
-    // 고도 그래프 터치 → 지도에 위치 표시
+    // 고도 그래프 누르기·끌기(마우스는 올리기) → 그래프에 점 + 지도 코스선에 같은 위치 점
+    el.addEventListener('pointerdown', function (e) {
+      var bx = e.target.closest && e.target.closest('[data-cb-elevbox]');
+      if (!bx) return;
+      cb.elevBox = bx;
+      try { bx.setPointerCapture(e.pointerId); } catch (x) {}
+      showElevPos(e, bx);
+    });
     el.addEventListener('pointermove', function (e) {
-      var g = e.target.closest && e.target.closest('[data-cb-elev]');
-      if (!g || !cb.elev) return;
-      var r = g.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      var p = cb.elev.pts[Math.round(t * (cb.elev.pts.length - 1))];
-      if (!p) return;
-      if (!cb.hoverMk) cb.hoverMk = L.circleMarker(p, { radius: 7, color: '#fff', weight: 3, fillColor: '#00a884', fillOpacity: 1 }).addTo(cb.map);
-      else cb.hoverMk.setLatLng(p);
+      var bx = cb.elevBox || (e.pointerType === 'mouse' && e.target.closest && e.target.closest('[data-cb-elevbox]'));
+      if (bx) showElevPos(e, bx);
+    });
+    var elevEnd = function (e) {
+      if (!cb.elevBox) return;
+      cb.elevBox = null;
+      clearTimeout(cb.elevHide);
+      cb.elevHide = setTimeout(hideElevPos, e && e.pointerType === 'mouse' ? 0 : 3000); // 손가락을 떼도 잠깐 남겨 읽을 수 있게
+    };
+    el.addEventListener('pointerup', elevEnd);
+    el.addEventListener('pointercancel', elevEnd);
+    el.addEventListener('pointerout', function (e) {
+      var bx = e.target.closest && e.target.closest('[data-cb-elevbox]');
+      if (bx && e.pointerType === 'mouse' && !cb.elevBox && !bx.contains(e.relatedTarget)) hideElevPos();
     });
     document.body.appendChild(el);
     return el;
