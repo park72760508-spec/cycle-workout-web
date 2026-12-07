@@ -56,6 +56,27 @@ const C = require('../../assets/js/courseBuilderCore.js');
   assert.ok(g2.includes('<name>A</name><desc>출발지</desc></wpt>'));
   assert.ok(!C.buildCourseGpx('T', [[1, 1]], null, [], '').includes('<desc>'));
 
+  // GPX 가져오기: 트랙만 있으면 4km 마다 경유지, 웨이포인트가 트랙 위에 있으면 그대로, 구간 모양은 원본 그대로
+  const trk = Array.from({ length: 101 }, (_, i) => [37 + i * 0.001, 127]);
+  const pl = C.gpxPlan(trk, [], 20, 52);
+  assert.strictEqual(pl.fromWpts, false);
+  assert.ok(pl.pts.length >= 3 && pl.pts.length <= 5, 'auto vias ' + pl.pts.length);
+  assert.deepStrictEqual(pl.pts[0], { lat: 37, lng: 127 });
+  assert.strictEqual(pl.segs.length, pl.pts.length - 1);
+  assert.strictEqual(pl.segs.reduce((q, x) => q + x.latlngs.length, 0) - (pl.segs.length - 1), 101, 'all vertices kept');
+  assert.ok(Math.abs(pl.segs.reduce((q, x) => q + x.km, 0) - pl.km) < 1e-6);
+  const w3 = [{ lat: 37, lng: 127, name: '시작' }, { lat: 37.05, lng: 127.00002, name: '중간' }, { lat: 37.1, lng: 127, name: '끝' }];
+  const pw = C.gpxPlan(trk, w3, 20, 52);
+  assert.strictEqual(pw.fromWpts, true); assert.strictEqual(pw.pts.length, 3); assert.strictEqual(pw.pts[1].name, '중간');
+  assert.strictEqual(pw.segs[0].latlngs.length, 51);
+  // 트랙에서 먼 웨이포인트(>150m)는 무시하고 자동 경유지
+  assert.strictEqual(C.gpxPlan(trk, [{ lat: 37, lng: 127 }, { lat: 37.05, lng: 127.05 }, { lat: 37.1, lng: 127 }], 20, 52).fromWpts, false);
+  // 루프(출발=도착)의 도착 웨이포인트는 트랙 끝으로 붙는다
+  const loop = trk.concat(trk.slice(0, -1).reverse());
+  const pj = C.gpxPlan(loop, [{ lat: 37, lng: 127 }, { lat: 37.1, lng: 127 }, { lat: 37, lng: 127 }], 20, 52);
+  assert.strictEqual(pj.fromWpts, true); assert.strictEqual(pj.segs[1].latlngs.length, 101);
+  assert.strictEqual(C.gpxPlan([[1, 1]], [], 20, 52), null);
+
   const many = Array.from({ length: 1000 }, (_, i) => [i, i]);
   const sp = C.simplify(many, 100);
   assert.ok(sp.length <= 100);

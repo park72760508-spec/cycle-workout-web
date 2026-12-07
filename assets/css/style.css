@@ -41046,3 +41046,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-save .cb-desc { width: 100%; box-sizing: border-box; flex: none; height: 40px; margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 14px; background: #fff; color: #0f172a; }
 /* 경로 설명: 한 줄 + 길면 좌우 스크롤 */
 .cb-save textarea.cb-desc { display: block; height: 44px; padding: 9px 12px 0; line-height: 22px; font-family: inherit; white-space: pre; overflow-x: auto; overflow-y: hidden; resize: none; -webkit-overflow-scrolling: touch; scrollbar-width: thin; touch-action: pan-x pan-y; }
+/* 코스맵 그리기: GPX 불러오기(폴더) 버튼 */
+.cb-ic--open { background: #ecfdf5; color: #00866a; }
+.cb-ic--open:active:not(:disabled) { background: #a7f3d0; }
+.cb-top h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

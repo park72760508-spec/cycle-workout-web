@@ -139,6 +139,55 @@
     return out;
   }
 
+  /**
+   * 가져온 GPX 를 편집 가능한 점으로 바꾸기(2026-12-08).
+   * track [[lat,lng],…], wpts [{lat,lng,name}], autoVia = 웨이포인트가 없을 때 넣을 경유지 최대 수, maxPts = 웨이포인트를 점으로 쓸 수 있는 최대 개수.
+   *  - 웨이포인트(우리가 내보낸 GPX 의 출발·경유·도착)가 트랙 위에 순서대로 있으면 그 점을 그대로 쓰고,
+   *  - 아니면 출발·도착 + 약 4km 마다 트랙 위 점을 경유지로 잡는다.
+   * 각 구간의 모양은 원본 트랙을 그대로 잘라 돌려준다(segs[i] = pts[i]→pts[i+1]).
+   */
+  function gpxPlan(track, wpts, autoVia, maxPts) {
+    var n = (track || []).length;
+    if (n < 2) return null;
+    var T = track.map(function (q) { return { lat: q[0], lng: q[1] }; });
+    var cum = [0], i;
+    for (i = 1; i < n; i++) cum.push(cum[i - 1] + haversineM(T[i - 1], T[i]));
+    var total = cum[n - 1], idx = null, names = null;
+    if (wpts && wpts.length >= 2 && wpts.length <= maxPts) {
+      var from = 0, ok = true, got = [];
+      for (var k = 0; k < wpts.length && ok; k++) {
+        var best = -1, bd = Infinity, last = k === wpts.length - 1;
+        for (i = from; i < n; i++) {
+          var d = haversineM(wpts[k], T[i]);
+          if (last ? d <= bd : d < bd) { bd = d; best = i; }
+        }
+        if (best < 0 || bd > 150) ok = false; else { got.push(best); from = best; }
+      }
+      if (ok && got[0] <= n * 0.02 && got[got.length - 1] >= (n - 1) * 0.98) {
+        idx = got; names = wpts.map(function (w) { return w.name || ''; });
+      }
+    }
+    if (!idx) {
+      var nv = Math.max(0, Math.min(autoVia, Math.floor(total / 4000)));
+      idx = [0];
+      for (var v = 1; v <= nv; v++) {
+        var tg = total * v / (nv + 1), j = idx[idx.length - 1] + 1;
+        while (j < n - 1 && cum[j] < tg) j++;
+        if (j < n - 1 && j > idx[idx.length - 1]) idx.push(j);
+      }
+      idx.push(n - 1);
+    }
+    var pts = idx.map(function (ix, q) { var o = { lat: T[ix].lat, lng: T[ix].lng }; if (names && names[q]) o.name = names[q]; return o; });
+    var segs = [];
+    for (var m = 0; m < idx.length - 1; m++) {
+      var a0 = idx[m], b0 = idx[m + 1];
+      segs.push(b0 > a0
+        ? { latlngs: track.slice(a0, b0 + 1).map(function (q) { return [q[0], q[1]]; }), km: (cum[b0] - cum[a0]) / 1000 }
+        : { latlngs: [[T[a0].lat, T[a0].lng], [T[a0].lat, T[a0].lng]], km: 0 });
+    }
+    return { pts: pts, segs: segs, km: total / 1000, fromWpts: !!names };
+  }
+
   var VALHALLA = 'https://valhalla1.openstreetmap.de';
   function line(a, b) { return { latlngs: [[a.lat, a.lng], [b.lat, b.lng]], km: haversineM(a, b) / 1000 }; }
 
@@ -197,7 +246,7 @@
   var api = {
     decodePolyline6: decodePolyline6, routeSeg: routeSeg, makeLimiter: makeLimiter, VALHALLA: VALHALLA,
     haversineM: haversineM, segKey: segKey, joinSegs: joinSegs, loopWaypoints: loopWaypoints, nextScale: nextScale,
-    detourPoint: detourPoint, elevStats: elevStats, smoothElev: smoothElev, buildCourseGpx: buildCourseGpx, simplify: simplify, offsetKm: offsetKm
+    detourPoint: detourPoint, elevStats: elevStats, smoothElev: smoothElev, gpxPlan: gpxPlan, buildCourseGpx: buildCourseGpx, simplify: simplify, offsetKm: offsetKm
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.stelvioCourseCore = api;

@@ -14,7 +14,7 @@
   var API = function () { return window.stelvioRouteApi || {}; };
   var MAX_VIA = 50;
   var MODES = [['kakao', '카카오 추천'], ['kakaoShort', '카카오 최단'], ['stelvio', 'STELVIO'], ['line', '직선']];
-  var MODE_COLOR = { kakao: '#7c3aed', kakaoShort: '#7c3aed', stelvio: '#7c3aed', line: '#7c3aed' }; // 경로선은 모두 보라색(직선은 점선, 대체=주황·실패=빨강 점선으로 구분)
+  var MODE_COLOR = { kakao: '#7c3aed', kakaoShort: '#7c3aed', stelvio: '#7c3aed', line: '#7c3aed', gpx: '#7c3aed' }; // 경로선은 모두 보라색(직선은 점선, 대체=주황·실패=빨강 점선으로 구분)
   var PRESETS = { bike: { use_roads: 0.1 }, mid: { use_roads: 0.5 }, road: { use_roads: 0.9 }, short: { use_roads: 0.5, shortest: true } };
   var PRESET_LABEL = [['bike', '자전거 우선'], ['mid', '균형'], ['road', '공도 포함'], ['short', '최단 거리']];
   var BIKES = [['Road', '로드'], ['Hybrid', '하이브리드'], ['Mountain', 'MTB']];
@@ -31,6 +31,7 @@
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     undo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>',
     trash: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>',
     next: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
   };
@@ -79,6 +80,7 @@
   function sync() {
     resolveNames();
     for (var i = 0; i < cb.pts.length - 1; i++) {
+      if (cb.modes[i] === 'gpx' && !cb.cache[key(i)]) cb.modes[i] = cb.defMode; // 점을 옮겨 원본 모양이 없어진 구간은 기본 방식으로 다시 찾음
       var k = key(i);
       if (cb.cache[k] || cb.pending[k]) continue;
       cb.pending[k] = true;
@@ -371,7 +373,7 @@
         var s = segAt(i);
         var st = !s ? '찾는 중' : s.failed ? '경로 없음 · 직선' : s.fallback ? '카카오 대신 STELVIO' : s.km.toFixed(1) + 'km';
         row += '<li class="cb-seg"><select data-cb-mode="' + i + '" aria-label="' + (i + 1) + '구간 길찾기 방식">' +
-          MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.modes[i] === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') +
+          MODES.concat(cb.modes[i] === 'gpx' ? [['gpx', 'GPX 원본']] : []).map(function (m) { return '<option value="' + m[0] + '"' + (cb.modes[i] === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') +
           '</select><span class="cb-seg__st' + (s && (s.failed || s.fallback) ? ' is-warn' : '') + '">' + st + '</span>' +
           (s && s.failed ? '<button type="button" class="cb-link" data-cb-retry="' + i + '">다시 찾기</button>' : '') +
           '<button type="button" class="cb-plus" data-cb-ins="' + i + '" aria-label="' + (i + 1) + '구간에 경유 추가">+</button></li>';
@@ -554,6 +556,11 @@
   function onClick(e) {
     var t = e.target, b;
     if (t.closest('[data-cb-close]')) { window.closeCourseBuilder(); return; }
+    if (t.closest('[data-cb-open]')) {
+      var fi = cb.el.querySelector('[data-cb-file]');
+      if (fi) { fi.value = ''; fi.click(); }
+      return;
+    }
     if (t.closest('[data-cb-clear]')) {
       if (!cb.pts.length) return;
       tool('clear');
@@ -625,6 +632,7 @@
   }
   function onChange(e) {
     var t = e.target;
+    if (t.matches('[data-cb-file]')) { readGpxFile(t.files && t.files[0]); t.value = ''; return; }
     if (t.matches('[data-cb-mode]')) { var i = Number(t.getAttribute('data-cb-mode')), v = t.value; commit(function () { cb.modes[i] = v; }); }
     else if (t.matches('[data-cb-def]')) cb.defMode = t.value;
     else if (t.matches('[data-cb-hills]')) { cb.hills = Number(t.value); sync(); }
@@ -638,10 +646,65 @@
     else if (t.matches('[data-cb-desc]')) { if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+/g, ' '); cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
     else if (t.matches('[data-cb-target]')) cb.target = t.value;
   }
+  /** 뒤집기·왕복 때 GPX 원본 구간은 반대 방향 모양도 미리 넣어 두어 그대로 이어지게 */
+  function mirrorGpxSegs() {
+    for (var i = 0; i < cb.pts.length - 1; i++) {
+      var sg = cb.modes[i] === 'gpx' ? segAt(i) : null;
+      if (sg) cb.cache[C().segKey(cb.pts[i + 1], cb.pts[i], 'gpx', opts())] = { latlngs: sg.latlngs.slice().reverse(), km: sg.km, mode: 'gpx', fallback: false, failed: false };
+    }
+  }
+  /* ---------- GPX 가져오기(2026-12-08) ---------- */
+  function childText(parent, tag) {
+    if (!parent) return '';
+    for (var c = parent.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && (c.localName || c.nodeName) === tag) return String(c.textContent || '').trim();
+    return '';
+  }
+  function importGpx(text, fname) {
+    var doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('GPX 파일을 읽지 못했어요');
+    var pick = function (tag) {
+      return Array.prototype.map.call(doc.getElementsByTagName(tag), function (e) { return [parseFloat(e.getAttribute('lat')), parseFloat(e.getAttribute('lon'))]; })
+        .filter(function (q) { return isFinite(q[0]) && isFinite(q[1]); });
+    };
+    var track = pick('trkpt');
+    if (track.length < 2) track = pick('rtept');
+    if (track.length < 2) throw new Error('경로(트랙) 점이 없는 GPX 예요');
+    var generic = /^(출발지|도착지|경유지\d+)$/;
+    var wpts = Array.prototype.map.call(doc.getElementsByTagName('wpt'), function (e) {
+      var nm = childText(e, 'name');
+      return { lat: parseFloat(e.getAttribute('lat')), lng: parseFloat(e.getAttribute('lon')), name: generic.test(nm) ? '' : nm };
+    }).filter(function (w) { return isFinite(w.lat) && isFinite(w.lng); });
+    var plan = C().gpxPlan(track, wpts, 20, MAX_VIA + 2);
+    if (!plan) throw new Error('경로(트랙) 점이 없는 GPX 예요');
+    var md = doc.getElementsByTagName('metadata')[0], trk = doc.getElementsByTagName('trk')[0];
+    var title = childText(md, 'name') || childText(trk, 'name') || String(fname || '').replace(/\.[^.]+$/, '');
+    var desc = childText(md, 'desc') || childText(trk, 'desc');
+    // 구간 모양 = 원본 트랙(캐시에 미리 넣어 두면 길찾기를 부르지 않음)
+    plan.segs.forEach(function (sg, i) {
+      cb.cache[C().segKey(plan.pts[i], plan.pts[i + 1], 'gpx', opts())] = { latlngs: sg.latlngs, km: sg.km, mode: 'gpx', fallback: false, failed: false };
+    });
+    commit(function () { cb.pts = plan.pts; cb.modes = plan.pts.slice(1).map(function () { return 'gpx'; }); });
+    cb.title = String(title).slice(0, 40);
+    cb.desc = desc.slice(0, 300); cb.descEdited = !!desc;
+    cb.elev = null; cb.elevKey = '';
+    cb.map.fitBounds(L.latLngBounds(track), { padding: [30, 30] });
+    renderPanel();
+    toast('GPX를 불러왔어요 · ' + plan.km.toFixed(1) + 'km · 경유지 ' + Math.max(0, plan.pts.length - 2) + '개 · 점을 끌거나 선을 끌어 고쳐 보세요', 'success');
+  }
+  function readGpxFile(file) {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { toast('GPX 파일이 너무 커요(15MB 이하)', 'error'); return; }
+    var rd = new FileReader();
+    rd.onload = function () { try { importGpx(String(rd.result || ''), file.name); } catch (e) { toast((e && e.message) || 'GPX 파일을 읽지 못했어요', 'error'); } };
+    rd.onerror = function () { toast('GPX 파일을 읽지 못했어요', 'error'); };
+    rd.readAsText(file);
+  }
+
   function tool(k) {
     var n = cb.pts.length;
     if (k === 'clear') { cb.pendEnd = null; commit(function () { cb.pts = []; cb.modes = []; }); return; }
     if (n < 2) { toast('출발지와 도착지를 먼저 찍어 주세요', 'error'); return; }
+    mirrorGpxSegs();
     if (k === 'rev') commit(function () { cb.pts.reverse(); cb.modes.reverse(); });
     else if (k === 'back') { if (!canAdd(n - 1)) return; commit(function () { var r = cb.pts.slice(0, -1).reverse().map(function (p) { return Object.assign({}, p); }); cb.pts = cb.pts.concat(r); cb.modes = cb.modes.concat(cb.modes.slice().reverse()); }); }
     else if (k === 'close') { if (!canAdd(1)) return; commit(function () { cb.pts.push({ lat: cb.pts[0].lat, lng: cb.pts[0].lng, name: cb.pts[0].name }); cb.modes.push(cb.defMode); }); }
@@ -667,10 +730,12 @@
     el.className = 'cb';
     el.innerHTML =
       '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="닫기">' + ICON.close + '</button><h2>코스맵 그리기</h2>' +
+      '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="GPX 파일 불러오기" title="GPX 파일 불러오기">' + ICON.folder + '</button>' +
       '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
       '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div>' +
       '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '</button></header>' +
       '<div class="cb-map"></div>' +
+      '<input type="file" accept=".gpx,application/gpx+xml,.xml" data-cb-file hidden>' +
       '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
       '<div class="cb-route">' +
       '<div class="cb-fld"><span class="cb-pin is-start">출발</span><input type="search" data-cb-q="start" placeholder="출발지 검색" enterkeyhint="search" aria-label="출발지 검색"><button type="button" class="cb-go" data-cb-go="start">검색</button><button type="button" class="cb-here" data-cb-here aria-label="현재 위치를 출발지로">◎</button></div>' +
