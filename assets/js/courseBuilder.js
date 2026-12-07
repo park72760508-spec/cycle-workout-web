@@ -683,10 +683,10 @@
     plan.segs.forEach(function (sg, i) {
       cb.cache[C().segKey(plan.pts[i], plan.pts[i + 1], 'gpx', opts())] = { latlngs: sg.latlngs, km: sg.km, mode: 'gpx', fallback: false, failed: false };
     });
+    cb.elev = null; cb.elevKey = ''; // commit 안의 render 가 고도를 다시 불러오게 먼저 비움
     commit(function () { cb.pts = plan.pts; cb.modes = plan.pts.slice(1).map(function () { return 'gpx'; }); });
     cb.title = String(title).slice(0, 40);
     cb.desc = desc.slice(0, 300); cb.descEdited = !!desc;
-    cb.elev = null; cb.elevKey = '';
     cb.map.fitBounds(L.latLngBounds(track), { padding: [30, 30] });
     renderPanel();
     toast('GPX를 불러왔어요 · ' + plan.km.toFixed(1) + 'km · 경유지 ' + Math.max(0, plan.pts.length - 2) + '개 · 점을 끌거나 선을 끌어 고쳐 보세요', 'success');
