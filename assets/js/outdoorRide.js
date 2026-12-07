@@ -3471,6 +3471,7 @@
     arr.w = w; w.miss = 0; w.near = false; w.fail = 0; w.lastSteps = null; w.left = null;
     unlockAudio();
     arrAudioUnlock();
+    arrKeepAlive(true);
     clearTimeout(releaseAudioSoon.t); // 알람이 울릴 때까지 오디오를 깨워 둠(iOS 는 터치 없이 깨우지 못함)
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
     arrLock();
@@ -3488,6 +3489,7 @@
     arr.lock = null;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     try { if (arr.audio) arr.audio.pause(); } catch (e) {}
+    arrKeepAlive(false);
     var b = document.getElementById('outdArrBox'); if (b) b.remove();
     arrChip();
     releaseAudioSoon(1000);
@@ -3592,6 +3594,30 @@
       v.setInt16(44 + i * 2, Math.round(x * 32000), true);
     }
     return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+  }
+  /** 화면 잠금·앱 전환 중에도 타이머·조회가 멈추지 않게: 들리지 않는(±8/32768) 사인파를 반복 재생 + 잠금 화면 미디어 표시.
+   * shortcut: 다른 앱 음악은 알림 중 멈출 수 있음(playback 세션). iOS 앱(WebView)은 Info.plist UIBackgroundModes 에 audio 가 없으면 잠금 시 멈출 수 있어 새 빌드가 필요. */
+  function arrKeepAlive(on) {
+    try {
+      if (!on) { if (arr.keep) arr.keep.pause(); if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } return; }
+      if (!arr.keep) {
+        var sr = 8000, n = sr, v = new DataView(new ArrayBuffer(44 + n * 2));
+        var ws = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+        for (var i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(8 * Math.sin(2 * Math.PI * 200 * i / sr)), true);
+        arr.keep = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })));
+        arr.keep.loop = true;
+      }
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      var pr = arr.keep.play();
+      if (pr && pr.catch) pr.catch(function () {});
+      if (navigator.mediaSession && window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: '도착 알림 중', artist: arr.w ? arr.w.destName + ' · ' + arr.w.label : 'STELVIO' });
+        navigator.mediaSession.playbackState = 'playing';
+        try { navigator.mediaSession.setActionHandler('stop', arrStop); navigator.mediaSession.setActionHandler('pause', null); } catch (e) {}
+      }
+    } catch (e) {}
   }
   function arrAudioUnlock() {
     try {
