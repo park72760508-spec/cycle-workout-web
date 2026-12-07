@@ -7734,6 +7734,8 @@
       '<span><b>코스 폴더에서 선택</b><small>내 기기에서 GPX 파일을 직접 선택합니다</small></span></button>' +
       '<button type="button" class="outd-gpx-src__btn" data-src="fav"><span class="outd-gpx-src__ico">⭐</span>' +
       '<span><b>즐겨찾기 코스에서 선택</b><small>공개 코스 또는 내가 만든 모임의 코스 GPX를 사용합니다</small></span></button>' +
+      '<button type="button" class="outd-gpx-src__btn" data-src="draw"><span class="outd-gpx-src__ico">✏️</span>' +
+      '<span><b>코스맵 그리기</b><small>출발·경유·도착을 찍어 새 코스를 만들고 GPX로 저장합니다</small></span></button>' +
       '<button type="button" class="outd-gpx-src__cancel" data-src="cancel">취소</button>' +
       '<input type="file" accept=".gpx,application/gpx+xml" class="outd-gpx-src__file" hidden>' +
       '</div>';
@@ -7762,6 +7764,11 @@
       if (!b) return;
       if (b.getAttribute('data-src') === 'folder') { fileIn.value = ''; fileIn.click(); return; }
       m.remove();
+      if (b.getAttribute('data-src') === 'draw') {
+        if (typeof window.openCourseBuilder === 'function') window.openCourseBuilder();
+        else toast('코스맵 그리기를 불러오지 못했습니다. 새로고침해 주세요.', 'error');
+        return;
+      }
       openFavoriteCourses();
     });
   };
@@ -8061,6 +8068,10 @@
       crs.shares = {};
       res[1].forEach(function (s) { crs.shares[s.gpx_url] = s; });
       crs.mine = Array.isArray(res[0]) ? res[0].filter(function (c) { return c && c.gpxUrl; }) : [];
+      // 코스맵 그리기로 만든 코스(모임 없음, ride_id 빈 값)도 내 즐겨찾기에
+      var have = {};
+      crs.mine.forEach(function (c) { have[c.gpxUrl] = 1; });
+      res[1].forEach(function (s) { if (s && s.gpx_url && !s.ride_id && !have[s.gpx_url]) crs.mine.push({ gpxUrl: s.gpx_url, id: '', title: s.title }); });
       if (crs.tab === 'mine') renderCourseList();
     }).catch(function () {
       if (seq !== crs.seq) return;
@@ -9123,6 +9134,8 @@
     toast: toast,
     favRpc: favRpc,
     sendGpxUrlToGarmin: crsSendToGarmin,
-    reloadCourses: function () { crs.pub = null; crs.mine = null; }
+    reloadCourses: function () { crs.pub = null; crs.mine = null; },
+    crsSig: crsSig,
+    mapCenter: function () { if (!st.map) return null; var c = st.map.getCenter(); return { lat: c.lat, lng: c.lng }; }
   };
 })();

@@ -1,0 +1,569 @@
+/**
+ * 루트맵 코스맵 그리기(2026-12-07) — ☰ 메뉴 > 코스맵 그리기
+ * 설계: docs/superpowers/specs/2026-12-07-routemap-course-builder-design.md
+ *  - 지도 탭 = 끝에 점 추가(출발 → 도착 → 이후 기존 도착이 경유), 경유 최대 50
+ *  - 구간마다 길찾기 방식: 카카오 추천 / 카카오 최단 / STELVIO(옵션) / 직선 — 카카오 실패 시 그 구간만 STELVIO 대체
+ *  - 선 끌기 = 경유 삽입, 마커 끌기 = 이동, 마커 탭 = 삭제, 실행 취소·다시 실행, 뒤집기·왕복·출발점으로 닫기
+ *  - 목표 거리: 루프 후보 3개 / 출발→도착 우회점
+ *  - 고도 그래프, GPX 저장·공유, 내 코스로 저장(즐겨찾기), 가민으로 보내기, 이 코스로 안내
+ * 계산·탐색은 courseBuilderCore.js(window.stelvioCourseCore), 루트맵 기능은 window.stelvioRouteApi.
+ * 라이딩 기록 상태는 건드리지 않는다(안내 시작만 useCourseGpxText).
+ */
+(function () {
+  var C = function () { return window.stelvioCourseCore; };
+  var API = function () { return window.stelvioRouteApi || {}; };
+  var MAX_VIA = 50;
+  var MODES = [['kakao', '카카오 추천'], ['kakaoShort', '카카오 최단'], ['stelvio', 'STELVIO'], ['line', '직선']];
+  var MODE_COLOR = { kakao: '#d99a00', kakaoShort: '#b45309', stelvio: '#00a884', line: '#64748b' };
+  var PRESETS = { bike: { use_roads: 0.1 }, mid: { use_roads: 0.5 }, road: { use_roads: 0.9 }, short: { use_roads: 0.5, shortest: true } };
+  var PRESET_LABEL = [['bike', '자전거 우선'], ['mid', '균형'], ['road', '공도 포함'], ['short', '최단 거리']];
+  var BIKES = [['Road', '로드'], ['Hybrid', '하이브리드'], ['Mountain', 'MTB']];
+
+  var cb = {
+    el: null, map: null, layer: null, candLayer: null, hoverMk: null,
+    pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
+    preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'kakao',
+    elev: null, elevKey: '', elevT: null, dragging: false, dirty: false, noClickUntil: 0,
+    cands: null, saved: null, title: ''
+  };
+  var limit = null;
+
+  function toast(m, t) { if (API().toast) API().toast(m, t || 'info'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
+  function opts() {
+    var o = Object.assign({}, PRESETS[cb.preset]);
+    o.use_hills = cb.hills;
+    o.avoid_bad_surfaces = cb.rough ? 0.6 : 0.1;
+    o.bicycle_type = cb.bike;
+    return o;
+  }
+  function key(i) { return C().segKey(cb.pts[i], cb.pts[i + 1], cb.modes[i], opts()); }
+  function segAt(i) { return cb.cache[key(i)] || null; }
+
+  /* ---------- 상태 변경 + 실행 취소 ---------- */
+  function snap() { return { pts: cb.pts.map(function (p) { return Object.assign({}, p); }), modes: cb.modes.slice() }; }
+  function commit(fn) {
+    cb.undo.push(snap());
+    if (cb.undo.length > 50) cb.undo.shift();
+    cb.redo = [];
+    cb.cands = null; cb.saved = null;
+    fn();
+    sync();
+  }
+  function restore(s) { cb.pts = s.pts; cb.modes = s.modes; cb.cands = null; cb.saved = null; sync(); }
+  function viaCount() { return Math.max(0, cb.pts.length - 2); }
+  function canAdd(n) {
+    if (viaCount() + (n || 1) > MAX_VIA && cb.pts.length + (n || 1) > 2) { toast('경유지는 최대 50개까지 추가할 수 있어요', 'error'); return false; }
+    return true;
+  }
+
+  /* ---------- 탐색: 캐시에 없는 구간만, 동시 3개 ---------- */
+  function kakaoDep() {
+    var f = API().fetchKakaoRoute;
+    return typeof f === 'function' ? function (a, b, m) { return f({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, m); } : null;
+  }
+  function sync() {
+    for (var i = 0; i < cb.pts.length - 1; i++) {
+      var k = key(i);
+      if (cb.cache[k] || cb.pending[k]) continue;
+      cb.pending[k] = true;
+      (function (k, a, b, m, o) {
+        limit(function () { return C().routeSeg(a, b, m, o, { fetch: window.fetch.bind(window), kakao: kakaoDep() }); }).then(function (r) {
+          cb.cache[k] = r;
+        }, function () {
+          cb.cache[k] = { latlngs: [[a.lat, a.lng], [b.lat, b.lng]], km: C().haversineM(a, b) / 1000, mode: m, failed: true };
+        }).then(function () { delete cb.pending[k]; render(); });
+      })(k, cb.pts[i], cb.pts[i + 1], cb.modes[i], opts());
+    }
+    render();
+  }
+
+  /* ---------- 지도 ---------- */
+  function ensureMap() {
+    if (cb.map) return;
+    var api = API();
+    var c = (api.mapCenter && api.mapCenter()) || { lat: 37.5665, lng: 126.978 };
+    cb.map = L.map(cb.el.querySelector('.cb-map'), { zoomControl: false, attributionControl: true, renderer: L.svg({ padding: 0.5 }), doubleClickZoom: false })
+      .setView([c.lat, c.lng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, updateWhenIdle: true, keepBuffer: 1, attribution: '&copy; OpenStreetMap' }).addTo(cb.map);
+    L.control.zoom({ position: 'topright' }).addTo(cb.map);
+    cb.layer = L.layerGroup().addTo(cb.map);
+    cb.candLayer = L.layerGroup().addTo(cb.map);
+    cb.map.on('click', function (e) {
+      if (Date.now() < cb.noClickUntil || cb.cands) return;
+      if (!canAdd(1)) return;
+      commit(function () {
+        cb.pts.push({ lat: e.latlng.lat, lng: e.latlng.lng });
+        if (cb.pts.length > 1) cb.modes.push(cb.defMode);
+      });
+    });
+    if (!(api.mapCenter && api.mapCenter()) && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function (p) { if (!cb.pts.length) cb.map.setView([p.coords.latitude, p.coords.longitude], 14); }, function () {}, { maximumAge: 300000, timeout: 5000 });
+    }
+  }
+
+  function ptLabel(i) { return i === 0 ? '출발' : i === cb.pts.length - 1 && cb.pts.length > 1 ? '도착' : String(i); }
+  function ptName(i) { return cb.pts[i].name || (i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유 ' + i); }
+
+  function render() {
+    if (!cb.map) return;
+    if (cb.dragging) { cb.dirty = true; return; }
+    cb.layer.clearLayers();
+    var n = cb.pts.length;
+    for (var i = 0; i < n - 1; i++) drawSeg(i);
+    cb.pts.forEach(function (p, i) { drawMarker(p, i); });
+    renderPanel();
+    scheduleElev();
+  }
+
+  function drawSeg(i) {
+    var s = segAt(i), a = cb.pts[i], b = cb.pts[i + 1];
+    var ll = s ? s.latlngs : [[a.lat, a.lng], [b.lat, b.lng]];
+    var color = !s ? '#94a3b8' : s.failed ? '#ef4444' : s.fallback ? '#f97316' : MODE_COLOR[cb.modes[i]];
+    var dash = !s || s.failed || s.fallback || cb.modes[i] === 'line' ? '8 8' : null;
+    L.polyline(ll, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(cb.layer);
+    L.polyline(ll, { color: color, weight: 5, opacity: 0.95, dashArray: dash, interactive: false }).addTo(cb.layer);
+    var hit = L.polyline(ll, { color: '#000', weight: 26, opacity: 0.001, interactive: true, className: 'cb-hit' }).addTo(cb.layer);
+    var el = hit.getElement && hit.getElement();
+    if (el) el.addEventListener('pointerdown', function (ev) { lineDrag(ev, i); });
+  }
+
+  /** 경로선 누르고 끌기 → 놓은 자리에 경유 삽입(구간 i 를 둘로) */
+  function lineDrag(ev, i) {
+    if (cb.cands) return;
+    ev.stopPropagation(); ev.preventDefault();
+    cb.map.dragging.disable();
+    var ll = cb.map.mouseEventToLatLng(ev);
+    var ghost = L.circleMarker(ll, { radius: 9, color: '#0f172a', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(cb.map);
+    var raf = 0;
+    var move = function (e) {
+      ll = cb.map.mouseEventToLatLng(e);
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; ghost.setLatLng(ll); });
+    };
+    var up = function () {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      cb.map.dragging.enable();
+      cb.map.removeLayer(ghost);
+      cb.noClickUntil = Date.now() + 500;
+      if (!canAdd(1)) return;
+      commit(function () {
+        cb.pts.splice(i + 1, 0, { lat: ll.lat, lng: ll.lng });
+        cb.modes.splice(i + 1, 0, cb.modes[i]);
+      });
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  }
+
+  function drawMarker(p, i) {
+    var lab = ptLabel(i);
+    var cls = 'cb-pin' + (i === 0 ? ' is-start' : i === cb.pts.length - 1 && cb.pts.length > 1 ? ' is-end' : '');
+    var mk = L.marker([p.lat, p.lng], {
+      draggable: !cb.cands,
+      icon: L.divIcon({ className: '', html: '<span class="' + cls + '">' + esc(lab) + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] })
+    }).addTo(cb.layer);
+    var before = null;
+    mk.on('dragstart', function () { cb.dragging = true; before = snap(); });
+    mk.on('dragend', function () {
+      cb.dragging = false;
+      var q = mk.getLatLng();
+      cb.undo.push(before); cb.redo = []; cb.cands = null; cb.saved = null;
+      cb.pts[i] = { lat: q.lat, lng: q.lng };
+      cb.noClickUntil = Date.now() + 400;
+      sync();
+    });
+    mk.on('click', function () {
+      cb.noClickUntil = Date.now() + 400;
+      L.popup({ closeButton: false, className: 'cb-pop', offset: [0, -10] }).setLatLng([p.lat, p.lng])
+        .setContent('<div class="cb-pop__in"><b>' + esc(ptName(i)) + '</b><button type="button" data-cb-del="' + i + '">이 점 삭제</button></div>')
+        .openOn(cb.map);
+    });
+  }
+
+  function delPoint(i) {
+    commit(function () {
+      cb.pts.splice(i, 1);
+      // 구간 합치기: 앞 구간 방식을 유지
+      if (i === 0) cb.modes.splice(0, 1);
+      else cb.modes.splice(i < cb.modes.length ? i : i - 1, 1);
+      if (cb.pts.length < 2) cb.modes = [];
+    });
+    cb.map.closePopup();
+  }
+
+  /* ---------- 고도 ---------- */
+  function full() { var arr = []; for (var i = 0; i < cb.pts.length - 1; i++) arr.push(segAt(i)); return C().joinSegs(arr); }
+  function settled() { for (var i = 0; i < cb.pts.length - 1; i++) if (!segAt(i)) return false; return cb.pts.length > 1; }
+  function scheduleElev() {
+    clearTimeout(cb.elevT);
+    if (!settled()) return;
+    var f = full();
+    var sp = C().simplify(f.latlngs, 500);
+    var k = JSON.stringify(sp.length ? [sp[0], sp[sp.length - 1], sp.length, f.km.toFixed(3)] : []);
+    if (k === cb.elevKey) return;
+    cb.elevT = setTimeout(function () {
+      fetch(C().VALHALLA + '/height', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ range: true, shape: sp.map(function (p) { return { lat: p[0], lon: p[1] }; }) }) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) {
+          var rh = (j && j.range_height) || [];
+          cb.elevKey = k;
+          cb.elev = { pts: sp, d: rh.map(function (x) { return x[0]; }), h: rh.map(function (x) { return x[1]; }) };
+          renderPanel();
+        }).catch(function () { cb.elev = null; renderPanel(); });
+    }, 1000);
+  }
+  /** GPX 용: 전체 선의 각 점 고도(단순화 표본에서 거리 비율로 보간) */
+  function elevFor(latlngs) {
+    var e = cb.elev;
+    if (!e || !e.h.length) return null;
+    var cum = [0];
+    for (var i = 1; i < latlngs.length; i++) cum.push(cum[i - 1] + C().haversineM({ lat: latlngs[i - 1][0], lng: latlngs[i - 1][1] }, { lat: latlngs[i][0], lng: latlngs[i][1] }));
+    var tot = cum[cum.length - 1] || 1, dmax = e.d[e.d.length - 1] || 1, j = 0;
+    return cum.map(function (c) {
+      var t = c / tot * dmax;
+      while (j < e.d.length - 2 && e.d[j + 1] < t) j++;
+      var a = e.d[j], b = e.d[Math.min(j + 1, e.d.length - 1)], ha = e.h[j], hb = e.h[Math.min(j + 1, e.h.length - 1)];
+      return b > a ? ha + (hb - ha) * (t - a) / (b - a) : ha;
+    });
+  }
+
+  /* ---------- 아래 시트 ---------- */
+  function fmtTime(km) {
+    var m = Math.round(km / (cb.speed || 22) * 60);
+    return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분';
+  }
+  function elevSvg() {
+    var e = cb.elev;
+    if (!e || e.h.length < 2) return '<p class="cb-muted">' + (settled() ? '고도 불러오는 중…' : '경로를 만들면 고도 그래프가 보여요') + '</p>';
+    var W = 320, H = 90, mn = Math.min.apply(null, e.h), mx = Math.max.apply(null, e.h), span = Math.max(20, mx - mn), dmax = e.d[e.d.length - 1] || 1;
+    var pts = e.h.map(function (h, i) { return (e.d[i] / dmax * W).toFixed(1) + ',' + (H - 6 - (h - mn) / span * (H - 14)).toFixed(1); });
+    return '<svg class="cb-elev" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" data-cb-elev>' +
+      '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="rgba(0,168,132,0.16)"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#00a884" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
+      '<div class="cb-elev__ax"><span>' + Math.round(mn) + 'm</span><span>최고 ' + Math.round(mx) + 'm</span></div>';
+  }
+  function chips(name, list, cur) {
+    return '<div class="cb-chips">' + list.map(function (x) {
+      return '<button type="button" class="cb-chip' + (x[0] === cur ? ' is-on' : '') + '" data-cb-' + name + '="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function renderPanel() {
+    var body = cb.el && cb.el.querySelector('.cb-body');
+    if (!body) return;
+    var f = full(), n = cb.pts.length;
+    var es = cb.elev && settled() ? C().elevStats(cb.elev.h) : null;
+    var stat = cb.el.querySelector('.cb-stat');
+    stat.innerHTML = n < 2 ? '<span>지도를 눌러 출발지를 찍으세요</span>' :
+      '<b>' + f.km.toFixed(1) + '<small>km</small></b><b>' + (es ? '↑' + es.gain : '–') + '<small>m</small></b><b>' + fmtTime(f.km) + '</b>' +
+      (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
+    var scroll = body.scrollTop;
+    var list = cb.pts.map(function (p, i) {
+      var row = '<li class="cb-pt"><span class="cb-pin' + (i === 0 ? ' is-start' : i === n - 1 && n > 1 ? ' is-end' : '') + '">' + esc(ptLabel(i)) + '</span>' +
+        '<span class="cb-pt__nm">' + esc(ptName(i)) + '</span><button type="button" class="cb-x" data-cb-del="' + i + '" aria-label="' + esc(ptName(i)) + ' 삭제">✕</button></li>';
+      if (i < n - 1) {
+        var s = segAt(i);
+        var st = !s ? '찾는 중' : s.failed ? '경로 없음 · 직선' : s.fallback ? '카카오 대신 STELVIO' : s.km.toFixed(1) + 'km';
+        row += '<li class="cb-seg"><select data-cb-mode="' + i + '" aria-label="' + (i + 1) + '구간 길찾기 방식">' +
+          MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.modes[i] === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') +
+          '</select><span class="cb-seg__st' + (s && (s.failed || s.fallback) ? ' is-warn' : '') + '">' + st + '</span>' +
+          (s && s.failed ? '<button type="button" class="cb-link" data-cb-retry="' + i + '">다시 찾기</button>' : '') +
+          '<button type="button" class="cb-plus" data-cb-ins="' + i + '" aria-label="' + (i + 1) + '구간에 경유 추가">+</button></li>';
+      }
+      return row;
+    }).join('');
+    var cands = cb.cands ? '<div class="cb-cands">' + cb.cands.map(function (c, i) {
+      return '<button type="button" class="cb-cand" data-cb-cand="' + i + '" style="--c:' + c.color + '"><i></i>후보 ' + (i + 1) + ' · ' + c.km.toFixed(1) + 'km</button>';
+    }).join('') + '<button type="button" class="cb-link" data-cb-cand="x">취소</button></div>' : '';
+    body.innerHTML =
+      '<div class="cb-search"><input type="search" placeholder="장소 검색으로 점 추가" data-cb-q enterkeyhint="search"><button type="button" data-cb-go>검색</button></div><ul class="cb-res" data-cb-res></ul>' +
+      '<section><h3>경로 <span class="cb-muted">경유 ' + viaCount() + '/' + MAX_VIA + '</span></h3>' +
+      (n ? '<ol class="cb-list">' + list + '</ol>' : '<p class="cb-muted">지도를 눌러 출발지 → 도착지 순서로 찍으세요. 선을 끌면 경유지가 생겨요.</p>') +
+      '<div class="cb-row"><label class="cb-lbl">새 구간 기본</label><select data-cb-def>' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.defMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="cb-link" data-cb-allmode>모든 구간에 적용</button></div>' +
+      '<div class="cb-tools"><button type="button" data-cb-tool="rev">뒤집기</button><button type="button" data-cb-tool="back">왕복</button><button type="button" data-cb-tool="close">출발점으로</button><button type="button" data-cb-tool="clear">모두 지우기</button></div></section>' +
+      '<section><h3>목표 거리</h3><div class="cb-row"><input type="number" inputmode="decimal" min="1" max="400" step="1" placeholder="km" data-cb-target value="' + (cb.target || '') + '">' +
+      '<button type="button" class="cb-btn2" data-cb-loop>루프 만들기</button><button type="button" class="cb-btn2" data-cb-fit>거리 맞추기</button></div>' +
+      '<p class="cb-muted">루프: 출발지 하나만 찍고 누르면 후보 3개 · 거리 맞추기: 출발·도착 두 점일 때 우회 경로</p>' + cands + '</section>' +
+      '<section><h3>STELVIO 길찾기 옵션</h3>' + chips('preset', PRESET_LABEL, cb.preset) +
+      '<div class="cb-row"><label class="cb-lbl">언덕</label><input type="range" min="0" max="1" step="0.1" value="' + cb.hills + '" data-cb-hills><span class="cb-muted">' + (cb.hills < 0.35 ? '피하기' : cb.hills > 0.65 ? '괜찮음' : '보통') + '</span></div>' +
+      '<label class="cb-row cb-check"><input type="checkbox" data-cb-rough' + (cb.rough ? ' checked' : '') + '> 비포장 피하기</label>' +
+      chips('bike', BIKES, cb.bike) + '</section>' +
+      '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
+      '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
+      '<label class="cb-check"><input type="checkbox" data-cb-pub> 공개 코스로 공유</label>' +
+      '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="gpx">GPX 저장·공유</button><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
+      '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button><button type="button" class="cb-btn cb-btn--main" data-cb-act="nav">이 코스로 안내</button></div></section>';
+    body.scrollTop = scroll;
+  }
+
+  /* ---------- 목표 거리 ---------- */
+  var CAND_COLORS = ['#2563eb', '#9333ea', '#e11d48'];
+  function chainKm(points, mode) {
+    var segs = [];
+    for (var i = 0; i < points.length - 1; i++) (function (a, b) {
+      segs.push(limit(function () { return C().routeSeg(a, b, mode, opts(), { fetch: window.fetch.bind(window), kakao: kakaoDep() }); }).then(function (r) {
+        cb.cache[C().segKey(a, b, mode, opts())] = r; return r;
+      }));
+    })(points[i], points[i + 1]);
+    return Promise.all(segs).then(function (rs) { var j = C().joinSegs(rs); return { km: j.km, latlngs: j.latlngs, failed: rs.some(function (r) { return r.failed; }) }; });
+  }
+  function makeLoops(target) {
+    var s = cb.pts[0];
+    toast('루프 후보를 만드는 중이에요…');
+    return Promise.all([0, 120, 240].map(function (br) {
+      var scale = 1, best = null, n = 0;
+      var step = function () {
+        var w = C().loopWaypoints(s, target, br, scale);
+        var pts = [s].concat(w, [s]);
+        return chainKm(pts, 'stelvio').then(function (r) {
+          if (!best || Math.abs(r.km - target) < Math.abs(best.km - target)) best = { km: r.km, latlngs: r.latlngs, pts: pts };
+          if (++n >= 4 || Math.abs(r.km - target) / target <= 0.05) return best;
+          scale = C().nextScale(scale, target, r.km);
+          return step();
+        });
+      };
+      return step();
+    })).then(function (cs) {
+      cb.cands = cs.map(function (c, i) { c.color = CAND_COLORS[i]; return c; });
+      drawCands();
+      renderPanel();
+    });
+  }
+  function drawCands() {
+    cb.candLayer.clearLayers();
+    if (!cb.cands) return;
+    var all = [];
+    cb.cands.forEach(function (c, i) {
+      L.polyline(c.latlngs, { color: c.color, weight: 5, opacity: 0.85 }).on('click', function () { pickCand(i); }).addTo(cb.candLayer);
+      all = all.concat(c.latlngs);
+    });
+    if (all.length) cb.map.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
+  }
+  function pickCand(i) {
+    var c = cb.cands && cb.cands[i];
+    cb.cands = null; cb.candLayer.clearLayers();
+    if (!c) { render(); return; }
+    commit(function () {
+      cb.pts = c.pts.map(function (p, k) { return { lat: p.lat, lng: p.lng, name: k === 0 ? cb.pts[0].name : k === c.pts.length - 1 ? '출발지(도착)' : null }; });
+      cb.modes = c.pts.slice(1).map(function () { return 'stelvio'; });
+    });
+  }
+  function fitDetour(target) {
+    var a = cb.pts[0], b = cb.pts[1], m = cb.modes[0];
+    chainKm([a, b], m).then(function (base) {
+      if (target < base.km * 0.98) { toast('목표 거리가 최단 경로(' + base.km.toFixed(1) + 'km)보다 짧아요', 'error'); return; }
+      toast('목표 거리에 맞는 우회 경로를 찾는 중이에요…');
+      var lo = 0, hi = target / 2, best = null, n = 0, side = 1;
+      var step = function () {
+        var off = (lo + hi) / 2, d = C().detourPoint(a, b, off * side);
+        return chainKm([a, d, b], m).then(function (r) {
+          if (!best || Math.abs(r.km - target) < Math.abs(best.km - target)) best = { km: r.km, d: d };
+          if (++n >= 6 || Math.abs(r.km - target) / target <= 0.05) return best;
+          if (r.km < target) lo = off; else hi = off;
+          return step();
+        });
+      };
+      return step().then(function (bst) {
+        commit(function () { cb.pts.splice(1, 0, { lat: bst.d.lat, lng: bst.d.lng }); cb.modes = [m, m]; });
+        toast('우회 경로 ' + bst.km.toFixed(1) + 'km', 'success');
+      });
+    });
+  }
+
+  /* ---------- 완성: GPX·저장·가민·안내 ---------- */
+  function courseTitle() {
+    var t = (cb.el.querySelector('[data-cb-title]') || {}).value || cb.title || '';
+    t = String(t).trim();
+    if (!t) { var d = new Date(); t = '내 코스 ' + (d.getMonth() + 1) + '/' + d.getDate(); }
+    return t.slice(0, 40);
+  }
+  function gpxText() {
+    var f = full();
+    var wp = cb.pts.map(function (p, i) { return { lat: p.lat, lng: p.lng, name: ptName(i) }; });
+    return C().buildCourseGpx(courseTitle(), f.latlngs, elevFor(f.latlngs), wp);
+  }
+  function ready() {
+    if (!settled()) { toast(cb.pts.length < 2 ? '출발지와 도착지를 먼저 찍어 주세요' : '경로를 찾는 중이에요. 잠시 후 다시 눌러 주세요', 'error'); return false; }
+    return true;
+  }
+  function fileName() {
+    var d = new Date(), z = function (x) { return String(x).padStart(2, '0'); };
+    return 'STELVIO_course_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + '.gpx';
+  }
+  function shareGpx() {
+    var name = fileName(), blob = new Blob([gpxText()], { type: 'application/gpx+xml' });
+    try {
+      var file = new File([blob], name, { type: 'application/gpx+xml' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) { navigator.share({ files: [file], title: courseTitle() }).catch(function () {}); return; }
+    } catch (e) {}
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function uid() { return window.authV9 && window.authV9.currentUser ? window.authV9.currentUser.uid : ''; }
+  function saveCourse() {
+    if (cb.saved) return Promise.resolve(cb.saved);
+    var u = uid(), st = window.firebaseStorageV9, fns = window._firebaseStorageFns || {}, api = API();
+    if (!u) return Promise.reject(new Error('로그인 후 저장할 수 있어요'));
+    if (!st || !fns.ref || !fns.uploadBytes || !fns.getDownloadURL || !api.favRpc) return Promise.reject(new Error('저장 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요'));
+    var title = courseTitle(), pub = !!(cb.el.querySelector('[data-cb-pub]') || {}).checked;
+    var r = fns.ref(st, 'open_riding_gpx/drawn_' + u + '/' + Date.now() + '.gpx');
+    return fns.uploadBytes(r, new Blob([gpxText()], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
+      .then(function () { return fns.getDownloadURL(r); })
+      .then(function (url) {
+        var body = { gpx_url: url, ride_id: '', title: title, description: null, is_public: pub };
+        if (api.crsSig) { var s = api.crsSig(full().latlngs); body.sig = s.sig; body.distance_m = s.distance_m; }
+        return api.favRpc('fn_route_course_save', { p: body }).then(function (res) {
+          if (!res || !res.success) throw new Error((res && res.error) || '저장하지 못했어요');
+          if (api.reloadCourses) api.reloadCourses();
+          cb.saved = { url: url, title: title };
+          renderPanel();
+          return cb.saved;
+        });
+      });
+  }
+  function act(kind) {
+    if (!ready()) return;
+    if (kind === 'gpx') { shareGpx(); return; }
+    if (kind === 'nav') {
+      if (typeof API().useCourseGpxText !== 'function') { toast('안내 기능을 불러오지 못했어요', 'error'); return; }
+      API().useCourseGpxText(gpxText(), courseTitle());
+      window.closeCourseBuilder();
+      toast('그린 코스로 안내합니다 · ' + full().km.toFixed(1) + ' km', 'success');
+      return;
+    }
+    var btn = cb.el.querySelector('[data-cb-act="' + kind + '"]');
+    if (btn) btn.disabled = true;
+    saveCourse().then(function (s) {
+      if (kind === 'save') toast('내 즐겨찾기에 저장했어요 · 코스맵 선택에서 열 수 있어요', 'success');
+      if (kind === 'garmin' && API().sendGpxUrlToGarmin) API().sendGpxUrlToGarmin({ url: s.url, title: s.title });
+    }).catch(function (e) { toast((e && e.message) || '저장하지 못했어요', 'error'); })
+      .then(function () { if (btn && btn.isConnected) btn.disabled = false; });
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function onClick(e) {
+    var t = e.target, b;
+    if (t.closest('[data-cb-close]')) { window.closeCourseBuilder(); return; }
+    if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
+    if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
+    if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.invalidateSize(); }, 260); return; }
+    if ((b = t.closest('[data-cb-del]'))) { delPoint(Number(b.getAttribute('data-cb-del'))); return; }
+    if ((b = t.closest('[data-cb-ins]'))) {
+      var i = Number(b.getAttribute('data-cb-ins')), s = segAt(i);
+      if (!canAdd(1)) return;
+      var mid = s && s.latlngs.length > 2 ? s.latlngs[Math.floor(s.latlngs.length / 2)] : [(cb.pts[i].lat + cb.pts[i + 1].lat) / 2, (cb.pts[i].lng + cb.pts[i + 1].lng) / 2];
+      commit(function () { cb.pts.splice(i + 1, 0, { lat: mid[0], lng: mid[1] }); cb.modes.splice(i + 1, 0, cb.modes[i]); });
+      toast('경유지를 추가했어요. 지도에서 끌어 옮기세요');
+      return;
+    }
+    if ((b = t.closest('[data-cb-retry]'))) { delete cb.cache[key(Number(b.getAttribute('data-cb-retry')))]; sync(); return; }
+    if ((b = t.closest('[data-cb-allmode]'))) { commit(function () { cb.modes = cb.modes.map(function () { return cb.defMode; }); }); return; }
+    if ((b = t.closest('[data-cb-tool]'))) { tool(b.getAttribute('data-cb-tool')); return; }
+    if ((b = t.closest('[data-cb-preset]'))) { cb.preset = b.getAttribute('data-cb-preset'); sync(); return; }
+    if ((b = t.closest('[data-cb-bike]'))) { cb.bike = b.getAttribute('data-cb-bike'); sync(); return; }
+    if ((b = t.closest('[data-cb-cand]'))) { var v = b.getAttribute('data-cb-cand'); pickCand(v === 'x' ? -1 : Number(v)); return; }
+    if (t.closest('[data-cb-loop]') || t.closest('[data-cb-fit]')) {
+      var km = Number((cb.el.querySelector('[data-cb-target]') || {}).value);
+      if (!(km >= 1 && km <= 400)) { toast('목표 거리를 1~400km 로 입력해 주세요', 'error'); return; }
+      cb.target = km;
+      if (t.closest('[data-cb-loop]')) {
+        if (cb.pts.length !== 1) { toast('루프는 출발지 하나만 찍은 상태에서 만들 수 있어요', 'error'); return; }
+        makeLoops(km).catch(function () { toast('루프를 만들지 못했어요', 'error'); });
+      } else {
+        if (cb.pts.length !== 2) { toast('거리 맞추기는 출발·도착 두 점일 때 쓸 수 있어요', 'error'); return; }
+        fitDetour(km);
+      }
+      return;
+    }
+    if ((b = t.closest('[data-cb-act]'))) { act(b.getAttribute('data-cb-act')); return; }
+    if (t.closest('[data-cb-go]')) { search(); return; }
+    if ((b = t.closest('[data-cb-hit]'))) {
+      var r = cb.results && cb.results[Number(b.getAttribute('data-cb-hit'))];
+      if (!r || !canAdd(1)) return;
+      commit(function () { cb.pts.push({ lat: r.lat, lng: r.lng, name: r.name }); if (cb.pts.length > 1) cb.modes.push(cb.defMode); });
+      cb.map.setView([r.lat, r.lng], Math.max(cb.map.getZoom(), 14));
+      cb.results = null;
+    }
+  }
+  function onChange(e) {
+    var t = e.target;
+    if (t.matches('[data-cb-mode]')) { var i = Number(t.getAttribute('data-cb-mode')), v = t.value; commit(function () { cb.modes[i] = v; }); }
+    else if (t.matches('[data-cb-def]')) cb.defMode = t.value;
+    else if (t.matches('[data-cb-hills]')) { cb.hills = Number(t.value); sync(); }
+    else if (t.matches('[data-cb-rough]')) { cb.rough = t.checked; sync(); }
+    else if (t.matches('[data-cb-speed]')) { cb.speed = Math.max(5, Math.min(60, Number(t.value) || 22)); renderPanel(); }
+    else if (t.matches('[data-cb-title]')) cb.title = t.value;
+  }
+  function tool(k) {
+    var n = cb.pts.length;
+    if (k === 'clear') { if (n) commit(function () { cb.pts = []; cb.modes = []; }); return; }
+    if (n < 2) { toast('출발지와 도착지를 먼저 찍어 주세요', 'error'); return; }
+    if (k === 'rev') commit(function () { cb.pts.reverse(); cb.modes.reverse(); });
+    else if (k === 'back') { if (!canAdd(n - 1)) return; commit(function () { var r = cb.pts.slice(0, -1).reverse().map(function (p) { return Object.assign({}, p); }); cb.pts = cb.pts.concat(r); cb.modes = cb.modes.concat(cb.modes.slice().reverse()); }); }
+    else if (k === 'close') { if (!canAdd(1)) return; commit(function () { cb.pts.push({ lat: cb.pts[0].lat, lng: cb.pts[0].lng, name: '출발지(도착)' }); cb.modes.push(cb.defMode); }); }
+  }
+  function search() {
+    var q = String((cb.el.querySelector('[data-cb-q]') || {}).value || '').trim();
+    var box = cb.el.querySelector('[data-cb-res]');
+    if (!q || !box || typeof API().searchPlaces !== 'function') return;
+    box.innerHTML = '<li class="cb-muted">검색 중…</li>';
+    API().searchPlaces(q).then(function (list) {
+      cb.results = (list || []).slice(0, 8);
+      box.innerHTML = cb.results.length ? cb.results.map(function (r, i) {
+        return '<li><button type="button" data-cb-hit="' + i + '"><b>' + esc(r.name) + '</b><span>' + esc(r.sub || '') + '</span></button></li>';
+      }).join('') : '<li class="cb-muted">검색 결과가 없어요</li>';
+    }, function () { box.innerHTML = '<li class="cb-muted">검색하지 못했어요</li>'; });
+  }
+
+  /* ---------- 열기·닫기 ---------- */
+  function build() {
+    var el = document.createElement('div');
+    el.id = 'courseBuilder';
+    el.className = 'cb';
+    el.innerHTML =
+      '<header class="cb-top"><button type="button" class="cb-ic" data-cb-close aria-label="닫기">✕</button><h2>코스맵 그리기</h2>' +
+      '<button type="button" class="cb-ic" data-cb-undo aria-label="실행 취소">↶</button><button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행">↷</button></header>' +
+      '<div class="cb-map"></div>' +
+      '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div><div class="cb-body"></div></div>';
+    el.addEventListener('click', onClick);
+    el.addEventListener('change', onChange);
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-cb-q]')) search(); });
+    // 지도 위 팝업(마커 삭제 버튼)
+    el.querySelector('.cb-map').addEventListener('click', function (e) {
+      var d = e.target.closest && e.target.closest('.cb-pop [data-cb-del]');
+      if (d) { e.stopPropagation(); delPoint(Number(d.getAttribute('data-cb-del'))); }
+    });
+    // 고도 그래프 터치 → 지도에 위치 표시
+    el.addEventListener('pointermove', function (e) {
+      var g = e.target.closest && e.target.closest('[data-cb-elev]');
+      if (!g || !cb.elev) return;
+      var r = g.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      var p = cb.elev.pts[Math.round(t * (cb.elev.pts.length - 1))];
+      if (!p) return;
+      if (!cb.hoverMk) cb.hoverMk = L.circleMarker(p, { radius: 7, color: '#fff', weight: 3, fillColor: '#00a884', fillOpacity: 1 }).addTo(cb.map);
+      else cb.hoverMk.setLatLng(p);
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  window.openCourseBuilder = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (!C() || typeof L === 'undefined') { toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요', 'error'); return; }
+    if (!limit) limit = C().makeLimiter(3);
+    if (!cb.el) cb.el = build();
+    cb.el.style.display = 'flex';
+    ensureMap();
+    setTimeout(function () { cb.map.invalidateSize(); }, 50);
+    render();
+  };
+  window.closeCourseBuilder = function () {
+    if (cb.el) cb.el.style.display = 'none';
+    if (cb.hoverMk) { cb.map.removeLayer(cb.hoverMk); cb.hoverMk = null; }
+  };
+})();
