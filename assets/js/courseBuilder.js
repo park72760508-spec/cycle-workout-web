@@ -23,7 +23,7 @@
     el: null, map: null, layer: null, candLayer: null, hoverMk: null,
     pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
     preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'kakao',
-    elev: null, elevKey: '', elevT: null, dragging: false, noClickUntil: 0,
+    elev: null, elevKey: '', elevT: null, names: {}, nameBusy: {}, desc: '', descEdited: false, dragging: false, noClickUntil: 0,
     cands: null, saved: null, title: ''
   };
   var limit = null;
@@ -31,6 +31,7 @@
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     undo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>',
     next: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
   };
 
@@ -76,6 +77,7 @@
     return typeof f === 'function' ? function (a, b, m) { return f({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, m); } : null;
   }
   function sync() {
+    resolveNames();
     for (var i = 0; i < cb.pts.length - 1; i++) {
       var k = key(i);
       if (cb.cache[k] || cb.pending[k]) continue;
@@ -142,20 +144,37 @@
   }
   function fieldName(role) {
     var n = cb.pts.length, p = role === 'start' ? cb.pts[0] : n >= 2 ? cb.pts[n - 1] : cb.pendEnd;
-    return p ? (p.name || '지도에서 고른 위치') : '';
+    return p ? (pointName(p) || '지도에서 고른 위치') : '';
   }
   function ptLabel(i) { return i === 0 ? '출발' : i === cb.pts.length - 1 && cb.pts.length > 1 ? '도착' : String(i); }
-  function ptName(i) { return cb.pts[i].name || (i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유지' + i); }
+  function nkey(p) { return p.lat.toFixed(5) + ',' + p.lng.toFixed(5); }
+  /** 점의 이름: 검색으로 고른 이름 → 지도에서 찍은 점은 대표 명칭(역·명소·도로 등, 자동 조회) */
+  function pointName(p) { return p.name || cb.names[nkey(p)] || ''; }
+  /** 이름 없는 점의 대표 명칭을 한 번씩 조회(실패하면 '' 로 기억해 다시 묻지 않음) */
+  function resolveNames() {
+    var f = API().placeNameAt;
+    if (typeof f !== 'function') return;
+    cb.pts.forEach(function (p) {
+      var k = nkey(p);
+      if (p.name || k in cb.names || cb.nameBusy[k]) return;
+      cb.nameBusy[k] = true;
+      Promise.resolve().then(function () { return f(p.lat, p.lng); }).then(function (nm) { return String(nm || '').trim(); }, function () { return ''; })
+        .then(function (nm) { cb.names[k] = nm; delete cb.nameBusy[k]; renderPanel(); });
+    });
+  }
+  function ptName(i) { return pointName(cb.pts[i]) || (i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유지' + i); }
   /** 순서 역할 이름: 출발지 / 경유지N / 도착지 */
   function roleName(i) { return i === 0 ? '출발지' : i === cb.pts.length - 1 ? '도착지' : '경유지' + i; }
-  /** 코스 순서 문구 — 장소 이름이 있으면 역할과 함께: 출발지(여의도공원) → 경유지1(노들섬) → 도착지(반포) */
-  function courseChain() {
-    return cb.pts.map(function (p, i) { return p.name ? roleName(i) + '(' + p.name + ')' : roleName(i); }).join(' → ');
+  /** 경로 설명 기본값: 광나루자전거공원>국수역>미움나루고개>크림베이클 (이름 모르는 점은 출발지/경유지N/도착지) */
+  function descAuto() {
+    return cb.pts.map(function (p, i) { return pointName(p) || roleName(i); }).join('>');
   }
+  /** 사용자가 고친 값이 있으면 그것, 없으면 자동 */
+  function descText() { return String((cb.descEdited ? cb.desc : descAuto()) || '').trim(); }
 
   function render() {
     if (!cb.map) return;
-    renderCourse();
+    updateHeader();
     if (cb.dragging) return;
     cb.layer.clearLayers();
     if (!cb.cands) cb.candLayer.clearLayers();
@@ -166,23 +185,12 @@
     scheduleElev();
   }
 
-  /** 위쪽 코스 표시란: 출발지 → 경유지1 → … → 도착지 (칩을 누르면 그 점으로 이동) */
-  function renderCourse() {
-    var nav = cb.el && cb.el.querySelector('.cb-course');
-    if (!nav) return;
-    var n = cb.pts.length, items = [];
-    cb.pts.forEach(function (p, i) {
-      var role = i === 0 ? 'is-start' : i === n - 1 ? 'is-end' : 'is-via';
-      items.push('<button type="button" class="cb-stop ' + role + (cb.editVia === i ? ' is-edit' : '') + '" data-cb-goto="' + i + '"><b>' + esc(roleName(i)) + '</b>' + (p.name ? '<span>' + esc(p.name) + '</span>' : '') + '</button>');
-    });
-    if (n < 2) { // 아직 안 정한 칸은 점선 자리표시
-      if (!n) items.push('<span class="cb-stop is-start is-empty"><b>출발지</b></span>');
-      items.push('<span class="cb-stop is-end is-empty"><b>도착지</b></span>');
-    }
-    nav.innerHTML = '<ol>' + items.map(function (h, i) { return '<li>' + (i ? '<span class="cb-arw">' + ICON.next + '</span>' : '') + h + '</li>'; }).join('') + '</ol>';
-    var u = cb.el.querySelector('[data-cb-undo]'), r = cb.el.querySelector('[data-cb-redo]');
-    if (u) u.disabled = !cb.undo.length;
-    if (r) r.disabled = !cb.redo.length;
+  /** 헤더 버튼 상태: 되돌릴 게 없으면 비활성 */
+  function updateHeader() {
+    var set = function (sel, off) { var b = cb.el && cb.el.querySelector(sel); if (b) b.disabled = off; };
+    set('[data-cb-undo]', !cb.undo.length);
+    set('[data-cb-redo]', !cb.redo.length);
+    set('[data-cb-clear]', !cb.pts.length);
   }
 
   function drawSeg(i) {
@@ -340,7 +348,7 @@
         vf.querySelector('[data-cb-vlab]').textContent = ev;
         var vi = vf.querySelector('[data-cb-q="via"]');
         vi.placeholder = '경유 ' + ev + ' 장소 검색';
-        if (document.activeElement !== vi) vi.value = cb.pts[ev].name || '';
+        if (document.activeElement !== vi) vi.value = pointName(cb.pts[ev]);
         vf.querySelector('[data-cb-pick]').classList.toggle('is-on', cb.pick === ev);
       }
     }
@@ -351,6 +359,8 @@
     stat.innerHTML = cb.pick != null ? '<span class="cb-pickhint">지도에서 경유 ' + cb.pick + ' 위치를 누르세요</span>' : n < 2 ? '<span>' + (n ? '도착지를 검색하거나 지도를 눌러 찍으세요' : '출발지를 검색하거나 지도를 눌러 찍으세요') + '</span>' :
       '<b>' + f.km.toFixed(1) + '<small>km</small></b><b>' + (es ? '↑' + es.gain : '–') + '<small>m</small></b><b>' + fmtTime(f.km) + '</b>' +
       (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
+    var ae = document.activeElement;
+    if (ae && ae.matches && ae.matches('[data-cb-title],[data-cb-desc]') && body.contains(ae)) return; // 입력 중 다시 그리면 커서가 사라짐 → 입력을 마친 뒤 반영
     var scroll = body.scrollTop;
     var list = cb.pts.map(function (p, i) {
       var row = '<li class="cb-pt"><span class="cb-pin' + (i === 0 ? ' is-start' : i === n - 1 && n > 1 ? ' is-end' : '') + '">' + esc(ptLabel(i)) + '</span>' +
@@ -387,6 +397,7 @@
       chips('bike', BIKES, cb.bike) + '</section>' +
       '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
       '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
+      '<input type="text" maxlength="300" class="cb-desc" placeholder="경로 설명" data-cb-desc aria-label="경로 설명" value="' + esc(cb.descEdited ? cb.desc : descAuto()) + '">' +
       '<label class="cb-check"><input type="checkbox" data-cb-pub' + (cb.pub ? ' checked' : '') + '> 공개 코스로 공유</label>' +
       '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="gpx">GPX 저장·공유</button><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
       '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button><button type="button" class="cb-btn cb-btn--main" data-cb-act="nav">이 코스로 안내</button></div></section>';
@@ -441,7 +452,7 @@
     cb.cands = null; cb.candLayer.clearLayers();
     if (!c) { render(); return; }
     commit(function () {
-      cb.pts = c.pts.map(function (p, k) { return { lat: p.lat, lng: p.lng, name: k === 0 ? cb.pts[0].name : k === c.pts.length - 1 ? '출발지(도착)' : null }; });
+      cb.pts = c.pts.map(function (p, k) { return { lat: p.lat, lng: p.lng, name: k === 0 ? cb.pts[0].name : null }; });
       cb.modes = c.pts.slice(1).map(function () { return 'stelvio'; });
     });
   }
@@ -477,7 +488,7 @@
   function gpxText() {
     var f = full();
     var wp = cb.pts.map(function (p, i) { return { lat: p.lat, lng: p.lng, name: ptName(i), desc: roleName(i) }; });
-    return C().buildCourseGpx(courseTitle(), f.latlngs, elevFor(f.latlngs), wp, courseChain());
+    return C().buildCourseGpx(courseTitle(), f.latlngs, elevFor(f.latlngs), wp, descText());
   }
   function ready() {
     if (!settled()) { toast(cb.pts.length < 2 ? '출발지와 도착지를 먼저 찍어 주세요' : '경로를 찾는 중이에요. 잠시 후 다시 눌러 주세요', 'error'); return false; }
@@ -509,7 +520,7 @@
     return fns.uploadBytes(r, new Blob([gpxText()], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
       .then(function () { return fns.getDownloadURL(r); })
       .then(function (url) {
-        var body = { gpx_url: url, ride_id: '', title: title, description: null, is_public: pub };
+        var body = { gpx_url: url, ride_id: '', title: title, description: descText().slice(0, 300) || null, is_public: pub };
         if (api.crsSig) { var s = api.crsSig(full().latlngs); body.sig = s.sig; body.distance_m = s.distance_m; }
         return api.favRpc('fn_route_course_save', { p: body }).then(function (res) {
           if (!res || !res.success) throw new Error((res && res.error) || '저장하지 못했어요');
@@ -543,14 +554,17 @@
   function onClick(e) {
     var t = e.target, b;
     if (t.closest('[data-cb-close]')) { window.closeCourseBuilder(); return; }
+    if (t.closest('[data-cb-clear]')) {
+      if (!cb.pts.length) return;
+      tool('clear');
+      cb.descEdited = false; cb.desc = ''; cb.results = null;
+      var rs = cb.el.querySelector('[data-cb-res]'); if (rs) rs.innerHTML = '';
+      toast('지도를 초기화했어요. 처음부터 다시 그려 보세요 (되돌리기로 복구할 수 있어요)');
+      return;
+    }
     if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
     if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
     if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.invalidateSize(); }, 260); return; }
-    if ((b = t.closest('[data-cb-goto]'))) {
-      var gi = Number(b.getAttribute('data-cb-goto')), gp = cb.pts[gi];
-      if (gp) cb.map.setView([gp.lat, gp.lng], Math.max(cb.map.getZoom(), 15));
-      return;
-    }
     if ((b = t.closest('[data-cb-del]'))) { delPoint(Number(b.getAttribute('data-cb-del'))); return; }
     if ((b = t.closest('[data-cb-ins]'))) {
       var i = Number(b.getAttribute('data-cb-ins')), s = segAt(i);
@@ -621,6 +635,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.matches('[data-cb-title]')) cb.title = t.value;
+    else if (t.matches('[data-cb-desc]')) { cb.desc = t.value; cb.descEdited = t.value.trim() !== ''; } // 비우면 다시 자동 채움
     else if (t.matches('[data-cb-target]')) cb.target = t.value;
   }
   function tool(k) {
@@ -629,7 +644,7 @@
     if (n < 2) { toast('출발지와 도착지를 먼저 찍어 주세요', 'error'); return; }
     if (k === 'rev') commit(function () { cb.pts.reverse(); cb.modes.reverse(); });
     else if (k === 'back') { if (!canAdd(n - 1)) return; commit(function () { var r = cb.pts.slice(0, -1).reverse().map(function (p) { return Object.assign({}, p); }); cb.pts = cb.pts.concat(r); cb.modes = cb.modes.concat(cb.modes.slice().reverse()); }); }
-    else if (k === 'close') { if (!canAdd(1)) return; commit(function () { cb.pts.push({ lat: cb.pts[0].lat, lng: cb.pts[0].lng, name: '출발지(도착)' }); cb.modes.push(cb.defMode); }); }
+    else if (k === 'close') { if (!canAdd(1)) return; commit(function () { cb.pts.push({ lat: cb.pts[0].lat, lng: cb.pts[0].lng, name: cb.pts[0].name }); cb.modes.push(cb.defMode); }); }
   }
   function search(role) {
     cb.resRole = role === 'via' ? 'via:' + cb.editVia : role;
@@ -653,8 +668,8 @@
     el.innerHTML =
       '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="닫기">' + ICON.close + '</button><h2>코스맵 그리기</h2>' +
       '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
-      '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div></header>' +
-      '<nav class="cb-course" aria-label="코스 순서"></nav>' +
+      '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div>' +
+      '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '</button></header>' +
       '<div class="cb-map"></div>' +
       '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
       '<div class="cb-route">' +
@@ -667,6 +682,7 @@
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     el.addEventListener('input', onInput);
+    el.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('[data-cb-title],[data-cb-desc]')) setTimeout(renderPanel, 0); });
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-cb-q]')) { e.preventDefault(); search(e.target.getAttribute('data-cb-q')); } });
     // 지도 위 팝업(마커 삭제 버튼)
     el.querySelector('.cb-map').addEventListener('click', function (e) {

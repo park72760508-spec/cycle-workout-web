@@ -7415,6 +7415,44 @@
         .catch(function () { return { sido: '', sigungu: '', address: '' }; });
     });
   }
+  /**
+   * 지도에서 찍은 점의 대표 이름(2026-12-08, 코스맵 그리기). 가까운 지하철역 → 관광명소·문화시설·공원 → 도로명/동·리 순.
+   * 카카오 장소(반경 안에서 가장 가까운 것), 안 되면 OSM. 못 찾으면 '' 를 돌려준다(오류 없음).
+   */
+  function placeNameAt(lat, lng) {
+    var clean = function (n) { // '국수역 경의중앙선' → '국수역'
+      n = String(n || '').trim();
+      var m = /^(\S+역)(\s|$)/.exec(n);
+      return m ? m[1] : n;
+    };
+    return loadKakaoMaps().then(function (kakao) {
+      var svc = kakao.maps.services, OK = svc.Status.OK, ps = new svc.Places();
+      var loc = new kakao.maps.LatLng(lat, lng);
+      var near = function (code, radius) {
+        return new Promise(function (resolve) {
+          ps.categorySearch(code, function (data, status) { resolve(status === OK ? data : []); },
+            { location: loc, radius: radius, sort: svc.SortBy.DISTANCE, size: 5 });
+        });
+      };
+      return Promise.all([near('SW8', 500), near('AT4', 300), near('CT1', 250)]).then(function (r) {
+        var all = r[0].concat(r[1], r[2]).filter(function (d) { return d && d.place_name; });
+        all.sort(function (a, b) { return Number(a.distance) - Number(b.distance); });
+        if (all.length) return clean(all[0].place_name);
+        return new Promise(function (resolve) {
+          new svc.Geocoder().coord2Address(lng, lat, function (ad, status) {
+            if (status !== OK || !ad || !ad[0]) { resolve(''); return; }
+            var road = ad[0].road_address && ad[0].road_address.road_name;
+            var a = ad[0].address || {};
+            resolve(road || [a.region_3depth_name, a.main_address_no].filter(Boolean).join(' ') || '');
+          });
+        });
+      });
+    }).catch(function () {
+      return fetchJson('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ko&zoom=17&lat=' + lat + '&lon=' + lng)
+        .then(function (d) { var a = (d && d.address) || {}; return (d && d.name) || a.road || a.suburb || a.village || a.neighbourhood || ''; })
+        .catch(function () { return ''; });
+    });
+  }
   function openFavForm(prefill) {
     var f = $('outdFavForm');
     if (!f) {
@@ -9154,6 +9192,7 @@
     sendGpxUrlToGarmin: crsSendToGarmin,
     reloadCourses: function () { crs.pub = null; crs.mine = null; },
     crsSig: crsSig,
+    placeNameAt: placeNameAt,
     mapCenter: function () { if (!st.map) return null; var c = st.map.getCenter(); return { lat: c.lat, lng: c.lng }; }
   };
 })();

@@ -41038,19 +41038,9 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-hist .cb-ic:not(:disabled) { color: #6d28d9; }
 .cb-hist i { width: 1px; height: 18px; background: #cbd5e1; }
 .cb-top h2 { flex: 1; }
-.cb-course { flex: none; background: #fff; border-bottom: 1px solid #e2e8f0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.cb-course::-webkit-scrollbar { display: none; }
-.cb-course ol { display: flex; align-items: center; width: max-content; min-width: 100%; margin: 0; padding: 0 12px 10px; list-style: none; }
-.cb-course li { display: flex; align-items: center; }
-.cb-arw { display: grid; place-items: center; width: 22px; color: #a78bfa; }
-.cb-stop { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 64px; max-width: 150px; padding: 6px 12px; border: 1.5px solid #ddd6fe; border-radius: 12px; background: #f5f3ff; color: #0f172a; text-align: left; font: inherit; cursor: pointer; }
-.cb-stop b { font-size: 12px; font-weight: 800; color: #6d28d9; white-space: nowrap; }
-.cb-stop span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.cb-stop.is-start { border-color: #00a884; background: #ecfdf5; }
-.cb-stop.is-start b { color: #00866a; }
-.cb-stop.is-end { border-color: #0f172a; background: #0f172a; color: #fff; }
-.cb-stop.is-end b { color: #cbd5e1; }
-.cb-stop.is-edit { box-shadow: 0 0 0 3px rgba(124, 58, 237, .3); }
-.cb-stop.is-empty { border-style: dashed; background: #fff; color: #94a3b8; cursor: default; }
-.cb-stop.is-empty b { color: #94a3b8; }
-.cb-stop.is-end.is-empty { border-color: #cbd5e1; background: #fff; }
+
+/* 2026-12-08 코스맵 그리기: 지도 초기화 버튼, 경로 설명 */
+.cb-ic--clear { background: #fef2f2; color: #dc2626; }
+.cb-ic--clear:active:not(:disabled) { background: #fecaca; }
+.cb-ic--clear:disabled { background: #f8fafc; color: #cbd5e1; }
+.cb-save .cb-desc { width: 100%; box-sizing: border-box; flex: none; height: 40px; margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 14px; background: #fff; color: #0f172a; }
