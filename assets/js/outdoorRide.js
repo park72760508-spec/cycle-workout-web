@@ -1746,6 +1746,8 @@
       el.addEventListener('click', function (e) {
         var t = e.target;
         if (t === el || t.closest('[data-rt-close]')) { el.style.display = 'none'; liveStop(el); return; }
+        var vbS = t.closest('.outd-busrt__veh.is-sub');
+        if (vbS) { arrFromSub(el, vbS); return; }
         var tab = t.closest('[data-rt-dir]');
         if (tab) { el.__dir = Number(tab.getAttribute('data-rt-dir')); renderSubwayLinePopup(el); return; }
         // 방면 토글: 호선명 = 양방향, 위·아래 종착역 = 그 방면 열차만(목록 스크롤 유지)
@@ -2121,7 +2123,7 @@
       var g = groups[k];
       var y = ovG ? ovXY(g.p) : yAt(g.p);
       var up = g.ts.filter(function (t) { return !t.down; }), dn = g.ts.filter(function (t) { return t.down; });
-      var tip = g.ts.map(function (t) { return t.to + '행' + (t.ex ? '(급행)' : '') + ' · ' + subAgeText(t, now); }).join(', ') + (g.stale ? ' · 기록 지연' : '') + (g.ts.some(function (t) { return t.forced; }) ? ' · 후속 열차 기준 추정 위치' : '');
+      var tip = g.ts.map(function (t) { return t.to + '행' + (t.ex ? '(급행)' : '') + ' · ' + subAgeText(t, now); }).join(', ') + (g.stale ? ' · 기록 지연' : '') + (g.ts.some(function (t) { return t.forced; }) ? ' · 후속 열차 기준 추정 위치' : '') + ' · 눌러서 도착 알림';
       var ek = g.ts.map(function (t) { return t.id; }).sort().join(',');
       var ovQ = ovG ? subOvalPt(ovG, g.p, el.__trainN || rows.length) : null, ovTh = ovQ ? Math.atan2(ovQ.ny, ovQ.nx) * 180 / Math.PI : 0;
       /* 화살표 위치: 내선=타원 안쪽 · 외선=타원 바깥쪽. 위·아래 끝(법선이 거의 수직, 예: 시청)은 원의 위/아래(외선: 역명 쪽) */
@@ -3364,6 +3366,275 @@
     var l2 = el.querySelector('.outd-busrt__list');
     if (l2 && top != null) l2.scrollTop = top;
   }
+  /* ---------- 도착 알림 (2026-12-07) ----------
+   * 실시간 열차·버스 배지를 누르면 내릴 역·정류장을 골라 알림을 건다.
+   * 팝업을 닫아도, 2분 무조작 절전이어도, 화면이 가려져도 이 모듈이 따로 조회하고(화면 꺼짐 방지 Wake Lock 유지),
+   * 도착하면 큰 소리 반복 알람 + 음성 + 진동 + 전체 화면 안내. 소리 설정이 '끔'이어도 도착 알람은 울린다.
+   * shortcut: 웹 한계 — 화면을 잠그거나 앱을 내리면 OS 가 타이머·소리를 멈출 수 있고(Wake Lock 은 화면이 켜진 동안만), 새로고침하면 알림이 사라진다. 앱(백그라운드 위치) 연동은 별도. */
+  var arr = { w: null, timer: null, lock: null, ring: null, boxT: null };
+  function arrSubNm(names, x) { // 실시간 응답의 역 이름 → 노선 목록의 역 이름(nmS 와 같은 규칙)
+    var z = subLiveName(x).replace(/지선$/, ''); z = SUB_ALIAS[z] || z;
+    if (names.indexOf(z) < 0) { var pm = /\(([^)]*)\)/.exec(String(x)); if (pm) { var z2 = subLiveName(pm[1]); if (names.indexOf(z2) >= 0) return z2; } }
+    return z;
+  }
+  function arrStn(n) { return /역$/.test(n) ? n : n + '역'; }
+  function arrSheet(spec) {
+    var el = $('outdArrSheet');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'outdArrSheet';
+      el.className = 'outd-favpop outd-light outd-busrt';
+      el.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t === el || t.closest('[data-arr-x]')) { el.style.display = 'none'; return; }
+        var sp = t.closest('[data-arr-stop]');
+        if (sp) {
+          el.__si = Number(sp.getAttribute('data-arr-stop'));
+          Array.prototype.forEach.call(el.querySelectorAll('[data-arr-stop]'), function (b) { b.classList.toggle('is-on', b === sp); });
+          el.querySelector('[data-arr-go]').disabled = false;
+          return;
+        }
+        if (t.closest('[data-arr-go]') && el.__spec && el.__si != null) {
+          var w = el.__spec.make(el.__vi, el.__si);
+          el.style.display = 'none';
+          if (w) arrStart(w);
+        }
+      });
+    }
+    $(SCREEN_ID).appendChild(el); // 열려 있는 노선 팝업보다 항상 위(나중에 그려진 것이 위)
+    el.__spec = spec; el.__vi = 0; el.__si = null;
+    var draw = function () {
+      var stops = spec.stops(el.__vi);
+      el.__si = null;
+      el.querySelector('.outd-arr__list').innerHTML = stops.map(function (x, i) {
+        return '<button type="button" class="outd-arr__stop" data-arr-stop="' + i + '"><span>' + escHtml(x.name) + '</span>' + (x.note ? '<small>' + escHtml(x.note) + '</small>' : '') + '</button>';
+      }).join('') || '<p class="outd-arr__none">이 방향에는 내릴 곳이 더 없습니다.</p>';
+      el.querySelector('[data-arr-go]').disabled = true;
+    };
+    el.innerHTML = '<div class="outd-favpop__card outd-busrt__card outd-arr__card" role="dialog" aria-modal="true">' +
+      '<div class="outd-busrt__head"><div class="outd-busrt__ttl"><b>🔔 도착 알림</b><span>' + escHtml(spec.sub) + '</span></div>' +
+      '<button type="button" class="coachm-picker__close" data-arr-x aria-label="닫기">✕</button></div>' +
+      (spec.vehs.length > 1 ? '<select class="outd-arr__veh" data-arr-veh>' + spec.vehs.map(function (v, i) { return '<option value="' + i + '">' + escHtml(v) + '</option>'; }).join('') + '</select>' : '') +
+      '<p class="outd-arr__lbl">내릴 곳을 고르세요</p><div class="outd-arr__list"></div>' +
+      '<button type="button" class="outd-arr__go" data-arr-go disabled>알림 시작</button>' +
+      '<p class="outd-arr__tip">알림을 켜면 화면이 꺼지지 않게 유지되고, 도착하면 큰 소리로 알려 드려요.</p></div>';
+    var sel = el.querySelector('[data-arr-veh]');
+    if (sel) sel.addEventListener('change', function () { el.__vi = Number(sel.value); draw(); });
+    draw();
+    el.style.display = 'flex';
+  }
+  function arrFromSub(el, vb) {
+    var ids = String(vb.getAttribute('data-k') || '').split(',');
+    var seq = el.__seqs && el.__seqs[Math.min(el.__dir, el.__seqs.length - 1)];
+    var S = sub.data && sub.data.stations, ln = sub.data && sub.data.lines[el.__li];
+    var raw = el.__live && el.__live.data && el.__live.data.ok ? el.__live.data.items : [];
+    // 실제 열차번호가 있는 열차만(추정 위치 열차는 번호가 없어 따라갈 수 없음)
+    var trains = (el.__trains || []).filter(function (t) { return ids.indexOf(t.id) >= 0 && raw.some(function (x) { return String(x.no || '') === t.id; }); });
+    if (!seq || !S || !ln) return;
+    if (!trains.length) { arrBox('알림을 걸 수 없어요', '위치가 추정된 열차라 번호를 알 수 없습니다. 다른 열차를 눌러 주세요.', 'info'); return; }
+    var names = el.__names.slice(), n = seq.length, loop = !!el.__loop;
+    arrSheet({
+      sub: ln.n + ' · 열차를 타고 내릴 역을 고르세요',
+      vehs: trains.map(function (t) { return t.to + '행' + (t.ex ? ' 급행' : '') + ' · 지금 ' + arrStn(t.stn); }),
+      stops: function (vi) {
+        var t = trains[vi], step = t.down ? 1 : -1, out = [];
+        for (var q = 1; q < n; q++) {
+          var k = t.k + step * q;
+          if (loop) k = ((k % n) + n) % n; else if (k < 0 || k >= n) break;
+          out.push({ name: arrStn(S[seq[k]].n), note: q + '정거장', k: k });
+        }
+        return out;
+      },
+      make: function (vi, si) {
+        var t = trains[vi], x = this.stops(vi)[si];
+        return x ? { kind: 'sub', params: { type: 'subway', line: ln.n }, no: t.id, names: names, n: n, loop: loop, step: t.down ? 1 : -1, destK: x.k, destName: x.name, label: ln.n + ' ' + t.to + '행' } : null;
+      }
+    });
+  }
+  function arrFromBus(el, vb) {
+    var routes = el.__routes || [], d = routes[Math.min(el.__dir, routes.length - 1)];
+    var i0 = Number(vb.getAttribute('data-i')), plates = String(vb.getAttribute('data-v') || '').split('|').filter(Boolean);
+    if (!d || !d.lv || !d.lv.i || !plates.length || !(i0 >= 0)) return;
+    if (i0 >= d.s.length - 1) { arrBox('종점이에요', '이 버스는 종점에 있어 도착 알림을 걸 곳이 없습니다.', 'info'); return; }
+    arrSheet({
+      sub: el.__ref + '번 · 버스를 타고 내릴 정류장을 고르세요',
+      vehs: plates.length > 1 ? plates.map(function (p) { return '차량 ' + p; }) : [],
+      stops: function () { return d.s.slice(i0 + 1).map(function (x, q) { return { name: x[0], note: (q + 1) + '정류장', i: i0 + 1 + q }; }); },
+      make: function (vi, si) {
+        var x = this.stops(vi)[si];
+        return x ? { kind: 'bus', params: busLiveParams(d), plate: plates[vi], ids: d.lv.i.slice(), destIdx: x.i, destName: x.name, label: el.__ref + '번' } : null;
+      }
+    });
+  }
+  function arrStart(w) {
+    arrStop();
+    arr.w = w; w.miss = 0; w.near = false; w.fail = 0; w.lastSteps = null; w.left = null;
+    unlockAudio();
+    clearTimeout(releaseAudioSoon.t); // 알람이 울릴 때까지 오디오를 깨워 둠(iOS 는 터치 없이 깨우지 못함)
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+    arrLock();
+    arr.timer = setInterval(arrTick, w.kind === 'sub' ? 10000 : 15000); // 서버가 20초 캐시 → 제공 기관 호출은 늘지 않음
+    arrTick();
+    arrChip();
+  }
+  function arrStop() {
+    if (arr.timer) clearInterval(arr.timer);
+    if (arr.ring) clearInterval(arr.ring);
+    clearTimeout(arr.boxT);
+    arr.timer = arr.ring = null;
+    arr.w = null;
+    try { if (arr.lock) arr.lock.release(); } catch (e) {}
+    arr.lock = null;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    var b = document.getElementById('outdArrBox'); if (b) b.remove();
+    arrChip();
+    releaseAudioSoon(1000);
+  }
+  function arrLock() {
+    try {
+      if (!navigator.wakeLock || arr.lock) return;
+      navigator.wakeLock.request('screen').then(function (l) {
+        arr.lock = l;
+        l.addEventListener('release', function () { if (arr.lock === l) arr.lock = null; });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { // 화면이 다시 보이면 Wake Lock 복구 + 놓친 구간 즉시 확인
+    if (document.hidden || !arr.w) return;
+    arrLock();
+    if (arr.timer) arrTick();
+  });
+  function arrTick() {
+    var w = arr.w;
+    if (!w || w.busy) return;
+    w.busy = true;
+    fetch(LIVE_URL + '?' + new URLSearchParams(w.params).toString(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (arr.w !== w) return;
+      if (!j || !j.ok) { w.fail++; return; }
+      w.fail = 0;
+      arrApply(w, w.kind === 'sub' ? arrEvalSub(w, j.items || []) : arrEvalBus(w, j.items || []));
+    }).catch(function () { if (arr.w === w) w.fail++; }).then(function () { w.busy = false; if (arr.w === w) arrChip(); });
+  }
+  /** 차량이 목록에서 사라졌을 때: 곧 도착 단계였다면 종점·도착으로 보고, 아니면 3분 뒤 추적 종료 */
+  function arrMissing(w) {
+    w.miss++;
+    if (w.miss * (w.kind === 'sub' ? 10 : 15) < 180) return 'wait';
+    return w.near ? 'arrived' : 'lost';
+  }
+  function arrEvalSub(w, items) {
+    var it = null;
+    items.forEach(function (x) { if (String(x.no || '') === w.no) it = x; });
+    if (!it) return arrMissing(w);
+    var k = w.names.indexOf(arrSubNm(w.names, it.st));
+    if (k < 0) return arrMissing(w);
+    w.miss = 0;
+    var d = (w.destK - k) * w.step;
+    var steps = w.loop ? ((d % w.n) + w.n) % w.n : d;
+    var s = String(it.s);
+    var wrapped = w.loop && w.lastSteps != null && w.lastSteps <= 2 && steps > w.n / 2; // 폴링 사이에 역을 지나친 경우
+    w.lastSteps = steps; w.left = steps; w.at = it.st;
+    if (steps < 0 || wrapped || (steps === 0 && s !== '3')) return 'arrived'; // 도착역 진입·도착(·이미 출발)
+    if ((steps === 1 && s === '2') || (steps === 0 && s === '3')) return 'near'; // 전 역 출발 / 도착역 접근
+    return 'wait';
+  }
+  function arrEvalBus(w, items) {
+    var idx = -1;
+    items.forEach(function (x) { if (x.v === w.plate) { var q = w.ids.indexOf(x.id); if (q >= 0) idx = q; } });
+    if (idx < 0) return arrMissing(w);
+    w.miss = 0; w.left = w.destIdx - idx;
+    if (idx >= w.destIdx) return 'arrived';
+    return idx === w.destIdx - 1 ? 'near' : 'wait';
+  }
+  function arrApply(w, r) {
+    if (r === 'near' && !w.near) {
+      w.near = true;
+      arrBeep(1); arrSpeak('잠시 후 ' + w.destName + ' 도착입니다');
+      try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]); } catch (e) {}
+      arrBox('🔔 곧 도착해요', w.destName + '에 곧 도착합니다. 내릴 준비를 하세요.', 'info');
+    } else if (r === 'arrived') arrRing(w);
+    else if (r === 'lost') {
+      arrStop();
+      arrBox('알림을 해제했어요', w.label + ' 위치를 3분 넘게 찾지 못했습니다. 운행이 끝났거나 조회가 끊겼을 수 있어요.', 'info');
+    }
+  }
+  function arrRing(w) {
+    if (arr.timer) clearInterval(arr.timer);
+    arr.timer = null;
+    if (st.saver) exitSaver(); // 배터리 절약 검정 화면이면 풀어서 안내가 보이게
+    arrLock();
+    var n = 0;
+    var go = function () {
+      arrBeep(2);
+      try { if (navigator.vibrate) navigator.vibrate([500, 150, 500, 150, 500]); } catch (e) {}
+      if (n % 3 === 0) arrSpeak(w.destName + ' 도착입니다. 내리세요');
+      if (++n > 40) arrStop(); // 약 90초 뒤 자동 종료
+    };
+    go();
+    arr.ring = setInterval(go, 2200);
+    arrBox('🔔 ' + w.destName + ' 도착!', w.label + '이(가) 도착했습니다.', 'ring');
+    try {
+      if (window.Notification && Notification.permission === 'granted') new Notification(w.destName + ' 도착!', { body: w.label + ' 도착 — 내리세요', requireInteraction: true, tag: 'outd-arr', vibrate: [500, 150, 500] });
+    } catch (e) {}
+    arrChip();
+  }
+  /** 소리 설정과 무관하게 울리는 큰 알람. lv 1 = 곧 도착(짧게), 2 = 도착(길고 크게) */
+  function arrBeep(lv) {
+    try {
+      if (!audioCtx) unlockAudio();
+      if (!audioCtx) return;
+      mixWithOtherAudio();
+      clearTimeout(releaseAudioSoon.t);
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t0 = audioCtx.currentTime + 0.03;
+      var seq = lv === 2 ? [[988, 0], [1319, 0.3], [1760, 0.6], [1319, 0.9], [1760, 1.2]] : [[1319, 0], [1760, 0.3]];
+      seq.forEach(function (x) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain(), a = t0 + x[1];
+        o.type = 'square';
+        o.frequency.setValueAtTime(x[0], a);
+        g.gain.setValueAtTime(0.0001, a);
+        g.gain.exponentialRampToValueAtTime(lv === 2 ? 0.8 : 0.5, a + 0.012);
+        g.gain.setValueAtTime(lv === 2 ? 0.8 : 0.5, a + 0.2);
+        g.gain.exponentialRampToValueAtTime(0.0001, a + 0.26);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(a); o.stop(a + 0.28);
+      });
+    } catch (e) {}
+  }
+  function arrSpeak(text) {
+    try {
+      var sy = window.speechSynthesis;
+      if (!sy || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.volume = 1;
+      sy.speak(u);
+    } catch (e) {}
+  }
+  /** 전체 화면 안내. kind 'ring' = 도착 알람(누르면 알림 해제), 'info' = 일반 안내(8초 뒤 자동 닫힘) */
+  function arrBox(title, msg, kind) {
+    var b = document.getElementById('outdArrBox');
+    if (b && b.classList.contains('is-ring') && kind !== 'ring') return; // 도착 알람 위에 다른 안내를 덮지 않음
+    if (!b) { b = document.createElement('div'); b.id = 'outdArrBox'; document.body.appendChild(b); }
+    clearTimeout(arr.boxT);
+    b.className = 'outd-arrbox' + (kind === 'ring' ? ' is-ring' : '');
+    b.innerHTML = '<div class="outd-arrbox__card" role="alertdialog" aria-modal="true"><b>' + escHtml(title) + '</b><p>' + escHtml(msg) + '</p><button type="button">' + (kind === 'ring' ? '알림 끄기' : '확인') + '</button></div>';
+    b.querySelector('button').onclick = function () { if (kind === 'ring') arrStop(); else b.remove(); };
+    if (kind !== 'ring') arr.boxT = setTimeout(function () { b.remove(); }, 8000);
+  }
+  /** 알림이 걸려 있는 동안 화면 위에 떠 있는 상태 칩(✕ 로 해제) */
+  function arrChip() {
+    var c = document.getElementById('outdArrChip'), w = arr.w;
+    if (!w) { if (c) c.remove(); return; }
+    if (!c) {
+      c = document.createElement('div');
+      c.id = 'outdArrChip';
+      c.className = 'outd-arrchip';
+      c.innerHTML = '<span></span><button type="button" aria-label="도착 알림 해제">✕</button>';
+      c.querySelector('button').onclick = arrStop;
+      document.body.appendChild(c);
+    }
+    var left = w.left != null && w.left > 0 ? ' · ' + w.left + (w.kind === 'sub' ? '정거장' : '정류장') + ' 남음' : '';
+    c.firstChild.textContent = '🔔 ' + w.destName + ' 도착 알림' + left + (w.fail >= 3 ? ' · 조회 지연' : '');
+  }
   /** 같은 노선번호의 노선 id 전부(지금 불러온 지도 타일 기준) — 정류장은 한쪽 방향 노선만 갖고 있어 반대 방향 노선을 찾는 데 사용 */
   function busAllIdsForRef(ref) {
     var seen = {}, out = [];
@@ -3387,6 +3658,8 @@
       el.addEventListener('click', function (e) {
         var t = e.target;
         if (t === el || t.closest('[data-rt-close]')) { el.style.display = 'none'; liveStop(el); return; }
+        var vbB = t.closest('.outd-busrt__veh.is-bus');
+        if (vbB) { arrFromBus(el, vbB); return; }
         var tab = t.closest('[data-rt-dir]');
         if (tab) { el.__dir = Number(tab.getAttribute('data-rt-dir')); renderBusRoutePopup(el); }
       });
@@ -3479,6 +3752,9 @@
     var a = d.s[0][0], b = d.s[d.s.length - 1][0];
     return a + ' → ' + b;
   }
+  function busLiveParams(d) {
+    return d.lv.src === 'T' ? (/^31/.test(String(d.lv.c)) ? { type: 'bus', src: 'T', rid: d.lv.rid, c: d.lv.c, rn: d.n } : { type: 'bus', src: 'T', rid: d.lv.rid, c: d.lv.c }) : { type: 'bus', src: 'S', rid: d.lv.rid };
+  }
   function renderBusRoutePopup(el, fromLive) {
     if (fromLive) { keepListScroll(el, function () { renderBusRoutePopupInner(el, true); }); return; }
     renderBusRoutePopupInner(el, false);
@@ -3496,7 +3772,7 @@
       // 실시간 버스 위치: 정류장 원본 id → 노선 목록 위치
       var liveAt = {}, liveSeat = {}, liveN = 0, liveSeatN = 0;
       if (d.lv && d.lv.i) {
-        liveEnsure(el, d.lv.src === 'T' ? (/^31/.test(String(d.lv.c)) ? { type: 'bus', src: 'T', rid: d.lv.rid, c: d.lv.c, rn: d.n } : { type: 'bus', src: 'T', rid: d.lv.rid, c: d.lv.c }) : { type: 'bus', src: 'S', rid: d.lv.rid }, renderBusRoutePopup); // rn = 노선번호(경기 노선 잔여좌석 조회용 — 서울 노선은 서버가 위치정보에 실어 보냄)
+        liveEnsure(el, busLiveParams(d), renderBusRoutePopup); // rn = 노선번호(경기 노선 잔여좌석 조회용 — 서울 노선은 서버가 위치정보에 실어 보냄)
         var ld = el.__live && el.__live.data;
         if (ld && ld.ok) ld.items.forEach(function (b) {
           var k = d.lv.i.indexOf(b.id);
@@ -3515,7 +3791,7 @@
           // 현재 정류장: 다음 정류장 쪽(아래)으로 이동 방향 화살표
           var nextArrow = i === curIdx && i < d.s.length - 1 ? '<b class="outd-busrt__arrow" aria-label="다음 정류장 ' + escHtml(d.s[i + 1][0]) + ' 방향"></b>' : '';
           // 실시간 버스: 노선 선 위 정류장 원 자리에 둥근 배지(여러 대면 숫자)
-          var lv = liveAt[i] ? '<b class="outd-busrt__veh is-bus" title="' + escHtml(liveAt[i].join(', ')) + '">🚌' + (liveAt[i].length > 1 ? '<small>' + liveAt[i].length + '</small>' : '') + '</b>' : '';
+          var lv = liveAt[i] ? '<b class="outd-busrt__veh is-bus" data-i="' + i + '" data-v="' + escHtml(liveAt[i].join('|')) + '" title="' + escHtml(liveAt[i].join(', ')) + ' · 눌러서 도착 알림">🚌' + (liveAt[i].length > 1 ? '<small>' + liveAt[i].length + '</small>' : '') + '</b>' : '';
           return '<li class="' + (i === curIdx ? 'is-cur' : '') + (liveAt[i] ? ' has-veh' : '') + '"><i></i>' + lv + nextArrow + '<span>' + escHtml(x[0]) + '</span>' + (liveSeat[i] ? '<b class="outd-busrt__seat">' + escHtml(busSeatLabel(liveSeat[i])) + '</b>' : '') + (i === curIdx ? '<em>현재 정류장</em>' : '') + '</li>';
         }).join('') + '</ol>';
       if (d.lv) card = card.replace('<ol class="outd-busrt__list">', liveStatusHtml(el, '대', liveN, liveN > 0 && !liveSeatN ? '좌석 정보 미제공 노선' : '') + '<ol class="outd-busrt__list">');
