@@ -9114,4 +9114,15 @@
     var back = st.prevScreen || 'basecampScreen';
     if (typeof window.showScreen === 'function') window.showScreen(back);
   };
+
+  /* 2026-12-07 코스맵 그리기(assets/js/courseBuilder.js)가 쓰는 기존 기능 — 이름 그대로 노출 */
+  window.stelvioRouteApi = {
+    fetchKakaoRoute: fetchKakaoRoute,
+    searchPlaces: searchPlaces,
+    useCourseGpxText: useCourseGpxText,
+    toast: toast,
+    favRpc: favRpc,
+    sendGpxUrlToGarmin: crsSendToGarmin,
+    reloadCourses: function () { crs.pub = null; crs.mine = null; }
+  };
 })();

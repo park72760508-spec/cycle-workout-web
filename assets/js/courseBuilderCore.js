@@ -102,7 +102,77 @@
     return out;
   }
 
+  function decodePolyline6(str) {
+    var idx = 0, lat = 0, lng = 0, out = [];
+    while (idx < str.length) {
+      var b, shift = 0, res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += res & 1 ? ~(res >> 1) : res >> 1;
+      shift = 0; res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += res & 1 ? ~(res >> 1) : res >> 1;
+      out.push([lat / 1e6, lng / 1e6]);
+    }
+    return out;
+  }
+
+  var VALHALLA = 'https://valhalla1.openstreetmap.de';
+  function line(a, b) { return { latlngs: [[a.lat, a.lng], [b.lat, b.lng]], km: haversineM(a, b) / 1000 }; }
+
+  /** STELVIO(Valhalla 자전거) 한 구간. opts = costing_options.bicycle (shortest 포함 가능) */
+  function valhallaSeg(a, b, opts, f) {
+    var body = { locations: [{ lat: a.lat, lon: a.lng }, { lat: b.lat, lon: b.lng }], costing: 'bicycle', costing_options: { bicycle: opts || {} }, units: 'kilometers', directions_type: 'none' };
+    return f(VALHALLA + '/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var legs = (j && j.trip && j.trip.legs) || [];
+      if (!legs.length) throw new Error('경로 없음');
+      var ll = [];
+      legs.forEach(function (l) { ll = ll.concat(decodePolyline6(l.shape || '')); });
+      return { latlngs: ll, km: (j.trip.summary && j.trip.summary.length) || 0 };
+    });
+  }
+
+  /**
+   * 구간 하나 탐색. mode: 'kakao'|'kakaoShort'|'stelvio'|'line'
+   * deps.fetch = fetch, deps.kakao = (from,to,'bike'|'short') => Promise<{latlngs,km}> (없으면 STELVIO 로 대체)
+   * 결과 {latlngs, km, mode, fallback(카카오 → STELVIO 대체), failed(경로 없음 → 직선)}
+   */
+  function routeSeg(a, b, mode, opts, deps) {
+    var f = deps.fetch;
+    var done = function (r, fb) { return { latlngs: r.latlngs, km: r.km, mode: mode, fallback: !!fb, failed: false }; };
+    var stelvio = function (fb) {
+      return valhallaSeg(a, b, opts, f).then(function (r) { return done(r, fb); }, function () {
+        var l = line(a, b);
+        return { latlngs: l.latlngs, km: l.km, mode: mode, fallback: !!fb, failed: true };
+      });
+    };
+    if (mode === 'line') return Promise.resolve(done(line(a, b), false));
+    if (mode === 'kakao' || mode === 'kakaoShort') {
+      if (typeof deps.kakao !== 'function') return stelvio(true);
+      return Promise.resolve().then(function () { return deps.kakao(a, b, mode === 'kakao' ? 'bike' : 'short'); }).then(function (r) {
+        if (!r || !r.latlngs || r.latlngs.length < 2) throw new Error('카카오 경로 없음');
+        return done(r, false);
+      }).catch(function () { return stelvio(true); });
+    }
+    return stelvio(false);
+  }
+
+  /** 동시 실행 n 개 제한 */
+  function makeLimiter(n) {
+    var active = 0, q = [];
+    var next = function () {
+      if (active >= n || !q.length) return;
+      var it = q.shift();
+      active++;
+      Promise.resolve().then(it.fn).then(it.res, it.rej).then(function () { active--; next(); });
+    };
+    return function (fn) { return new Promise(function (res, rej) { q.push({ fn: fn, res: res, rej: rej }); next(); }); };
+  }
+
   var api = {
+    decodePolyline6: decodePolyline6, routeSeg: routeSeg, makeLimiter: makeLimiter, VALHALLA: VALHALLA,
     haversineM: haversineM, segKey: segKey, joinSegs: joinSegs, loopWaypoints: loopWaypoints, nextScale: nextScale,
     detourPoint: detourPoint, elevStats: elevStats, buildCourseGpx: buildCourseGpx, simplify: simplify, offsetKm: offsetKm
   };

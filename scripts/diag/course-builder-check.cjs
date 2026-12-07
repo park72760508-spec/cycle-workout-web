@@ -48,5 +48,33 @@ const C = require('../../assets/js/courseBuilderCore.js');
   assert.deepStrictEqual(sp[0], many[0]);
   assert.deepStrictEqual(sp[sp.length - 1], many[999]);
 
+  // ---- 구간 탐색(가짜 fetch·kakao) ----
+  const enc = (pts) => { // polyline6 인코딩(테스트용)
+    let out = '', pl = 0, pg = 0;
+    const one = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let s2 = ''; while (v >= 0x20) { s2 += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s2 + String.fromCharCode(v + 63); };
+    pts.forEach(([la, lo]) => { const L = Math.round(la * 1e6), G = Math.round(lo * 1e6); out += one(L - pl) + one(G - pg); pl = L; pg = G; });
+    return out;
+  };
+  assert.deepStrictEqual(C.decodePolyline6(enc([[37.1, 127.1], [37.2, 127.25]])), [[37.1, 127.1], [37.2, 127.25]]);
+  const okFetch = async () => ({ ok: true, json: async () => ({ trip: { legs: [{ shape: enc([[37.1, 127.1], [37.15, 127.15], [37.2, 127.2]]) }], summary: { length: 15.2 } } }) });
+  const kOk = async () => ({ latlngs: [[37.1, 127.1], [37.2, 127.2]], km: 14 });
+  const kBad = async () => { throw new Error('quota'); };
+  let r = await C.routeSeg(a, b, 'kakao', null, { fetch: okFetch, kakao: kOk });
+  assert.strictEqual(r.mode, 'kakao'); assert.strictEqual(r.fallback, false); assert.strictEqual(r.km, 14);
+  r = await C.routeSeg(a, b, 'kakaoShort', null, { fetch: okFetch, kakao: kBad });
+  assert.strictEqual(r.fallback, true); assert.strictEqual(r.km, 15.2); assert.strictEqual(r.latlngs.length, 3);
+  r = await C.routeSeg(a, b, 'stelvio', { use_roads: 0.1 }, { fetch: async () => ({ ok: false, status: 400, json: async () => ({}) }), kakao: kOk });
+  assert.strictEqual(r.failed, true); assert.strictEqual(r.latlngs.length, 2);
+  r = await C.routeSeg(a, b, 'line', null, { fetch: okFetch, kakao: kOk });
+  assert.strictEqual(r.latlngs.length, 2); assert.ok(Math.abs(r.km - C.haversineM(a, b) / 1000) < 1e-9);
+  // 로그인 안 됨 등 kakao 없음 → STELVIO 대체
+  r = await C.routeSeg(a, b, 'kakao', null, { fetch: okFetch, kakao: null });
+  assert.strictEqual(r.fallback, true);
+
+  const lim = C.makeLimiter(3);
+  let run = 0, peak = 0;
+  await Promise.all(Array.from({ length: 10 }, () => lim(async () => { run++; peak = Math.max(peak, run); await new Promise((q) => setTimeout(q, 5)); run--; })));
+  assert.strictEqual(peak, 3);
+
   console.log('OK');
 })().catch((e) => { console.error(e); process.exit(1); });
