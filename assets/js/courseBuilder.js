@@ -14,7 +14,7 @@
   var API = function () { return window.stelvioRouteApi || {}; };
   var MAX_VIA = 50;
   var MODES = [['kakao', '카카오 추천'], ['kakaoShort', '카카오 최단'], ['stelvio', 'STELVIO'], ['line', '직선']];
-  var MODE_COLOR = { kakao: '#d99a00', kakaoShort: '#b45309', stelvio: '#00a884', line: '#64748b' };
+  var MODE_COLOR = { kakao: '#7c3aed', kakaoShort: '#7c3aed', stelvio: '#7c3aed', line: '#7c3aed' }; // 경로선은 모두 보라색(직선은 점선, 대체=주황·실패=빨강 점선으로 구분)
   var PRESETS = { bike: { use_roads: 0.1 }, mid: { use_roads: 0.5 }, road: { use_roads: 0.9 }, short: { use_roads: 0.5, shortest: true } };
   var PRESET_LABEL = [['bike', '자전거 우선'], ['mid', '균형'], ['road', '공도 포함'], ['short', '최단 거리']];
   var BIKES = [['Road', '로드'], ['Hybrid', '하이브리드'], ['Mountain', 'MTB']];
