@@ -23,7 +23,7 @@
     el: null, map: null, layer: null, candLayer: null, hoverMk: null,
     pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
     preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'kakao',
-    elev: null, elevKey: '', elevT: null, dragging: false, dirty: false, noClickUntil: 0,
+    elev: null, elevKey: '', elevT: null, dragging: false, noClickUntil: 0,
     cands: null, saved: null, title: ''
   };
   var limit = null;
@@ -107,8 +107,9 @@
 
   function render() {
     if (!cb.map) return;
-    if (cb.dragging) { cb.dirty = true; return; }
+    if (cb.dragging) return;
     cb.layer.clearLayers();
+    if (!cb.cands) cb.candLayer.clearLayers();
     var n = cb.pts.length;
     for (var i = 0; i < n - 1; i++) drawSeg(i);
     cb.pts.forEach(function (p, i) { drawMarker(p, i); });
@@ -278,13 +279,12 @@
       return '<button type="button" class="cb-cand" data-cb-cand="' + i + '" style="--c:' + c.color + '"><i></i>후보 ' + (i + 1) + ' · ' + c.km.toFixed(1) + 'km</button>';
     }).join('') + '<button type="button" class="cb-link" data-cb-cand="x">취소</button></div>' : '';
     body.innerHTML =
-      '<div class="cb-search"><input type="search" placeholder="장소 검색으로 점 추가" data-cb-q enterkeyhint="search"><button type="button" data-cb-go>검색</button></div><ul class="cb-res" data-cb-res></ul>' +
       '<section><h3>경로 <span class="cb-muted">경유 ' + viaCount() + '/' + MAX_VIA + '</span></h3>' +
       (n ? '<ol class="cb-list">' + list + '</ol>' : '<p class="cb-muted">지도를 눌러 출발지 → 도착지 순서로 찍으세요. 선을 끌면 경유지가 생겨요.</p>') +
       '<div class="cb-row"><label class="cb-lbl">새 구간 기본</label><select data-cb-def>' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.defMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="cb-link" data-cb-allmode>모든 구간에 적용</button></div>' +
       '<div class="cb-tools"><button type="button" data-cb-tool="rev">뒤집기</button><button type="button" data-cb-tool="back">왕복</button><button type="button" data-cb-tool="close">출발점으로</button><button type="button" data-cb-tool="clear">모두 지우기</button></div></section>' +
-      '<section><h3>목표 거리</h3><div class="cb-row"><input type="number" inputmode="decimal" min="1" max="400" step="1" placeholder="km" data-cb-target value="' + (cb.target || '') + '">' +
+      '<section><h3>목표 거리</h3><div class="cb-row"><input type="number" inputmode="decimal" min="1" max="400" step="1" placeholder="km" data-cb-target value="' + esc(cb.target || '') + '">' +
       '<button type="button" class="cb-btn2" data-cb-loop>루프 만들기</button><button type="button" class="cb-btn2" data-cb-fit>거리 맞추기</button></div>' +
       '<p class="cb-muted">루프: 출발지 하나만 찍고 누르면 후보 3개 · 거리 맞추기: 출발·도착 두 점일 때 우회 경로</p>' + cands + '</section>' +
       '<section><h3>STELVIO 길찾기 옵션</h3>' + chips('preset', PRESET_LABEL, cb.preset) +
@@ -293,7 +293,7 @@
       chips('bike', BIKES, cb.bike) + '</section>' +
       '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
       '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
-      '<label class="cb-check"><input type="checkbox" data-cb-pub> 공개 코스로 공유</label>' +
+      '<label class="cb-check"><input type="checkbox" data-cb-pub' + (cb.pub ? ' checked' : '') + '> 공개 코스로 공유</label>' +
       '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="gpx">GPX 저장·공유</button><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
       '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button><button type="button" class="cb-btn cb-btn--main" data-cb-act="nav">이 코스로 안내</button></div></section>';
     body.scrollTop = scroll;
@@ -410,7 +410,7 @@
     var u = uid(), st = window.firebaseStorageV9, fns = window._firebaseStorageFns || {}, api = API();
     if (!u) return Promise.reject(new Error('로그인 후 저장할 수 있어요'));
     if (!st || !fns.ref || !fns.uploadBytes || !fns.getDownloadURL || !api.favRpc) return Promise.reject(new Error('저장 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요'));
-    var title = courseTitle(), pub = !!(cb.el.querySelector('[data-cb-pub]') || {}).checked;
+    var title = courseTitle(), pub = !!cb.pub;
     var r = fns.ref(st, 'open_riding_gpx/drawn_' + u + '/' + Date.now() + '.gpx');
     return fns.uploadBytes(r, new Blob([gpxText()], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
       .then(function () { return fns.getDownloadURL(r); })
@@ -497,7 +497,12 @@
     else if (t.matches('[data-cb-hills]')) { cb.hills = Number(t.value); sync(); }
     else if (t.matches('[data-cb-rough]')) { cb.rough = t.checked; sync(); }
     else if (t.matches('[data-cb-speed]')) { cb.speed = Math.max(5, Math.min(60, Number(t.value) || 22)); renderPanel(); }
-    else if (t.matches('[data-cb-title]')) cb.title = t.value;
+    else if (t.matches('[data-cb-pub]')) cb.pub = t.checked;
+  }
+  function onInput(e) {
+    var t = e.target;
+    if (t.matches('[data-cb-title]')) cb.title = t.value;
+    else if (t.matches('[data-cb-target]')) cb.target = t.value;
   }
   function tool(k) {
     var n = cb.pts.length;
@@ -529,9 +534,12 @@
       '<header class="cb-top"><button type="button" class="cb-ic" data-cb-close aria-label="닫기">✕</button><h2>코스맵 그리기</h2>' +
       '<button type="button" class="cb-ic" data-cb-undo aria-label="실행 취소">↶</button><button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행">↷</button></header>' +
       '<div class="cb-map"></div>' +
-      '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div><div class="cb-body"></div></div>';
+      '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
+      '<div class="cb-find"><div class="cb-search"><input type="search" placeholder="장소 검색으로 점 추가" data-cb-q enterkeyhint="search" aria-label="장소 검색"><button type="button" data-cb-go>검색</button></div><ul class="cb-res" data-cb-res></ul></div>' +
+      '<div class="cb-body"></div></div>';
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
+    el.addEventListener('input', onInput);
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-cb-q]')) search(); });
     // 지도 위 팝업(마커 삭제 버튼)
     el.querySelector('.cb-map').addEventListener('click', function (e) {
