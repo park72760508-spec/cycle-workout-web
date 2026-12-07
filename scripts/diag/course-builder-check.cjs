@@ -36,6 +36,15 @@ const C = require('../../assets/js/courseBuilderCore.js');
   assert.strictEqual(e.gain, 20);
   assert.strictEqual(e.loss, 10);
 
+  // 평지 잡음(±8m 불규칙)은 상승 고도로 거의 안 잡히고, 실제 오르막(0→50m)은 남는다
+  const nd = Array.from({ length: 101 }, (_, i) => i * 20), nh = nd.map((_, i) => 10 + ((i * 37) % 17) - 8);
+  assert.ok(C.elevStats(nh).gain > 100, 'raw noise inflates ' + C.elevStats(nh).gain);
+  const sm = C.smoothElev(nd, nh, 100);
+  assert.ok(C.elevStats(sm.h).gain <= C.elevStats(nh).gain * 0.2, 'smoothed noise ' + C.elevStats(sm.h).gain + ' vs raw ' + C.elevStats(nh).gain);
+  const up = C.smoothElev(nd, nd.map((x) => x / 40), 100);
+  assert.ok(Math.abs(C.elevStats(up.h).gain - 50) <= 5, 'climb kept (끝점 중앙값·3m 문턱으로 몇 m 덜 잡힘) ' + C.elevStats(up.h).gain);
+  assert.deepStrictEqual(C.smoothElev([0, 10], [5, 6]).h, [5, 6]);
+
   const g = C.buildCourseGpx('A&B', [[37, 127], [37.1, 127.1]], [10, 20], [{ lat: 37, lng: 127, name: '출발' }]);
   assert.ok(g.includes('A&amp;B'));
   assert.ok(g.includes('<ele>20</ele>'));

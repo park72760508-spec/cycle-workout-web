@@ -75,6 +75,27 @@
     return { gain: Math.round(gain), loss: Math.round(loss), min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
   }
 
+  /**
+   * 고도 잡음 줄이기: 거리 step(m) 간격으로 다시 뽑고 5점 중앙값.
+   * DEM(건물·나무·다리)이 평지에서도 ±5~10m 튀어 상승 고도가 몇 배로 부풀던 문제(한강 9km: 137m → 25m).
+   */
+  function smoothElev(d, h, step) {
+    step = step || 100;
+    var n = Math.min((d || []).length, (h || []).length), tot = n ? d[n - 1] : 0;
+    if (n < 3 || !(tot > step)) return { d: (d || []).slice(0, n), h: (h || []).slice(0, n) };
+    var rd = [], rh = [], k = 0;
+    for (var t = 0; t <= tot + 1e-9; t += step) {
+      while (k < n - 2 && d[k + 1] < t) k++;
+      var span = d[k + 1] - d[k], f = span > 0 ? Math.min(1, Math.max(0, (t - d[k]) / span)) : 0;
+      rd.push(t); rh.push(h[k] + (h[k + 1] - h[k]) * f);
+    }
+    var med = rh.map(function (_, i) {
+      var w = rh.slice(Math.max(0, i - 2), i + 3).sort(function (x, y) { return x - y; });
+      return w[w.length >> 1];
+    });
+    return { d: rd, h: med };
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; });
   }
@@ -174,7 +195,7 @@
   var api = {
     decodePolyline6: decodePolyline6, routeSeg: routeSeg, makeLimiter: makeLimiter, VALHALLA: VALHALLA,
     haversineM: haversineM, segKey: segKey, joinSegs: joinSegs, loopWaypoints: loopWaypoints, nextScale: nextScale,
-    detourPoint: detourPoint, elevStats: elevStats, buildCourseGpx: buildCourseGpx, simplify: simplify, offsetKm: offsetKm
+    detourPoint: detourPoint, elevStats: elevStats, smoothElev: smoothElev, buildCourseGpx: buildCourseGpx, simplify: simplify, offsetKm: offsetKm
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.stelvioCourseCore = api;

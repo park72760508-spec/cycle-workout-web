@@ -41014,3 +41014,4 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-go { height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #0f172a; color: #fff; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .cb-here { width: 40px; height: 40px; border: 1px solid #00a884; border-radius: 10px; background: #fff; color: #00a884; font-size: 18px; cursor: pointer; flex: none; }
 .cb-route .cb-res { max-height: 28vh; overflow-y: auto; }
+.cb-fld .cb-pin { width: 34px; height: 34px; font-size: 11px; letter-spacing: -0.5px; }

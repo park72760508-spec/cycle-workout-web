@@ -229,7 +229,8 @@
         .then(function (j) {
           var rh = (j && j.range_height) || [];
           cb.elevKey = k;
-          cb.elev = { pts: sp, d: rh.map(function (x) { return x[0]; }), h: rh.map(function (x) { return x[1]; }) };
+          var sm = C().smoothElev(rh.map(function (x) { return x[0]; }), rh.map(function (x) { return x[1]; }), 100);
+          cb.elev = { pts: sp, d: sm.d, h: sm.h };
           renderPanel();
         }).catch(function () { cb.elev = null; renderPanel(); });
     }, 1000);
