@@ -1939,7 +1939,20 @@ function AffiliateDetail(props) {
 // 메인 앱 (라우터)
 // ══════════════════════════════════════════════════════════════
 function AffiliateApp(props) {
-  var firestore = props.firestore;
+  /* 2026-12-07 Firestore 내부 오류 복구(stelvioRecoverFirestoreV9)로 옛 인스턴스가 terminate 되면
+     옛 db 로 저장할 때 'The client has already been terminated' — 항상 최신 window.firestoreV9 를 쓰고 복구 이벤트로 교체 */
+  var _fs = useState(function () { return window.firestoreV9 || props.firestore; });
+  var firestore = _fs[0]; var setFirestore = _fs[1];
+  useEffect(function () {
+    var onRecovered = function () { if (window.firestoreV9) setFirestore(window.firestoreV9); };
+    window.addEventListener('stelvio-firestoreV9-recovered', onRecovered);
+    if (window.firestoreV9 && window.firestoreV9 !== firestore) setFirestore(window.firestoreV9);
+    return function () { window.removeEventListener('stelvio-firestoreV9-recovered', onRecovered); };
+  }, []);
+  useEffect(function () { // 화면을 다시 열 때 새로 넘겨받은 db 반영
+    var next = window.firestoreV9 || props.firestore;
+    if (next && next !== firestore) setFirestore(next);
+  }, [props.firestore]);
   var storage   = props.storage;
   var userId    = props.userId || '';
 
