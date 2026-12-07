@@ -90,7 +90,7 @@
   function releaseAudioSoon(ms) {
     clearTimeout(releaseAudioSoon.t);
     releaseAudioSoon.t = setTimeout(function () {
-      try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (e) {}
+      try { if (audioCtx && audioCtx.state === 'running' && !arr.w) audioCtx.suspend(); } catch (e) {} // 도착 알림 중에는 유지
     }, ms);
   }
   function unlockAudio() {
@@ -3470,6 +3470,7 @@
     arrStop();
     arr.w = w; w.miss = 0; w.near = false; w.fail = 0; w.lastSteps = null; w.left = null;
     unlockAudio();
+    arrAudioUnlock();
     clearTimeout(releaseAudioSoon.t); // 알람이 울릴 때까지 오디오를 깨워 둠(iOS 는 터치 없이 깨우지 못함)
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
     arrLock();
@@ -3486,6 +3487,7 @@
     try { if (arr.lock) arr.lock.release(); } catch (e) {}
     arr.lock = null;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (arr.audio) arr.audio.pause(); } catch (e) {}
     var b = document.getElementById('outdArrBox'); if (b) b.remove();
     arrChip();
     releaseAudioSoon(1000);
@@ -3577,8 +3579,45 @@
     } catch (e) {}
     arrChip();
   }
+  /** 큰 사각파 5음 알람 WAV(약 1.5초) — <audio> 로 재생(시작 터치 때 한 번 풀어 두면 터치 없이도 재생됨) */
+  function arrWav() {
+    var sr = 22050, seq = [988, 1319, 1760, 1319, 1760], tone = 0.2, slot = 0.3, n = Math.round(sr * seq.length * slot);
+    var v = new DataView(new ArrayBuffer(44 + n * 2));
+    var ws = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var t = i / sr, k = Math.floor(t / slot), l = t - k * slot, x = 0;
+      if (l < tone) x = ((t * seq[k]) % 1 < 0.5 ? 1 : -1) * 0.95 * Math.min(1, l / 0.01, (tone - l) / 0.01);
+      v.setInt16(44 + i * 2, Math.round(x * 32000), true);
+    }
+    return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+  }
+  function arrAudioUnlock() {
+    try {
+      if (!arr.audio) { arr.audio = new Audio(arrWav()); arr.audio.preload = 'auto'; }
+      var a = arr.audio;
+      a.muted = true;
+      var p = a.play();
+      var done = function () { a.pause(); a.currentTime = 0; a.muted = false; };
+      if (p && p.then) p.then(done, function () { a.muted = false; }); else done();
+    } catch (e) {}
+  }
   /** 소리 설정과 무관하게 울리는 큰 알람. lv 1 = 곧 도착(짧게), 2 = 도착(길고 크게) */
   function arrBeep(lv) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS 무음 스위치에도 울리게
+    try {
+      var a = arr.audio;
+      if (a) {
+        a.muted = false; a.volume = 1; a.currentTime = 0;
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { arrBeepCtx(lv); });
+        return;
+      }
+    } catch (e) {}
+    arrBeepCtx(lv);
+  }
+  function arrBeepCtx(lv) {
     try {
       if (!audioCtx) unlockAudio();
       if (!audioCtx) return;
