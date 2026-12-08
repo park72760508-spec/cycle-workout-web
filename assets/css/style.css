@@ -40979,6 +40979,14 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; }
 .cb-check input { width: 18px; height: 18px; accent-color: #00a884; }
 .cb-tools, .cb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cb-setbtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 4px 4px 0; border: 0; background: none; color: #0f172a; font-size: 14px; font-weight: 700; cursor: pointer; }
+.cb-setbtn__ic { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #7c3aed; box-sizing: border-box; flex: none; }
+.cb-setbtn__ic::before, .cb-setbtn__ic::after { content: ""; position: absolute; left: 50%; top: 50%; background: #7c3aed; border-radius: 1px; transform: translate(-50%, -50%); }
+.cb-setbtn__ic::before { width: 10px; height: 1.8px; }
+.cb-setbtn__ic::after { width: 1.8px; height: 10px; }
+.cb-setbtn.is-open .cb-setbtn__ic::after { display: none; }
+.cb-setbtn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; border-radius: 6px; }
+.cb-setbox { border-left: 3px solid #ddd6fe; padding-left: 10px; }
 .cb-tools button, .cb-chip { height: 34px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 17px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cb-chip.is-on { background: #00a884; border-color: #00a884; color: #fff; }
 .cb-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

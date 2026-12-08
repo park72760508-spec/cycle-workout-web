@@ -22,9 +22,9 @@
   var cb = {
     el: null, map: null, layer: null, candLayer: null, hoverMk: null,
     pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
-    preset: 'bike', hills: 0.5, rough: true, bike: 'Hybrid', speed: 22, defMode: 'stelvio',
+    preset: 'bike', hills: 0.5, rough: true, bike: 'Road', speed: 22, defMode: 'stelvio',
     elev: null, elevKey: '', elevT: null, names: {}, nameBusy: {}, desc: '', descEdited: false, dragging: false, noClickUntil: 0,
-    cands: null, saved: null, title: ''
+    cands: null, saved: null, title: '', setOpen: false
   };
   var limit = null;
   var ICON = {
@@ -287,6 +287,7 @@
   function settled() { for (var i = 0; i < cb.pts.length - 1; i++) if (!segAt(i)) return false; return cb.pts.length > 1; }
   function scheduleElev() {
     clearTimeout(cb.elevT);
+    if (cb.pts.length < 2) { cb.elev = null; cb.elevKey = ''; return; } // 지도를 비우면 고도표도 함께 초기화
     if (!settled()) return;
     var f = full();
     var sp = C().simplify(f.latlngs, 500);
@@ -435,22 +436,24 @@
       '<section><h3>경로 <span class="cb-muted">경유 ' + viaCount() + '/' + MAX_VIA + '</span></h3>' +
       (n ? '<ol class="cb-list">' + list + '</ol>' : '<p class="cb-muted">위에서 출발지·도착지를 정하세요.</p>') +
       (n >= 2 ? '<p class="cb-muted">지도를 누르면 도착지 앞에 경유지가 추가돼요 · 경로선을 끌어도 경유지가 생겨요</p>' : '') +
-      '<div class="cb-row"><label class="cb-lbl">새 구간 기본</label><select data-cb-def>' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.defMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
-      '<button type="button" class="cb-link" data-cb-allmode>모든 구간에 적용</button></div>' +
-      '<div class="cb-tools"><button type="button" data-cb-tool="rev">뒤집기</button><button type="button" data-cb-tool="back">왕복</button><button type="button" data-cb-tool="close">출발점으로</button><button type="button" data-cb-tool="clear">모두 지우기</button></div></section>' +
-      '<section><h3>목표 거리</h3><div class="cb-row"><input type="number" inputmode="decimal" min="1" max="400" step="1" placeholder="km" data-cb-target value="' + esc(cb.target || '') + '">' +
-      '<button type="button" class="cb-btn2" data-cb-loop>루프 만들기</button><button type="button" class="cb-btn2" data-cb-fit>거리 맞추기</button></div>' +
-      '<p class="cb-muted">루프: 출발지 하나만 찍고 누르면 후보 3개 · 거리 맞추기: 출발·도착 두 점일 때 우회 경로</p>' + cands + '</section>' +
-      '<section><h3>STELVIO 길찾기 옵션</h3>' + chips('preset', PRESET_LABEL, cb.preset) +
-      '<div class="cb-row"><label class="cb-lbl">언덕</label><input type="range" min="0" max="1" step="0.1" value="' + cb.hills + '" data-cb-hills><span class="cb-muted">' + (cb.hills < 0.35 ? '피하기' : cb.hills > 0.65 ? '괜찮음' : '보통') + '</span></div>' +
-      '<label class="cb-row cb-check"><input type="checkbox" data-cb-rough' + (cb.rough ? ' checked' : '') + '> 비포장 피하기</label>' +
-      chips('bike', BIKES, cb.bike) + '</section>' +
+      '<button type="button" class="cb-setbtn' + (cb.setOpen ? ' is-open' : '') + '" data-cb-setbtn aria-expanded="' + (cb.setOpen ? 'true' : 'false') + '"><i class="cb-setbtn__ic" aria-hidden="true"></i>' + (cb.setOpen ? '설정 접기' : '설정 보기') + '</button></section>' +
+      (cb.setOpen ? '<section class="cb-setbox">' +
+        '<div class="cb-row"><label class="cb-lbl">새 구간 기본</label><select data-cb-def>' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.defMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
+        '<button type="button" class="cb-link" data-cb-allmode>모든 구간에 적용</button></div>' +
+        '<div class="cb-tools"><button type="button" data-cb-tool="rev">뒤집기</button><button type="button" data-cb-tool="back">왕복</button><button type="button" data-cb-tool="close">출발점으로</button></div>' +
+        '<h3>목표 거리</h3><div class="cb-row"><input type="number" inputmode="decimal" min="1" max="400" step="1" placeholder="km" data-cb-target value="' + esc(cb.target || '') + '">' +
+        '<button type="button" class="cb-btn2" data-cb-loop>루프 만들기</button><button type="button" class="cb-btn2" data-cb-fit>거리 맞추기</button></div>' +
+        '<p class="cb-muted">루프: 출발지 하나만 찍고 누르면 후보 3개 · 거리 맞추기: 출발·도착 두 점일 때 우회 경로</p>' + cands +
+        '<h3>STELVIO 길찾기 옵션</h3>' + chips('preset', PRESET_LABEL, cb.preset) +
+        '<div class="cb-row"><label class="cb-lbl">언덕</label><input type="range" min="0" max="1" step="0.1" value="' + cb.hills + '" data-cb-hills><span class="cb-muted">' + (cb.hills < 0.35 ? '피하기' : cb.hills > 0.65 ? '괜찮음' : '보통') + '</span></div>' +
+        '<label class="cb-row cb-check"><input type="checkbox" data-cb-rough' + (cb.rough ? ' checked' : '') + '> 비포장 피하기</label>' +
+        chips('bike', BIKES, cb.bike) + '</section>' : (cands ? '<section>' + cands + '</section>' : '')) +
       '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
       '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
       '<textarea rows="1" wrap="off" maxlength="300" class="cb-desc" placeholder="경로 설명" data-cb-desc aria-label="경로 설명" spellcheck="false">' + esc(cb.descEdited ? cb.desc : descAuto()) + '</textarea>' +
       '<label class="cb-check"><input type="checkbox" data-cb-pub' + (cb.pub ? ' checked' : '') + '> 공개 코스로 공유</label>' +
-      '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="gpx">GPX 저장·공유</button><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
-      '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button><button type="button" class="cb-btn cb-btn--main" data-cb-act="nav">이 코스로 안내</button></div></section>';
+      '<div class="cb-acts"><button type="button" class="cb-btn" data-cb-act="save">' + (cb.saved ? '저장됨 ✓' : '내 코스로 저장') + '</button>' +
+      '<button type="button" class="cb-btn" data-cb-act="garmin">가민으로 보내기</button></div></section>';
     body.scrollTop = scroll;
   }
 
@@ -613,6 +616,7 @@
       toast('지도를 초기화했어요. 처음부터 다시 그려 보세요 (되돌리기로 복구할 수 있어요)');
       return;
     }
+    if (t.closest('[data-cb-setbtn]')) { cb.setOpen = !cb.setOpen; renderPanel(); return; }
     if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
     if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
     if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.invalidateSize(); }, 260); return; }
