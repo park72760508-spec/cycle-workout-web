@@ -41180,3 +41180,5 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #outdoorRideScreen .outd-mapsel.is-kakao { background: #fee500; color: #191919; }
 #outdoorRideScreen .outd-mapsel:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
 .outd-kmk, .outd-kdot { pointer-events: auto; }
+#outdoorRideScreen .outd-map-wrap.is-kakao .outd-subway-btn,
+#outdoorRideScreen .outd-map-wrap.is-kakao .outd-bus-btn { display: none !important; }
