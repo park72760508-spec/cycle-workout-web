@@ -351,16 +351,37 @@
     var m = Math.round(km / (cb.speed || 22) * 60);
     return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분';
   }
+  /** 고도 그래프 세로 위치(%): 위쪽 28px 은 최고 고도 숫자 자리, 아래 6px 여백 */
+  function elevY(h) { var e = cb.elev; return (90 - 6 - (h - e.mn) / e.span * (90 - 34)) / 90 * 100; }
+  /** X축 눈금: 시작·끝은 항상, 중간은 보기 좋은 간격(0.5·1·2·5·10…km)으로 4~6개 안팎 */
+  function distTicks(km) {
+    var steps = [0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200], st = steps[steps.length - 1];
+    for (var i = 0; i < steps.length; i++) if (km / steps[i] <= 6) { st = steps[i]; break; }
+    var out = [];
+    for (var d = st; d < km - st * 0.45; d += st) out.push(d);
+    return out;
+  }
+  function fmtKm(d) { return (d % 1 === 0 ? String(d) : d.toFixed(d * 10 % 1 === 0 ? 1 : 2)) + 'km'; }
   function elevSvg() {
     var e = cb.elev;
     if (!e || e.h.length < 2) return '<p class="cb-muted">' + (settled() ? '고도 불러오는 중…' : '경로를 만들면 고도 그래프가 보여요') + '</p>';
-    var W = 320, H = 90, dmax = e.d[e.d.length - 1] || 1;
-    var pts = e.h.map(function (h, i) { return (e.d[i] / dmax * W).toFixed(1) + ',' + (H - 6 - (h - e.mn) / e.span * (H - 14)).toFixed(1); });
-    return '<div class="cb-elevbox" data-cb-elevbox><svg class="cb-elev" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" data-cb-elev>' +
+    var W = 320, H = 90, dmax = e.d[e.d.length - 1] || 1, km = dmax / 1000;
+    var pts = e.h.map(function (h, i) { return (e.d[i] / dmax * W).toFixed(1) + ',' + (H * elevY(h) / 100).toFixed(1); });
+    var ticks = distTicks(km);
+    var grid = ticks.map(function (d) { var x = (d / km * W).toFixed(1); return '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + H + '" stroke="#e2e8f0" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/>'; }).join('');
+    var mi = 0; e.h.forEach(function (h, i) { if (h > e.h[mi]) mi = i; });
+    var px = e.d[mi] / dmax * 100, py = elevY(e.h[mi]);
+    var axis = '<span class="cb-elev__tk is-first" style="left:0"><b>0</b><small>시작</small></span>' +
+      ticks.map(function (d) { return '<span class="cb-elev__tk" style="left:' + (d / km * 100).toFixed(2) + '%"><b>' + fmtKm(d) + '</b></span>'; }).join('') +
+      '<span class="cb-elev__tk is-last" style="left:100%"><b>' + fmtKm(Math.round(km * 10) / 10) + '</b><small>끝</small></span>';
+    return '<div class="cb-elevbox" data-cb-elevbox><svg class="cb-elev" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" data-cb-elev>' + grid +
       '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="rgba(124,58,237,0.14)"/>' +
       '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#7c3aed" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
+      '<i class="cb-elev__peak" style="left:' + px.toFixed(2) + '%;top:' + py.toFixed(2) + '%"></i>' +
+      '<span class="cb-elev__max" style="left:' + Math.max(9, Math.min(91, px)).toFixed(2) + '%;top:' + py.toFixed(2) + '%">' + Math.round(e.mx) + 'm</span>' +
       '<i class="cb-elev__line"></i><i class="cb-elev__dot"></i><span class="cb-elev__tip"></span></div>' +
-      '<div class="cb-elev__ax"><span>' + Math.round(e.mn) + 'm</span><span>그래프를 누르거나 끌면 지도에 위치가 표시돼요</span><span>최고 ' + Math.round(e.mx) + 'm</span></div>';
+      '<div class="cb-elev__axis" aria-label="거리 눈금">' + axis + '</div>' +
+      '<p class="cb-muted cb-elev__hint">최저 ' + Math.round(e.mn) + 'm · 최고 ' + Math.round(e.mx) + 'm · 그래프를 누르거나 끌면 지도에 위치가 표시돼요</p>';
   }
   /* 고도 그래프 ↔ 지도 위치: t(0~1) = 거리 비율 */
   function elevAt(t) {
@@ -389,7 +410,7 @@
     var r = bx.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
     var cur = elevAt(t), dmax = cb.elev.d[cb.elev.d.length - 1] || 1, dt = 150 / dmax;
     var a = elevAt(t - dt), b = elevAt(t + dt), slope = (b.h - a.h) / ((b.x - a.x) || 1) * 100;
-    var top = (90 - 6 - (cur.h - cb.elev.mn) / cb.elev.span * (90 - 14)) / 90 * 100;
+    var top = elevY(cur.h);
     bx.classList.add('is-on');
     bx.querySelector('.cb-elev__line').style.left = (t * 100) + '%';
     var dot = bx.querySelector('.cb-elev__dot'); dot.style.left = (t * 100) + '%'; dot.style.top = top + '%';
