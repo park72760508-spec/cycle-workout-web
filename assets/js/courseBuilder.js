@@ -358,7 +358,7 @@
     var steps = [0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200], st = steps[steps.length - 1];
     for (var i = 0; i < steps.length; i++) if (km / steps[i] <= 6) { st = steps[i]; break; }
     var out = [];
-    for (var d = st; d < km - st * 0.45; d += st) out.push(d);
+    for (var d = st; d < km - st * 0.8; d += st) out.push(d);
     return out;
   }
   function fmtKm(d) { return (d % 1 === 0 ? String(d) : d.toFixed(d * 10 % 1 === 0 ? 1 : 2)) + 'km'; }
