@@ -28,6 +28,7 @@
   };
   var limit = null;
   var ICON = {
+    back: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     undo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
@@ -910,7 +911,7 @@
     el.id = 'courseBuilder';
     el.className = 'cb';
     el.innerHTML =
-      '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="닫기">' + ICON.close + '</button><h2>코스맵 그리기</h2>' +
+      '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="뒤로" title="뒤로">' + ICON.back + '</button><h2>코스맵 그리기</h2>' +
       '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="코스 불러오기" title="코스 불러오기(파일·내 즐겨찾기)">' + ICON.folder + '</button>' +
       '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
       '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div>' +
