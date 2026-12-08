@@ -460,7 +460,6 @@ db.ref(`sessions/${SESSION_ID}/status`).on('value', (snapshot) => {
         console.error('[Individual] users/{userId}/workout/workoutPlan 구독 실패:', error);
     }
 })();
-});
 
 // =========================================================
 // UI 업데이트 함수들
@@ -1132,6 +1131,17 @@ function handleSegmentCountdown(countdownValue, status) {
         }
         return; // 시작 카운트다운 중에는 세그먼트 카운트다운 로직 실행하지 않음
     }
+
+    // 2026-12-08: 0(GO!!) 업데이트를 놓치고 running 으로 넘어오면 "1"에서 멈추던 문제 — running 이면 GO!! 를 대신 보여 주고, 그 밖엔 닫는다
+    if (startCountdownActive && goDisplayTime === null) {
+        if (status.state === 'running') {
+            lastCountdownValue = 0;
+            showSegmentCountdown('GO!!');
+        } else {
+            endStartCountdown();
+        }
+        return;
+    }
     
     // GO!! 표시 후 1초 이내에는 오버레이 유지 (시작 카운트다운 종료 후 보호)
     if (goDisplayTime !== null) {
@@ -1233,34 +1243,24 @@ function showSegmentCountdown(value) {
         if (segmentCountdownTimer) {
             clearTimeout(segmentCountdownTimer);
         }
+        // 1초 뒤 닫기 — 플래그를 먼저 정리하고 강제로 닫는다
         segmentCountdownTimer = setTimeout(() => {
-            // GO!! 표시 후 1초가 지났는지 확인
-            if (goDisplayTime !== null) {
-                const elapsedSinceGo = Date.now() - goDisplayTime;
-                if (elapsedSinceGo >= 1000) {
-                    stopSegmentCountdown();
-                    goDisplayTime = null;
-                    startCountdownActive = false;
-                } else {
-                    // 아직 1초가 안 지났으면 추가 대기
-                    const remainingTime = 1000 - elapsedSinceGo;
-                    segmentCountdownTimer = setTimeout(() => {
-                        stopSegmentCountdown();
-                        goDisplayTime = null;
-                        startCountdownActive = false;
-                    }, remainingTime);
-                }
-            } else {
-                stopSegmentCountdown();
-            }
-        }, 1000); // 1초로 증가
+            segmentCountdownTimer = null;
+            endStartCountdown();
+        }, 1000);
     }
 }
 
 // 세그먼트 카운트다운 오버레이 숨김
-function stopSegmentCountdown() {
-    // 시작 카운트다운 중이거나 GO!! 표시 후 1초가 안 지났으면 숨기지 않음
-    if (startCountdownActive || (goDisplayTime !== null && (Date.now() - goDisplayTime) < 1000)) {
+function endStartCountdown() {
+    startCountdownActive = false;
+    goDisplayTime = null;
+    stopSegmentCountdown(true);
+}
+
+function stopSegmentCountdown(force) {
+    // 시작 카운트다운 중이거나 GO!! 표시 후 1초가 안 지났으면 숨기지 않음 (force 면 무조건 닫음)
+    if (!force && (startCountdownActive || (goDisplayTime !== null && (Date.now() - goDisplayTime) < 1000))) {
         return;
     }
     
