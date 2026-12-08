@@ -436,7 +436,8 @@
       '<section><h3>경로 <span class="cb-muted">경유 ' + viaCount() + '/' + MAX_VIA + '</span></h3>' +
       (n ? '<ol class="cb-list">' + list + '</ol>' : '<p class="cb-muted">위에서 출발지·도착지를 정하세요.</p>') +
       (n >= 2 ? '<p class="cb-muted">지도를 누르면 도착지 앞에 경유지가 추가돼요 · 경로선을 끌어도 경유지가 생겨요</p>' : '') +
-      '<button type="button" class="cb-setbtn' + (cb.setOpen ? ' is-open' : '') + '" data-cb-setbtn aria-expanded="' + (cb.setOpen ? 'true' : 'false') + '"><i class="cb-setbtn__ic" aria-hidden="true"></i>' + (cb.setOpen ? '설정 접기' : '설정 보기') + '</button></section>' +
+      '</section>' + '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
+      '<section><button type="button" class="cb-setbtn' + (cb.setOpen ? ' is-open' : '') + '" data-cb-setbtn aria-expanded="' + (cb.setOpen ? 'true' : 'false') + '"><i class="cb-setbtn__ic" aria-hidden="true"></i>' + (cb.setOpen ? '설정 접기' : '설정 보기') + '</button></section>' +
       (cb.setOpen ? '<section class="cb-setbox">' +
         '<div class="cb-row"><label class="cb-lbl">새 구간 기본</label><select data-cb-def>' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (cb.defMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="cb-link" data-cb-allmode>모든 구간에 적용</button></div>' +
@@ -448,7 +449,6 @@
         '<div class="cb-row"><label class="cb-lbl">언덕</label><input type="range" min="0" max="1" step="0.1" value="' + cb.hills + '" data-cb-hills><span class="cb-muted">' + (cb.hills < 0.35 ? '피하기' : cb.hills > 0.65 ? '괜찮음' : '보통') + '</span></div>' +
         '<label class="cb-row cb-check"><input type="checkbox" data-cb-rough' + (cb.rough ? ' checked' : '') + '> 비포장 피하기</label>' +
         chips('bike', BIKES, cb.bike) + '</section>' : (cands ? '<section>' + cands + '</section>' : '')) +
-      '<section><h3>고도</h3>' + elevSvg() + '<div class="cb-row"><label class="cb-lbl">평속</label><input type="number" inputmode="decimal" min="5" max="60" value="' + cb.speed + '" data-cb-speed><span class="cb-muted">km/h 기준 예상 시간</span></div></section>' +
       '<section class="cb-save"><h3>완성</h3><input type="text" maxlength="40" placeholder="코스 이름" data-cb-title value="' + esc(cb.title) + '">' +
       '<textarea rows="1" wrap="off" maxlength="300" class="cb-desc" placeholder="경로 설명" data-cb-desc aria-label="경로 설명" spellcheck="false">' + esc(cb.descEdited ? cb.desc : descAuto()) + '</textarea>' +
       '<label class="cb-check"><input type="checkbox" data-cb-pub' + (cb.pub ? ' checked' : '') + '> 공개 코스로 공유</label>' +
