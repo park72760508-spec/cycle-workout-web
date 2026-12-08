@@ -41089,3 +41089,83 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-ask__btns { display: flex; gap: 8px; }
 .cb-ask__btns button { flex: 1; height: 46px; border: 0; border-radius: 12px; background: #f1f5f9; color: #0f172a; font-size: 15px; font-weight: 800; cursor: pointer; }
 .cb-ask__btns .is-main { background: #0f172a; color: #fff; }
+
+/* ===== 코스맵 그리기: 지도 래퍼·지도 선택·카카오 오버레이 (2026-12-08) ===== */
+.cb-mapwrap { position: relative; flex: 1; min-height: 0; min-width: 0; }
+.cb-map { position: absolute; inset: 0; }
+.cb-map__in { position: absolute; inset: 0; }
+.cb-mapsw { position: absolute; top: 10px; left: 10px; z-index: 1100; display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .96); box-shadow: 0 2px 10px rgba(15, 23, 42, .22); }
+.cb-mapsw button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #475569; font-size: 12.5px; font-weight: 800; letter-spacing: -.1px; cursor: pointer; transition: background-color .15s, color .15s; }
+.cb-mapsw button.is-on { background: #0b1020; color: #fff; }
+.cb-mapsw button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; }
+.cb-readout, .cb-lb { display: none; }
+.cb-kmk { cursor: grab; touch-action: none; }
+.cb-kmk .cb-pin { width: 30px; height: 30px; }
+.cb-kdot { display: block; width: 16px; height: 16px; box-sizing: border-box; border: 4px solid #7c3aed; border-radius: 50%; background: #fff; pointer-events: none; }
+.cb-kpop { padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: 0 3px 14px rgba(15, 23, 42, .3); }
+
+/* ===== 코스맵 그리기: PC 화면 — 상단 메뉴 바 + 좌측 설정 패널 + 우측 큰 지도 ===== */
+@media (min-width: 1024px) {
+  .cb { flex-flow: row wrap; align-content: flex-start; background: #e8edf3; }
+  .cb-top { flex: 0 0 100%; box-sizing: border-box; height: 64px; padding: 0 20px 0 14px; gap: 8px; background: #0b1020; color: #fff; border: 0; box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 6px 20px rgba(11, 16, 32, .25); position: relative; z-index: 3; }
+  .cb-top h2 { flex: none; margin: 0 22px 0 6px; color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+  .cb-top .cb-ic { width: auto; height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; background: rgba(255, 255, 255, .08); border-radius: 10px; transition: background-color .15s, color .15s; }
+  .cb-top .cb-ic:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+  .cb-top .cb-ic:active:not(:disabled) { background: rgba(255, 255, 255, .22); transform: none; }
+  .cb-top .cb-ic:disabled { color: #475569; background: rgba(255, 255, 255, .04); }
+  .cb-top .cb-ic--close { width: 40px; padding: 0; justify-content: center; }
+  .cb-top .cb-ic--open { color: #6ee7b7; background: rgba(52, 211, 153, .14); }
+  .cb-top .cb-ic--open:hover:not(:disabled) { background: rgba(52, 211, 153, .24); }
+  .cb-top .cb-ic--clear { margin-left: 0; color: #fca5a5; background: rgba(248, 113, 113, .14); }
+  .cb-top .cb-ic--clear:hover:not(:disabled) { background: rgba(248, 113, 113, .26); }
+  .cb-top .cb-ic--clear:disabled { color: #475569; background: rgba(255, 255, 255, .04); }
+  .cb-lb { display: inline; }
+  .cb-hist { margin-left: 0; padding: 0; gap: 2px; background: transparent; }
+  .cb-hist .cb-ic { width: auto; height: 40px; border-radius: 10px; }
+  .cb-top .cb-hist .cb-ic:not(:disabled) { color: #c4b5fd; }
+  .cb-hist i { display: none; }
+  .cb-top .cb-ic svg { flex: none; }
+  .cb-top .cb-ic:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+
+  /* 계기판 느낌의 실시간 거리·상승·시간 */
+  .cb-readout { display: flex; flex: 1; justify-content: center; align-items: flex-end; gap: 34px; min-width: 0; }
+  .cb-readout > div { display: grid; grid-template-columns: auto auto; grid-template-areas: "n u" "l l"; align-items: baseline; column-gap: 3px; row-gap: 1px; }
+  .cb-readout b { grid-area: n; font-size: 28px; line-height: 1; font-weight: 900; letter-spacing: -.5px; color: #5eead4; font-variant-numeric: tabular-nums; }
+  .cb-readout small { grid-area: u; font-size: 13px; font-weight: 700; color: #94a3b8; }
+  .cb-readout span { grid-area: l; font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: .1px; }
+  .cb-readout .cb-readout__hint { align-self: center; font-size: 14px; font-weight: 600; color: #94a3b8; }
+  .cb-readout .cb-spin { align-self: center; border-color: #334155; border-top-color: #5eead4; }
+
+  /* 좌측 패널 / 우측 지도 */
+  .cb-sheet { order: 1; flex: 0 0 440px; width: 440px; box-sizing: border-box; height: calc(100% - 64px); max-height: none !important; border-radius: 0; background: #fff; box-shadow: 1px 0 0 #dbe3ec, 10px 0 30px rgba(15, 23, 42, .08); padding-bottom: 0; z-index: 2; }
+  .cb-handle, .cb-stat { display: none; }
+  .cb.is-min .cb-body, .cb.is-min .cb-route { display: flex; }
+  .cb.is-min .cb-body { display: block; }
+  .cb-mapwrap { order: 2; flex: 1 1 0; height: calc(100% - 64px); }
+  .cb-route { padding: 18px 22px 14px; gap: 8px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .cb-fld input { height: 44px; border-radius: 12px; font-size: 15px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+  .cb-fld input:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, .16); }
+  .cb-go { height: 44px; border-radius: 12px; background: #0b1020; }
+  .cb-go:hover { background: #1e293b; }
+  .cb-here { height: 44px; width: 44px; border-radius: 12px; }
+  .cb-body { padding: 6px 22px 28px; }
+  .cb-body section { padding: 16px 0; }
+  .cb-body h3 { font-size: 13px; letter-spacing: .1px; color: #334155; }
+  .cb-elev { height: 120px; }
+  .cb-btn { height: 48px; transition: background-color .15s, border-color .15s, transform .12s; }
+  .cb-btn:hover:not(:disabled) { border-color: #7c3aed; background: #faf5ff; }
+  .cb-chip, .cb-tools button { transition: background-color .15s, border-color .15s; }
+  .cb-tools button:hover, .cb-chip:not(.is-on):hover { border-color: #7c3aed; background: #faf5ff; }
+  .cb-mapsw { top: 14px; left: 14px; }
+  .cb-src { align-items: center; }
+  .cb-src__card { max-width: 480px; border-radius: 18px; padding-bottom: 16px; }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  .cb-elev { height: 140px; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cb-sheet { flex-basis: 400px; width: 400px; }
+  .cb-readout { gap: 22px; }
+  .cb-lb { display: none; }
+  .cb-top .cb-ic { width: 40px; padding: 0; justify-content: center; }
+}

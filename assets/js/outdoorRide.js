@@ -9184,6 +9184,7 @@
 
   /* 2026-12-07 코스맵 그리기(assets/js/courseBuilder.js)가 쓰는 기존 기능 — 이름 그대로 노출 */
   window.stelvioRouteApi = {
+    loadKakao: loadKakaoMaps,
     fetchKakaoRoute: fetchKakaoRoute,
     searchPlaces: searchPlaces,
     useCourseGpxText: useCourseGpxText,

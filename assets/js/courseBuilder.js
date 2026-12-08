@@ -20,7 +20,7 @@
   var BIKES = [['Road', '로드'], ['Hybrid', '하이브리드'], ['Mountain', 'MTB']];
 
   var cb = {
-    el: null, map: null, layer: null, candLayer: null, hoverMk: null,
+    el: null, map: null, engine: 'osm', hoverMk: null,
     pts: [], modes: [], cache: {}, pending: {}, undo: [], redo: [],
     preset: 'bike', hills: 0.5, rough: true, bike: 'Road', speed: 22, defMode: 'stelvio',
     elev: null, elevKey: '', elevT: null, names: {}, nameBusy: {}, desc: '', descEdited: false, dragging: false, noClickUntil: 0,
@@ -98,29 +98,60 @@
   }
 
   /* ---------- 지도 ---------- */
+  var ENG_KEY = 'stelvio_cb_map_v1';
+  function savedEngine() { try { return localStorage.getItem(ENG_KEY) === 'kakao' ? 'kakao' : 'osm'; } catch (e) { return 'osm'; } }
+  function onMapClick(ll) {
+    if (Date.now() < cb.noClickUntil || cb.cands) return;
+    if (cb.pick != null) {
+      var k = cb.pick;
+      placePoint({ lat: ll.lat, lng: ll.lng }, 'via:' + k);
+      toast('경유 ' + k + ' 위치를 지정했어요', 'success');
+      return;
+    }
+    placePoint({ lat: ll.lat, lng: ll.lng });
+  }
+  /** 지도 엔진(osm / kakao)으로 지도를 새로 만든다. view 가 있으면 그 위치·줌으로 */
+  function mountMap(engine, view) {
+    var host = cb.el.querySelector('.cb-map');
+    if (cb.map) { try { cb.map.destroy(); } catch (e) {} cb.map = null; }
+    host.innerHTML = '';
+    var d = document.createElement('div'); d.className = 'cb-map__in'; host.appendChild(d);
+    var c = view || (API().mapCenter && API().mapCenter()) || { lat: 37.5665, lng: 126.978 };
+    cb.map = window.CBMap.create(engine, d, { lat: c.lat, lng: c.lng, zoom: c.z || 14, onClick: onMapClick });
+    cb.engine = engine;
+    var sw = cb.el.querySelectorAll('[data-cb-eng]');
+    for (var i = 0; i < sw.length; i++) sw[i].classList.toggle('is-on', sw[i].getAttribute('data-cb-eng') === engine);
+  }
   function ensureMap() {
     if (cb.map) return;
     var api = API();
-    var c = (api.mapCenter && api.mapCenter()) || { lat: 37.5665, lng: 126.978 };
-    cb.map = L.map(cb.el.querySelector('.cb-map'), { zoomControl: false, attributionControl: true, renderer: L.svg({ padding: 0.5 }), doubleClickZoom: false })
-      .setView([c.lat, c.lng], 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, updateWhenIdle: true, keepBuffer: 1, attribution: '&copy; OpenStreetMap' }).addTo(cb.map);
-    L.control.zoom({ position: 'topright' }).addTo(cb.map);
-    cb.layer = L.layerGroup().addTo(cb.map);
-    cb.candLayer = L.layerGroup().addTo(cb.map);
-    cb.map.on('click', function (e) {
-      if (Date.now() < cb.noClickUntil || cb.cands) return;
-      if (cb.pick != null) {
-        var k = cb.pick;
-        placePoint({ lat: e.latlng.lat, lng: e.latlng.lng }, 'via:' + k);
-        toast('경유 ' + k + ' 위치를 지정했어요', 'success');
-        return;
-      }
-      placePoint({ lat: e.latlng.lat, lng: e.latlng.lng });
-    });
-    if (!(api.mapCenter && api.mapCenter()) && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(function (p) { if (!cb.pts.length) cb.map.setView([p.coords.latitude, p.coords.longitude], 14); }, function () {}, { maximumAge: 300000, timeout: 5000 });
+    var want = savedEngine();
+    var has = !!(api.mapCenter && api.mapCenter());
+    mountMap('osm'); // 먼저 OSM 으로 바로 열고, 카카오를 고른 적이 있으면 SDK 가 준비되는 대로 바꾼다(상태·위치 유지)
+    if (want === 'kakao') useKakao().then(function () { switchEngine('kakao'); }, function () { toast('카카오맵을 불러오지 못해 OpenStreetMap 으로 열었어요', 'error'); });
+    if (!has && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function (p) { if (!cb.pts.length && cb.map) cb.map.setView(p.coords.latitude, p.coords.longitude, 14); }, function () {}, { maximumAge: 300000, timeout: 5000 });
     }
+  }
+  /** 카카오 지도 SDK 불러오기(없거나 실패하면 거절) */
+  function useKakao() {
+    var api = API();
+    if (typeof api.loadKakao !== 'function') return Promise.reject(new Error('no loader'));
+    return api.loadKakao().then(function (k) { if (!k || !k.maps || !k.maps.Map) throw new Error('no maps'); return k; });
+  }
+  function switchEngine(engine) {
+    if (!cb.map || cb.engine === engine) return;
+    var go = function () {
+      var v = cb.map.getView();
+      mountMap(engine, v);
+      try { localStorage.setItem(ENG_KEY, engine); } catch (e) {}
+      render();
+      if (cb.cands) drawCands();
+    };
+    if (engine === 'kakao') {
+      toast('카카오맵을 불러오는 중이에요…');
+      useKakao().then(go, function () { toast('카카오맵을 불러오지 못했어요. 지도 키·도메인 설정을 확인해 주세요', 'error'); });
+    } else go();
   }
 
   /**
@@ -181,8 +212,8 @@
     updateHeader();
     scheduleDraft();
     if (cb.dragging) return;
-    cb.layer.clearLayers();
-    if (!cb.cands) cb.candLayer.clearLayers();
+    cb.map.clear();
+    if (!cb.cands) cb.map.clearCands();
     var n = cb.pts.length;
     for (var i = 0; i < n - 1; i++) drawSeg(i);
     cb.pts.forEach(function (p, i) { drawMarker(p, i); });
@@ -203,11 +234,7 @@
     var ll = s ? s.latlngs : [[a.lat, a.lng], [b.lat, b.lng]];
     var color = !s ? '#94a3b8' : s.failed ? '#ef4444' : s.fallback ? '#f97316' : MODE_COLOR[cb.modes[i]];
     var dash = !s || s.failed || s.fallback || cb.modes[i] === 'line' ? '8 8' : null;
-    L.polyline(ll, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(cb.layer);
-    L.polyline(ll, { color: color, weight: 5, opacity: 0.95, dashArray: dash, interactive: false }).addTo(cb.layer);
-    var hit = L.polyline(ll, { color: '#000', weight: 26, opacity: 0.001, interactive: true, className: 'cb-hit' }).addTo(cb.layer);
-    var el = hit.getElement && hit.getElement();
-    if (el) el.addEventListener('pointerdown', function (ev) { lineDrag(ev, i); });
+    cb.map.seg(ll, color, dash, function (ev) { lineDrag(ev, i); });
   }
 
   /** 경로선 누르고 끌기 → 놓은 자리에 경유 삽입(구간 i 를 둘로) */
@@ -215,26 +242,26 @@
     if (cb.cands) return;
     ev.stopPropagation(); ev.preventDefault();
     if (cb.pick != null) { // 경유 '지도에서 지정' 중이면 선 위를 눌러도 그 경유 위치로
-      var k = cb.pick, at = cb.map.mouseEventToLatLng(ev);
+      var k = cb.pick, at = cb.map.toLatLng(ev);
       cb.noClickUntil = Date.now() + 500;
       placePoint({ lat: at.lat, lng: at.lng }, 'via:' + k);
       toast('경유 ' + k + ' 위치를 지정했어요', 'success');
       return;
     }
-    cb.map.dragging.disable();
-    var ll = cb.map.mouseEventToLatLng(ev);
-    var ghost = L.circleMarker(ll, { radius: 9, color: '#0f172a', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(cb.map);
+    cb.map.drag(false);
+    var ll = cb.map.toLatLng(ev);
+    var ghost = cb.map.dot([ll.lat, ll.lng], '#0f172a');
     var raf = 0;
     var move = function (e) {
-      ll = cb.map.mouseEventToLatLng(e);
-      if (!raf) raf = requestAnimationFrame(function () { raf = 0; ghost.setLatLng(ll); });
+      ll = cb.map.toLatLng(e);
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; ghost.set([ll.lat, ll.lng]); });
     };
     var up = function () {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', up);
-      cb.map.dragging.enable();
-      cb.map.removeLayer(ghost);
+      cb.map.drag(true);
+      ghost.remove();
       cb.noClickUntil = Date.now() + 500;
       if (!canAdd(1)) return;
       commit(function () {
@@ -250,25 +277,20 @@
   function drawMarker(p, i) {
     var lab = ptLabel(i);
     var cls = 'cb-pin' + (i === cb.editVia ? ' is-edit' : '') + (i === 0 ? ' is-start' : i === cb.pts.length - 1 && cb.pts.length > 1 ? ' is-end' : '');
-    var mk = L.marker([p.lat, p.lng], {
-      draggable: !cb.cands,
-      icon: L.divIcon({ className: '', html: '<span class="' + cls + '">' + esc(lab) + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] })
-    }).addTo(cb.layer);
     var before = null;
-    mk.on('dragstart', function () { cb.dragging = true; before = snap(); });
-    mk.on('dragend', function () {
-      cb.dragging = false;
-      var q = mk.getLatLng();
-      cb.undo.push(before); cb.redo = []; cb.cands = null; cb.saved = null;
-      cb.pts[i] = { lat: q.lat, lng: q.lng };
-      cb.noClickUntil = Date.now() + 400;
-      sync();
-    });
-    mk.on('click', function () {
-      cb.noClickUntil = Date.now() + 400;
-      L.popup({ closeButton: false, className: 'cb-pop', offset: [0, -10] }).setLatLng([p.lat, p.lng])
-        .setContent('<div class="cb-pop__in"><b>' + esc(ptName(i)) + '</b><button type="button" data-cb-del="' + i + '">이 점 삭제</button></div>')
-        .openOn(cb.map);
+    cb.map.marker(p, '<span class="' + cls + '">' + esc(lab) + '</span>', !cb.cands, {
+      start: function () { cb.dragging = true; before = snap(); },
+      end: function (q) {
+        cb.dragging = false;
+        cb.undo.push(before); cb.redo = []; cb.cands = null; cb.saved = null;
+        cb.pts[i] = { lat: q.lat, lng: q.lng };
+        cb.noClickUntil = Date.now() + 400;
+        sync();
+      },
+      click: function () {
+        cb.noClickUntil = Date.now() + 400;
+        cb.map.popup(p, '<div class="cb-pop__in"><b>' + esc(ptName(i)) + '</b><button type="button" data-cb-del="' + i + '">이 점 삭제</button></div>');
+      }
     });
   }
 
@@ -359,7 +381,7 @@
     clearTimeout(cb.elevHide);
     var bx = cb.el && cb.el.querySelector('[data-cb-elevbox]');
     if (bx) bx.classList.remove('is-on');
-    if (cb.hoverMk && cb.map) { cb.map.removeLayer(cb.hoverMk); cb.hoverMk = null; }
+    if (cb.hoverMk) { cb.hoverMk.remove(); cb.hoverMk = null; }
   }
   function showElevPos(ev, bx) {
     if (!cb.elev || cb.elev.h.length < 2) return;
@@ -375,9 +397,9 @@
     tip.textContent = (cur.x / 1000).toFixed(1) + 'km · ' + Math.round(cur.h) + 'm · 경사 ' + (slope > 0 ? '+' : '') + slope.toFixed(1) + '%';
     tip.style.left = Math.max(22, Math.min(78, t * 100)) + '%';
     var p = lineAt(t);
-    if (!cb.hoverMk) cb.hoverMk = L.circleMarker(p, { radius: 8, color: '#7c3aed', weight: 4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(cb.map);
-    else cb.hoverMk.setLatLng(p);
-    if (!cb.map.getBounds().pad(-0.1).contains(p)) cb.map.panTo(p, { animate: false });
+    if (!cb.hoverMk) cb.hoverMk = cb.map.dot(p, '#7c3aed');
+    else cb.hoverMk.set(p);
+    if (cb.map.outside(p)) cb.map.pan(p);
   }
 
   function chips(name, list, cur) {
@@ -408,6 +430,12 @@
     });
     stat.innerHTML = cb.pick != null ? '<span class="cb-pickhint">지도에서 경유 ' + cb.pick + ' 위치를 누르세요</span>' : n < 2 ? '<span>' + (n ? '도착지를 검색하거나 지도를 눌러 찍으세요' : '출발지를 검색하거나 지도를 눌러 찍으세요') + '</span>' :
       '<b>' + f.km.toFixed(1) + '<small>km</small></b><b>' + (es ? '↑' + es.gain : '–') + '<small>m</small></b><b>' + fmtTime(f.km) + '</b>' +
+      (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
+    var ro = cb.el.querySelector('[data-cb-readout]');
+    if (ro) ro.innerHTML = n < 2 ? '<span class="cb-readout__hint">' + (n ? '도착지를 정해 주세요' : '출발지를 정해 주세요') + '</span>' :
+      '<div><b>' + f.km.toFixed(1) + '</b><small>km</small><span>거리</span></div>' +
+      '<div><b>' + (es ? es.gain : '–') + '</b><small>m</small><span>누적 상승</span></div>' +
+      '<div><b>' + fmtTime(f.km) + '</b><span>예상 시간</span></div>' +
       (Object.keys(cb.pending).length ? '<i class="cb-spin" aria-label="경로 찾는 중"></i>' : '');
     if (cb.elevBox) return; // 그래프를 끄는 중에는 패널을 다시 그리지 않음
     var ae = document.activeElement;
@@ -492,18 +520,18 @@
     });
   }
   function drawCands() {
-    cb.candLayer.clearLayers();
+    cb.map.clearCands();
     if (!cb.cands) return;
     var all = [];
     cb.cands.forEach(function (c, i) {
-      L.polyline(c.latlngs, { color: c.color, weight: 5, opacity: 0.85 }).on('click', function () { pickCand(i); }).addTo(cb.candLayer);
+      cb.map.cand(c.latlngs, c.color, function () { pickCand(i); });
       all = all.concat(c.latlngs);
     });
-    if (all.length) cb.map.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
+    if (all.length) cb.map.fit(all);
   }
   function pickCand(i) {
     var c = cb.cands && cb.cands[i];
-    cb.cands = null; cb.candLayer.clearLayers();
+    cb.cands = null; cb.map.clearCands();
     if (!c) { render(); return; }
     commit(function () {
       cb.pts = c.pts.map(function (p, k) { return { lat: p.lat, lng: p.lng, name: k === 0 ? cb.pts[0].name : null }; });
@@ -620,7 +648,8 @@
     if (t.closest('[data-cb-setbtn]')) { cb.setOpen = !cb.setOpen; renderPanel(); return; }
     if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
     if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
-    if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.invalidateSize(); }, 260); return; }
+    if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.resize(); }, 260); return; }
+    if ((b = t.closest('[data-cb-eng]'))) { switchEngine(b.getAttribute('data-cb-eng')); return; }
     if ((b = t.closest('[data-cb-del]'))) { delPoint(Number(b.getAttribute('data-cb-del'))); return; }
     if ((b = t.closest('[data-cb-ins]'))) {
       var i = Number(b.getAttribute('data-cb-ins')), s = segAt(i);
@@ -666,7 +695,7 @@
       if (!navigator.geolocation) { toast('현재 위치를 쓸 수 없어요', 'error'); return; }
       navigator.geolocation.getCurrentPosition(function (q) {
         placePoint({ lat: q.coords.latitude, lng: q.coords.longitude, name: '현재 위치' }, 'start');
-        cb.map.setView([q.coords.latitude, q.coords.longitude], Math.max(cb.map.getZoom(), 15));
+        cb.map.setView(q.coords.latitude, q.coords.longitude, Math.max(cb.map.getView().z, 15));
       }, function () { toast('현재 위치를 가져오지 못했어요. 위치 권한을 확인해 주세요', 'error'); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
       return;
     }
@@ -674,7 +703,7 @@
       var r = cb.results && cb.results[Number(b.getAttribute('data-cb-hit'))];
       if (!r) return;
       placePoint({ lat: r.lat, lng: r.lng, name: r.name }, cb.resRole);
-      cb.map.setView([r.lat, r.lng], Math.max(cb.map.getZoom(), 14));
+      cb.map.setView(r.lat, r.lng, Math.max(cb.map.getView().z, 14));
       cb.results = null;
       cb.el.querySelector('[data-cb-res]').innerHTML = '';
     }
@@ -736,7 +765,7 @@
     commit(function () { cb.pts = plan.pts; cb.modes = plan.pts.slice(1).map(function () { return 'gpx'; }); });
     cb.title = String(title).slice(0, 40);
     cb.desc = desc.slice(0, 300); cb.descEdited = !!desc;
-    cb.map.fitBounds(L.latLngBounds(track), { padding: [30, 30] });
+    cb.map.fit(track);
     renderPanel();
     toast('GPX를 불러왔어요 · ' + plan.km.toFixed(1) + 'km · 경유지 ' + Math.max(0, plan.pts.length - 2) + '개 · 점을 끌거나 선을 끌어 고쳐 보세요', 'success');
   }
@@ -837,7 +866,7 @@
       pts: cb.pts.map(function (p) { var o = { lat: p.lat, lng: p.lng }; if (p.name) o.name = p.name; return o; })
     };
     cb.pts.forEach(function (p) { var k = nkey(p); if (cb.names[k]) d.names[k] = cb.names[k]; });
-    if (cb.map) { var c = cb.map.getCenter(); d.view = { lat: c.lat, lng: c.lng, z: cb.map.getZoom() }; }
+    if (cb.map) d.view = cb.map.getView();
     if (withSegs) { // 구간 모양도 저장: GPX 원본·카카오 결과를 다시 찾지 않고 그대로 복원
       d.segs = {};
       for (var i = 0; i < cb.pts.length - 1; i++) {
@@ -878,7 +907,7 @@
     Object.keys(d.segs || {}).forEach(function (k) { var sg = d.segs[k]; if (sg && Array.isArray(sg.latlngs) && sg.latlngs.length >= 2) cb.cache[k] = sg; });
     cb.undo = []; cb.redo = []; cb.cands = null; cb.saved = null; cb.editVia = null; cb.pick = null;
     cb.restoring = false;
-    if (d.view && isFinite(d.view.lat) && isFinite(d.view.lng)) cb.map.setView([d.view.lat, d.view.lng], d.view.z || 14);
+    if (d.view && isFinite(d.view.lat) && isFinite(d.view.lng)) cb.map.setView(d.view.lat, d.view.lng, d.view.z || 14);
     sync();
     toast('임시 저장된 코스를 불러왔어요 · 새로 시작하려면 휴지통을 누르세요', 'success');
     return true;
@@ -912,11 +941,13 @@
     el.className = 'cb';
     el.innerHTML =
       '<header class="cb-top"><button type="button" class="cb-ic cb-ic--close" data-cb-close aria-label="뒤로" title="뒤로">' + ICON.back + '</button><h2>코스맵 그리기</h2>' +
-      '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="코스 불러오기" title="코스 불러오기(파일·내 즐겨찾기)">' + ICON.folder + '</button>' +
-      '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '</button><i aria-hidden="true"></i>' +
-      '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '</button></div>' +
-      '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '</button></header>' +
-      '<div class="cb-map"></div>' +
+      '<div class="cb-readout" data-cb-readout aria-live="polite"></div>' +
+      '<button type="button" class="cb-ic cb-ic--open" data-cb-open aria-label="코스 불러오기" title="코스 불러오기(파일·내 즐겨찾기)">' + ICON.folder + '<span class="cb-lb">불러오기</span></button>' +
+      '<div class="cb-hist" role="group" aria-label="편집 되돌리기"><button type="button" class="cb-ic" data-cb-undo aria-label="되돌리기" title="되돌리기">' + ICON.undo + '<span class="cb-lb">되돌리기</span></button><i aria-hidden="true"></i>' +
+      '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '<span class="cb-lb">다시 실행</span></button></div>' +
+      '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '<span class="cb-lb">지우기</span></button></header>' +
+      '<div class="cb-mapwrap"><div class="cb-map"></div>' +
+      '<div class="cb-mapsw" role="group" aria-label="지도 선택"><button type="button" data-cb-eng="osm" class="is-on">OpenStreetMap</button><button type="button" data-cb-eng="kakao">카카오맵</button></div></div>' +
       '<input type="file" accept=".gpx,application/gpx+xml,.xml" data-cb-file hidden>' +
       '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
       '<div class="cb-route">' +
@@ -970,12 +1001,12 @@
 
   window.openCourseBuilder = function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
-    if (!C() || typeof L === 'undefined') { toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요', 'error'); return; }
+    if (!C() || typeof L === 'undefined' || !window.CBMap) { toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요', 'error'); return; }
     if (!limit) limit = C().makeLimiter(3);
     if (!cb.el) cb.el = build();
     cb.el.style.display = 'flex';
     ensureMap();
-    setTimeout(function () { cb.map.invalidateSize(); }, 50);
+    setTimeout(function () { if (cb.map) cb.map.resize(); }, 50);
     if (!cb.pts.length) restoreDraft();
     render();
   };
@@ -984,6 +1015,6 @@
     var src = cb.el && cb.el.querySelector('.cb-src'); if (src) src.hidden = true;
     if (cb.el && cb.el.style.display !== 'none') saveDraftNow();
     if (cb.el) cb.el.style.display = 'none';
-    if (cb.hoverMk) { cb.map.removeLayer(cb.hoverMk); cb.hoverMk = null; }
+    if (cb.hoverMk) { cb.hoverMk.remove(); cb.hoverMk = null; }
   };
 })();
