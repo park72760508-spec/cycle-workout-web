@@ -1511,6 +1511,7 @@
     st.map.dragging.disable();
     bindRotatedDrag();
     initSubwayOverlay();
+    if (window.OutdKakao) setTimeout(window.OutdKakao.restore, 0); // 마지막에 카카오맵을 골랐으면 다시 켠다
     return st.map;
   }
 
@@ -9185,6 +9186,8 @@
   /* 2026-12-07 코스맵 그리기(assets/js/courseBuilder.js)가 쓰는 기존 기능 — 이름 그대로 노출 */
   window.stelvioRouteApi = {
     loadKakao: loadKakaoMaps,
+    /** 루트맵 카카오맵 보기(assets/js/outdoorKakaoMap.js)가 쓰는 내부 상태 */
+    outdHost: function () { return { st: st, applyRotation: applyRotation }; },
     fetchKakaoRoute: fetchKakaoRoute,
     searchPlaces: searchPlaces,
     useCourseGpxText: useCourseGpxText,

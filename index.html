@@ -4235,7 +4235,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261208cb13" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261208ok1" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -30477,7 +30477,8 @@
   <script src="assets/js/outdoorStepDetector.js?v=20261029ios4s"></script>
   <script src="assets/js/outdoorSpeedFilter.js?v=20261031ca"></script>
   <script src="assets/js/outdoorWeather.js?v=20261031exp"></script>
-  <script src="assets/js/outdoorRide.js?v=20261208cb13"></script>
+  <script src="assets/js/outdoorRide.js?v=20261208ok1"></script>
+  <script src="assets/js/outdoorKakaoMap.js?v=20261208ok1"></script>
   <script src="assets/js/courseBuilderCore.js?v=20261208cb4"></script>
   <script src="assets/js/courseBuilderMap.js?v=20261208cb13"></script>
   <script src="assets/js/courseBuilder.js?v=20261208cb13"></script>
@@ -36929,6 +36930,7 @@
         <button type="button" id="outdBusBtn" class="outd-subway-btn outd-bus-btn is-on" style="display: none;" onclick="toggleOutdoorBus(event)" aria-pressed="true" aria-label="버스 노선 목록">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 2h12a3 3 0 0 1 3 3v11a2 2 0 0 1-1 1.73V20a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1.5h-9V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.27A2 2 0 0 1 3 16V5a3 3 0 0 1 3-3zm0 3.5V11h12V5.5H6zM7 15.75a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
         </button>
+        <button type="button" id="outdMapSel" class="outd-mapsel" onclick="OutdKakao && OutdKakao.toggle(event)" aria-pressed="false" aria-label="지도 선택(OpenStreetMap / 카카오맵)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>OSM</span></button>
         <div class="outd-attrib">© OpenStreetMap</div>
         <!-- 2026-10-28: 오늘의 날씨(구·군) · 미세먼지 · 자외선 — assets/js/outdoorWeather.js. 누르면 접기/펼치기 -->
         <div id="outdWeather" class="outd-wx outd-wx--base" role="button" tabindex="0" onclick="OutdoorWeather && OutdoorWeather.toggle(event)"></div>
