@@ -1388,7 +1388,12 @@ function __indivWatch(path, handler) {
     }
     // 재입장 시 구독이 유지되고 있으면 마지막 값을 화면에 다시 적용(워크아웃 그래프·목표 파워 등 재표시)
     if (!window.__btIndivWatchers) window.__btIndivWatchers = [];
-    window.__btIndivWatchers.push({ replay: function () { if (last !== undefined) run(lastVal); } });
+    window.__btIndivWatchers.push({
+        path: path,
+        replay: function () { if (last !== undefined) run(lastVal); },
+        // 2026-12-08: SDK 소켓이 조용히 멈췄을 때 REST 로 한 번 다시 읽어 최신 값을 반영(카운트다운 멈춤 복구용)
+        refetch: function () { return __indivRest('GET', path, undefined, 5000).then(deliver).catch(function () {}); }
+    });
     var ref = db.ref(path);
     window.__btIndivFirebaseRefs.push(ref);
     ref.on('value', function (snap) { deliver(snap.val()); }, function (err) { console.warn('[BluetoothIndividual] SDK 구독 오류:', path, err && err.message); });
@@ -1922,8 +1927,8 @@ __indivWatch(`sessions/${sessionId}/status`, (snapshot) => {
                 lapTimeEl.setAttribute('fill', '#00d4aa');
             }
             // 카운트다운 오버레이 숨김
-            if (indivSegmentCountdownActive) {
-                indivStopSegmentCountdown();
+            if (indivSegmentCountdownActive || startCountdownActive) {
+                __indivEndStartCountdown();
             }
             // 더 이상 업데이트하지 않음 (return으로 함수 종료)
             return;
@@ -2260,6 +2265,8 @@ let indivSegmentCountdownTimer = null;
 let lastCountdownValue = null;
 let startCountdownActive = false; // 시작 카운트다운 활성 상태
 let goDisplayTime = null; // GO!! 표시 시작 시간
+let startCdWatchdog = null; // 시작 카운트다운 숫자가 멈췄는지 감시
+let startCdStaleValue = null; // 감시가 닫은 숫자(같은 숫자가 다시 와도 다시 띄우지 않음)
 
 // Beep 사운드 (Web Audio)
 let __indivBeepCtx = null;
@@ -2477,17 +2484,18 @@ function indivHandleSegmentCountdown(countdownValue, status) {
                               status.state !== 'running');
     
     // 시작 카운트다운이 취소됨(Coach 재접속이 대기 상태로 되돌림 등) — 남은 숫자 오버레이 닫기
-    if (status.state === 'idle' && startCountdownActive) {
-        startCountdownActive = false;
-        goDisplayTime = null;
-        lastCountdownValue = null;
-        indivStopSegmentCountdown();
+    if (status.state === 'idle' && (startCountdownActive || startCdStaleValue !== null)) {
+        startCdStaleValue = null;
+        __indivEndStartCountdown();
         return;
     }
 
     // 시작 카운트다운 처리 (5, 4, 3, 2, 1, GO!!)
     if (isStartCountdown && countdownValue !== null && countdownValue >= 0) {
         startCountdownActive = true; // 시작 카운트다운 활성화
+        // 감시가 이미 닫은 숫자가 1초 타이머로 다시 들어오면(상태 수신 멈춤) 다시 띄우지 않는다
+        if (countdownValue === startCdStaleValue) return;
+        startCdStaleValue = null;
         
         // 5초 이상이면 오버레이 표시하지 않음 (Firebase 동기화 지연 고려)
         if (countdownValue <= 5) {
@@ -2501,10 +2509,27 @@ function indivHandleSegmentCountdown(countdownValue, status) {
                 // GO!! 표시 시 시간 기록
                 if (displayValue === 'Go!') {
                     goDisplayTime = Date.now();
+                    if (startCdWatchdog) { clearTimeout(startCdWatchdog); startCdWatchdog = null; }
+                } else {
+                    __indivArmStartCdWatchdog(countdownValue);
                 }
             }
         }
         return; // 시작 카운트다운 중에는 세그먼트 카운트다운 로직 실행하지 않음
+    }
+
+    // 2026-12-08: 0(Go!) 업데이트를 못 받고 바로 running 등으로 넘어온 경우 — 예전엔 startCountdownActive 가 영원히 true 로 남아
+    // 오버레이가 "1"에서 멈췄다(참가자 11명 동시 접속 시 일부 폰). running 이면 Go! 를 대신 보여 주고 1초 뒤 닫고, 그 밖의 상태면 바로 닫는다.
+    if (startCountdownActive && goDisplayTime === null) {
+        startCdStaleValue = null;
+        if (status.state === 'running') {
+            if (startCdWatchdog) { clearTimeout(startCdWatchdog); startCdWatchdog = null; }
+            lastCountdownValue = 0;
+            indivShowSegmentCountdown('Go!');
+        } else {
+            __indivEndStartCountdown();
+        }
+        return;
     }
     
     // GO!! 표시 후 1초 이내에는 오버레이 유지 (시작 카운트다운 종료 후 보호)
@@ -2627,36 +2652,21 @@ function indivShowSegmentCountdown(value) {
         if (indivSegmentCountdownTimer) {
             clearTimeout(indivSegmentCountdownTimer);
         }
+        // 1초 뒤 닫기 — 예전엔 플래그를 지우기 전에 닫기를 불러 닫기가 무시됐다. 플래그를 먼저 정리하고 강제로 닫는다.
         indivSegmentCountdownTimer = setTimeout(() => {
-            // GO!! 표시 후 1초가 지났는지 확인
-            if (goDisplayTime !== null) {
-                const elapsedSinceGo = Date.now() - goDisplayTime;
-                if (elapsedSinceGo >= 1000) {
-                    indivStopSegmentCountdown();
-                    goDisplayTime = null;
-                    startCountdownActive = false;
-                } else {
-                    // 아직 1초가 안 지났으면 추가 대기
-                    const remainingTime = 1000 - elapsedSinceGo;
-                    indivSegmentCountdownTimer = setTimeout(() => {
-                        indivStopSegmentCountdown();
-                        goDisplayTime = null;
-                        startCountdownActive = false;
-                    }, remainingTime);
-                }
-            } else {
-                indivStopSegmentCountdown();
-            }
-        }, 1000); // 1초로 증가
+            indivSegmentCountdownTimer = null;
+            __indivEndStartCountdown();
+        }, 1000);
     }
 }
 
 // 세그먼트 카운트다운 오버레이 숨김
-function indivStopSegmentCountdown() {
-    // 시작 카운트다운 중이거나 GO!! 표시 후 1초가 안 지났으면 숨기지 않음
-    if (startCountdownActive || (goDisplayTime !== null && (Date.now() - goDisplayTime) < 1000)) {
+function indivStopSegmentCountdown(force) {
+    // 시작 카운트다운 중이거나 GO!! 표시 후 1초가 안 지났으면 숨기지 않음 (force 면 무조건 닫음)
+    if (!force && (startCountdownActive || (goDisplayTime !== null && (Date.now() - goDisplayTime) < 1000))) {
         return;
     }
+    if (startCdWatchdog) { clearTimeout(startCdWatchdog); startCdWatchdog = null; }
     
     const overlay = __indivEl('countdownOverlay');
     if (overlay) {
@@ -2674,6 +2684,31 @@ function indivStopSegmentCountdown() {
     lastCountdownValue = null;
     startCountdownActive = false;
     goDisplayTime = null;
+}
+
+// 시작 카운트다운 종료: 플래그를 먼저 정리하고 오버레이를 강제로 닫는다
+function __indivEndStartCountdown() {
+    startCountdownActive = false;
+    goDisplayTime = null;
+    indivStopSegmentCountdown(true);
+}
+
+// 시작 카운트다운 숫자가 2초 넘게 안 바뀌면(상태 수신 멈춤) REST 로 상태를 다시 읽고, 그래도 그대로면 2초 뒤 오버레이를 닫는다.
+// 닫은 뒤 running 이 오면 위 분기에서 Go! 를 보여 주고 훈련 화면으로 넘어간다.
+function __indivArmStartCdWatchdog(value) {
+    if (startCdWatchdog) clearTimeout(startCdWatchdog);
+    startCdWatchdog = setTimeout(function () {
+        (window.__btIndivWatchers || []).forEach(function (w) {
+            if (w && w.refetch && /\/status$/.test(w.path || '')) w.refetch();
+        });
+        startCdWatchdog = setTimeout(function () {
+            startCdWatchdog = null;
+            if (!startCountdownActive || goDisplayTime !== null || lastCountdownValue !== value) return;
+            console.warn('[BluetoothIndividual] 시작 카운트다운 수신 멈춤 → 오버레이 닫음 (값 ' + value + ')');
+            startCdStaleValue = value;
+            __indivEndStartCountdown();
+        }, 2000);
+    }, 2000);
 }
 
 // TARGET 파워 업데이트 함수 (Firebase에서 계산된 값 우선 사용)
