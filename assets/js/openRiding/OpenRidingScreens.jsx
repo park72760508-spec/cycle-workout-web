@@ -3080,6 +3080,39 @@ function OpenRidingFavoriteCourseCard(props) {
  * GPX URL 또는 로컬 File → Leaflet 지도 + Chart.js 고도표 (코스 설명 블록 하단용)
  * @param {{ gpxUrl?: string|null, file?: File|null, showEmptyMessage?: boolean, storage?: import('firebase/storage').FirebaseStorage | null }} props
  */
+/** STELVIO Live(2026-12-09): 참석자 목록 '위치 ON' 스위치 — 모임 당일(서울)에만 켤 수 있고 켜면 1분마다 내 위치가 저장된다 */
+function OpenRidingLivePosSwitch(props) {
+  var rid = String(props.rideId || '');
+  var _s = useState(0);
+  var bump = _s[1];
+  var _b = useState(false);
+  var busy = _b[0];
+  var setBusy = _b[1];
+  useEffect(function () {
+    var h = function () { bump(function (n) { return n + 1; }); };
+    window.addEventListener('stelvio-live-share', h);
+    return function () { window.removeEventListener('stelvio-live-share', h); };
+  }, []);
+  var api = typeof window !== 'undefined' ? window.StelvioLive : null;
+  var isDay = !!props.ymd && props.ymd === getTodaySeoulYmd();
+  var on = !!(api && api.isSharing(rid));
+  function toggle() {
+    if (!api) return;
+    if (!isDay && !on) { window.alert('위치 공유는 모임 당일에만 켤 수 있어요.'); return; }
+    if (on) { api.stopShare(true); return; }
+    setBusy(true);
+    api.startShare({ rideId: rid, ymd: props.ymd, name: props.name }).catch(function (e) {
+      window.alert((e && e.message) || '위치를 켜지 못했어요.');
+    }).then(function () { setBusy(false); });
+  }
+  return (
+    <span className={'stl-pos' + (isDay || on ? '' : ' is-off')} title="켜면 1분마다 내 위치가 STELVIO Live 지도에 표시돼요(모임 당일만)">
+      위치
+      <button type="button" className={on ? 'is-on' : ''} role="switch" aria-checked={on} disabled={busy} onClick={toggle} aria-label="내 위치 공유"><i /></button>
+    </span>
+  );
+}
+
 function OpenRidingGpxCoursePanel(props) {
   var gpxUrl = props.gpxUrl != null ? String(props.gpxUrl) : '';
   var file = props.file || null;
@@ -13754,6 +13787,24 @@ function OpenRidingDetail(props) {
               GPX 파일 다운로드
             </a>
           ) : null}
+          {/* 2026-12-09: STELVIO Live — 모임 당일 참석자 실시간 위치(카카오맵) */}
+          {ride.gpxUrl && !isCancelled && typeof window !== 'undefined' ? (
+            <button
+              type="button"
+              className={'stl-livebtn' + (liveTrackRideDay ? '' : ' is-off')}
+              onClick={function () {
+                if (!liveTrackRideDay) { window.alert('STELVIO Live는 모임 당일에만 열려요.'); return; }
+                var nm = {};
+                parts.forEach(function (u) { nm[String(u)] = participantRowName(u, '참가자'); });
+                window.StelvioLive && window.StelvioLive.open({
+                  rideId: rideId, ymd: rideYmdHint, title: ride.title || '', gpxUrl: String(ride.gpxUrl),
+                  participants: parts.map(String), names: nm, myName: userId ? participantRowName(userId, '나') : ''
+                });
+              }}
+            >
+              <i aria-hidden />STELVIO Live
+            </button>
+          ) : null}
           {/* 2026-10-19: 이 코스로 아웃도어 라이딩(GPS 속도·거리 + 코스 실시간 안내) — 라이딩(CYCLE) 모임 코스만 */}
           {ride.gpxUrl && !isRunDetail && !isCancelled && typeof window !== 'undefined' && typeof window.openOutdoorRide === 'function' ? (
             <button
@@ -13855,6 +13906,11 @@ function OpenRidingDetail(props) {
                               title="Strava 연동 없음 또는 토큰 만료로 확인 불가"
                             >
                               ❓ 미확인
+                            </span>
+                          ) : null}
+                          {ltMine && !isCancelled ? (
+                            <span className="ml-1">
+                              <OpenRidingLivePosSwitch rideId={rideId} ymd={rideYmdHint} name={participantRowName(uid, '나')} />
                             </span>
                           ) : null}
                           {ltLink || (ltMine && !isCancelled) || (!ltMine && ltSaved) ? (
@@ -20029,4 +20085,5 @@ if (typeof window !== 'undefined') {
   /* GPX → 지도·고도표(ON/OFF 상호작용 토글 포함) 재사용 위젯 — 대회 코스맵(competitionAdminForm.js·
      competitionBottomSheet.js)에서 동일 컴포넌트를 별도 React 루트로 마운트해 재사용한다 */
   window.OpenRidingGpxCoursePanel = OpenRidingGpxCoursePanel;
+  window.openRidingLoadGpxText = loadGpxTextFromUrl;
 }
