@@ -7949,7 +7949,7 @@
   }
   /** 내 즐겨찾기 목록 = 내 모임 GPX 코스 + 내가 붙인 제목·설명·공개 */
   function crsMineItems() {
-    return (crs.mine || []).map(function (c) {
+    return (crs.mine || []).filter(function (c) { var h = crs.shares[c.gpxUrl]; return !(h && h.hidden); }).map(function (c) {
       var s = crs.shares[c.gpxUrl] || null;
       return {
         key: 'm:' + c.gpxUrl, url: c.gpxUrl, rideId: c.id || '', mine: true,
@@ -7963,7 +7963,7 @@
   }
   function crsPubItems() {
     return (crs.pub || []).map(function (s) {
-      return { key: 'p:' + s.id, url: s.gpx_url, mine: !!s.is_mine, title: s.title, desc: s.description || '', pub: true, km: s.distance_m || 0, owner: s.owner_name || '',
+      return { key: 'p:' + s.id, id: s.id, rideId: s.ride_id || '', url: s.gpx_url, mine: !!s.is_mine, title: s.title, desc: s.description || '', pub: true, km: s.distance_m || 0, owner: s.owner_name || '',
         region: crsRegionOf(s.gpx_url, s.start_sido, s.start_sigungu) };
     });
   }
@@ -8003,9 +8003,23 @@
     list.innerHTML = items.map(function (it) {
       var k = escHtml(it.key), open = crs.open === it.key, edit = crs.edit === it.key;
       var side = '<span class="outd-crs__km">' + escHtml(crsKm(it.km)) + '</span>';
+      var ic = {
+        pen: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+        globe: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+        lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+      };
+      var bar = '';
       if (crs.tab === 'mine') {
-        side += '<button type="button" class="outd-crs__pub' + (it.pub ? ' is-on' : '') + '" data-crs-pub="' + k + '" aria-pressed="' + it.pub + '">' + (it.pub ? '공개' : '비공개') + '</button>' +
-          '<button type="button" class="outd-crs__edit" data-crs-edit="' + k + '">수정</button>';
+        bar = '<div class="outd-crs__bar">' +
+          '<button type="button" class="outd-crs__pub' + (it.pub ? ' is-on' : '') + '" data-crs-pub="' + k + '" aria-pressed="' + it.pub + '">' + (it.pub ? ic.globe + '공개 중' : ic.lock + '비공개') + '</button>' +
+          '<span class="outd-crs__sp"></span>' +
+          '<button type="button" class="outd-crs__edit" data-crs-edit="' + k + '">' + ic.pen + '수정</button>' +
+          '<button type="button" class="outd-crs__del" data-crs-del="' + k + '">' + ic.trash + '삭제</button></div>';
+      } else if (favIsAdmin()) {
+        bar = '<div class="outd-crs__bar is-admin"><span class="outd-crs__adm">관리자</span><span class="outd-crs__sp"></span>' +
+          '<button type="button" class="outd-crs__edit" data-crs-edit="' + k + '">' + ic.pen + '수정</button>' +
+          '<button type="button" class="outd-crs__del" data-crs-del="' + k + '">' + ic.trash + '삭제</button></div>';
       }
       var metaParts = [];
       if (it.region) metaParts.push('출발 ' + [it.region.sido, it.region.sigungu].filter(Boolean).join(' '));
@@ -8014,7 +8028,7 @@
       var html = '<div class="outd-crs__item' + (open ? ' is-open' : '') + '" data-crs-key="' + k + '">' +
         '<div class="outd-crs__row"><button type="button" class="outd-crs__title" data-crs-open="' + k + '">' +
         '<b>' + escHtml(it.title) + '</b>' + (it.desc ? '<small class="outd-crs__desc">' + escHtml(it.desc) + '</small>' : '') + meta +
-        '</button>' + side + '</div>';
+        '</button>' + side + '</div>' + bar;
       if (edit) {
         html += '<div class="outd-crs__form">' +
           '<label>제목<input type="text" maxlength="40" data-crs-in="title" value="' + escHtml(it.title) + '"></label>' +
@@ -8216,6 +8230,7 @@
         if (inp) inp.focus();
         return;
       }
+      if ((b = t.closest('[data-crs-del]'))) { crsConfirmDelete(crsFind(b.getAttribute('data-crs-del'))); return; }
       if (t.closest('[data-crs-cancel]')) { crs.edit = null; renderCourseList(); return; }
       if ((b = t.closest('[data-crs-save]'))) {
         var s = crsFind(b.getAttribute('data-crs-save'));
@@ -8226,7 +8241,13 @@
         if (!title) { toast('제목을 입력해 주세요.', 'error'); return; }
         b.disabled = true;
         b.textContent = '저장 중...';
-        crsSave(s, { title: title, desc: desc, pub: s.pub }).then(function () {
+        var saving = crs.tab === 'public' && favIsAdmin()
+          ? favRpc('fn_route_course_admin_update', { p: { id: s.id, title: title, description: desc } }).then(function (r) {
+              if (!r || !r.success) throw new Error((r && r.error) || '저장하지 못했습니다.');
+              (crs.pub || []).forEach(function (x) { if (x.id === s.id) { x.title = title; x.description = desc; } });
+            })
+          : crsSave(s, { title: title, desc: desc, pub: s.pub });
+        saving.then(function () {
           crs.edit = null;
           toast('코스 정보를 저장했습니다', 'success');
           renderCourseList();
@@ -8236,6 +8257,56 @@
           toast((e && e.message) || '저장하지 못했습니다.', 'error');
         });
       }
+    });
+  }
+  /** 코스 삭제 확인 창 → 삭제. 내 즐겨찾기에서 지우면 공개 코스에 올려 둔 것도 같이 지워진다. 공개 코스 탭의 삭제는 관리자만 */
+  function crsConfirmDelete(it) {
+    var picker = $('outdCoursePicker');
+    if (!it || !picker) return;
+    var admin = crs.tab === 'public';
+    if (admin && !favIsAdmin()) return;
+    var old = picker.querySelector('.outd-crs__ask'); if (old) old.remove();
+    var note = admin
+      ? '공개 코스에서 삭제됩니다.<br>작성자가 직접 그린 코스는 작성자의 내 즐겨찾기에서도 함께 사라져요.'
+      : (it.pub ? '공개 코스에 올려 둔 코스예요.<br><b>내 즐겨찾기와 공개 코스 두 곳에서 모두</b> 삭제됩니다.' : '내 즐겨찾기에서 삭제됩니다.') +
+        (it.rideId ? '<br>모임에 등록된 GPX 파일은 그대로 남아요.' : '');
+    var box = document.createElement('div');
+    box.className = 'outd-crs__ask';
+    box.innerHTML = '<div class="outd-crs__askcard" role="alertdialog" aria-modal="true" aria-labelledby="crsAskT">' +
+      '<span class="outd-crs__askic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>' +
+      '<h3 id="crsAskT">정말 삭제하시겠습니까?</h3>' +
+      '<p class="outd-crs__askname">' + escHtml(it.title) + '</p>' +
+      '<p class="outd-crs__asknote">' + note + '<br>삭제한 코스는 되돌릴 수 없어요.</p>' +
+      '<div class="outd-crs__askbtns"><button type="button" data-ask="no">취소</button><button type="button" class="is-danger" data-ask="yes">삭제</button></div></div>';
+    picker.appendChild(box);
+    var no = box.querySelector('[data-ask="no"]'); if (no) no.focus();
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-ask]');
+      if (e.target === box || (b && b.getAttribute('data-ask') === 'no')) { box.remove(); return; }
+      if (!b) return;
+      b.disabled = true; b.textContent = '삭제 중...';
+      var call = admin
+        ? favRpc('fn_route_course_admin_delete', { p_id: it.id })
+        : favRpc('fn_route_course_delete', { p: { gpx_url: it.url, ride_id: it.rideId || '', title: it.title } });
+      call.then(function (r) {
+        if (!r || !r.success) throw new Error((r && r.error) || '삭제하지 못했습니다.');
+        box.remove();
+        if (admin) {
+          crs.pub = (crs.pub || []).filter(function (x) { return x.id !== it.id; });
+          if (crs.mine) loadCourseMine(currentUid());
+        } else {
+          crs.mine = (crs.mine || []).filter(function (c) { return c.gpxUrl !== it.url; });
+          delete crs.shares[it.url];
+          crs.pub = (crs.pub || []).filter(function (x) { return !(x.is_mine && x.gpx_url === it.url); });
+          loadCoursePublic();
+        }
+        crs.open = null; crs.edit = null;
+        renderCourseList();
+        toast(admin ? '공개 코스에서 삭제했습니다' : (it.pub ? '내 즐겨찾기와 공개 코스에서 삭제했습니다' : '삭제했습니다'), 'success');
+      }).catch(function (err) {
+        b.disabled = false; b.textContent = '삭제';
+        toast((err && err.message) || '삭제하지 못했습니다.', 'error');
+      });
     });
   }
   function openFavoriteCourses() {
