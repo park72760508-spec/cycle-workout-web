@@ -309,7 +309,7 @@
       if (V.course) {
         var path = V.course.latlngs.map(function (p) { return new K.LatLng(p[0], p[1]); });
         new K.Polyline({ map: V.map, path: path, strokeWeight: 9, strokeColor: '#ffffff', strokeOpacity: 0.95, zIndex: 1 });
-        new K.Polyline({ map: V.map, path: path, strokeWeight: 5, strokeColor: '#16181d', strokeOpacity: 0.92, zIndex: 2 });
+        new K.Polyline({ map: V.map, path: path, strokeWeight: 5, strokeColor: '#7c3aed', strokeOpacity: 0.95, zIndex: 2 });
         var flag = function (p, cls, t) { var d = document.createElement('div'); d.className = 'sl-flag ' + cls; d.textContent = t; new K.CustomOverlay({ map: V.map, position: p, content: d, yAnchor: 1.15, zIndex: 5 }); };
         flag(path[0], 'is-s', '출발'); flag(path[path.length - 1], 'is-f', '도착');
       }
