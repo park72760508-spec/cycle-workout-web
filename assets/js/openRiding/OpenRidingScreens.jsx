@@ -3125,6 +3125,18 @@ function OpenRidingGpxCoursePanel(props) {
   var mapInstRef = useRef(null);
   var chartInstRef = useRef(null);
   var mapPausedByVisibilityRef = useRef(false);
+  /* 2026-12-10: 모임 상세 코스맵은 카카오맵(불러오기 실패 시에만 기존 OSM) — null=확인 중 */
+  var kakaoMapRef = useRef(null);
+  var _kk = useState(null);
+  var kakaoOk = _kk[0];
+  var setKakaoOk = _kk[1];
+  useEffect(function () {
+    var api = typeof window !== 'undefined' ? window.stelvioRouteApi : null;
+    if (!api || typeof api.loadKakao !== 'function') { setKakaoOk(false); return; }
+    var dead = false;
+    api.loadKakao().then(function () { if (!dead) setKakaoOk(true); }).catch(function () { if (!dead) setKakaoOk(false); });
+    return function () { dead = true; };
+  }, []);
 
   var _st = useState({ status: 'idle', track: null, err: '' });
   var loadState = _st[0];
@@ -3249,6 +3261,7 @@ function OpenRidingGpxCoursePanel(props) {
         }
         return;
       }
+      if (kakaoOk !== false) return;
       var L = typeof window !== 'undefined' ? window.L : null;
       if (!L || !mapRef.current) return;
 
@@ -3306,7 +3319,63 @@ function OpenRidingGpxCoursePanel(props) {
         if (typeof console !== 'undefined' && console.warn) console.warn('[OpenRiding GPX] map', e4);
       }
     },
-    [loadState.status, loadState.track, mapRemountKey]
+    [loadState.status, loadState.track, mapRemountKey, kakaoOk]
+  );
+
+  /* 카카오맵 코스: 보라 코스선 + 출발·도착 점. OFF 에서는 지도 이동·확대를 막아 페이지 스크롤이 우선 */
+  useEffect(
+    function () {
+      if (kakaoOk !== true || loadState.status !== 'ok' || !loadState.track || !loadState.track.latlngs || loadState.track.latlngs.length < 2 || !mapRef.current) return;
+      var K = window.kakao && window.kakao.maps;
+      if (!K) return;
+      var el = mapRef.current, map;
+      try {
+        var pts = openRidingDownsampleLatLngs(loadState.track.latlngs, 900);
+        var path = pts.map(function (q) { return new K.LatLng(q[0], q[1]); });
+        map = new K.Map(el, { center: path[0], level: 7, draggable: false, scrollwheel: false });
+        map.setZoomable(false);
+        new K.Polyline({ map: map, path: path, strokeWeight: 8, strokeColor: '#ffffff', strokeOpacity: 0.95, zIndex: 1 });
+        new K.Polyline({ map: map, path: path, strokeWeight: 4, strokeColor: '#7c3aed', strokeOpacity: 0.95, zIndex: 2 });
+        var dot = function (pos, color) {
+          var d = document.createElement('i');
+          d.style.cssText = 'display:block;width:14px;height:14px;border-radius:50%;background:' + color + ';border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)';
+          new K.CustomOverlay({ map: map, position: pos, content: d, zIndex: 3 });
+        };
+        dot(path[0], '#16181d'); dot(path[path.length - 1], '#ff4b2b');
+        var fit = function () {
+          try {
+            map.relayout();
+            var b = new K.LatLngBounds();
+            path.forEach(function (x) { b.extend(x); });
+            map.setBounds(b, 24, 24, 24, 24);
+          } catch (e) {}
+        };
+        fit();
+        var t1 = setTimeout(fit, 260);
+        kakaoMapRef.current = { map: map, K: K, ctl: null };
+        return function () {
+          clearTimeout(t1);
+          kakaoMapRef.current = null;
+          try { el.innerHTML = ''; } catch (e2) {}
+        };
+      } catch (e3) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('[OpenRiding GPX] kakao', e3);
+      }
+    },
+    [kakaoOk, loadState.status, loadState.track, mapRemountKey]
+  );
+  useEffect(
+    function () {
+      var k = kakaoMapRef.current;
+      if (!k) return;
+      try {
+        k.map.setDraggable(!!mapInteractOn);
+        k.map.setZoomable(!!mapInteractOn);
+        if (mapInteractOn && !k.ctl) { k.ctl = new k.K.ZoomControl(); k.map.addControl(k.ctl, k.K.ControlPosition.RIGHT); }
+        else if (!mapInteractOn && k.ctl) { k.map.removeControl(k.ctl); k.ctl = null; }
+      } catch (e) {}
+    },
+    [mapInteractOn, kakaoOk, loadState.status, loadState.track, mapRemountKey]
   );
 
   /**
@@ -3578,6 +3647,9 @@ function OpenRidingGpxCoursePanel(props) {
         <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
           <div ref={mapRef} className="open-riding-gpx-map-inner w-full h-full" style={{ height: '100%', minHeight: '220px' }} />
         </div>
+        {props.overlayTopRight ? (
+          <div className="absolute" style={{ top: '10px', right: '10px', zIndex: 12 }}>{props.overlayTopRight}</div>
+        ) : null}
         {/* toggle: 외부 stacking context z-10 → Leaflet wrapper(z-0) 전체보다 위 */}
         <div
           className="absolute pointer-events-none flex flex-col gap-1 open-riding-gpx-map-interact-toggle-wrap"
@@ -13772,23 +13844,8 @@ function OpenRidingDetail(props) {
           }
         >
           {ride.course ? <p className="text-sm text-slate-800 whitespace-pre-wrap m-0">{ride.course}</p> : null}
-          <OpenRidingGpxCoursePanel gpxUrl={ride.gpxUrl != null ? String(ride.gpxUrl) : ''} file={null} storage={storage} showEmptyMessage={true} />
-          {ride.gpxUrl ? (
-            <a
-              className={
-                'inline-flex items-center gap-1 text-violet-600 text-sm font-semibold hover:underline' +
-                (isCancelled ? ' opacity-50 pointer-events-none' : '')
-              }
-              href={ride.gpxUrl}
-              target="_blank"
-              rel="noreferrer"
-              download
-            >
-              GPX 파일 다운로드
-            </a>
-          ) : null}
-          {/* 2026-12-09: STELVIO Live — 모임 당일 참석자 실시간 위치(카카오맵) */}
-          {ride.gpxUrl && !isCancelled && isConfirmedParticipant && typeof window !== 'undefined' ? (
+          <OpenRidingGpxCoursePanel gpxUrl={ride.gpxUrl != null ? String(ride.gpxUrl) : ''} file={null} storage={storage} showEmptyMessage={true}
+            overlayTopRight={ride.gpxUrl && !isCancelled && isConfirmedParticipant && typeof window !== 'undefined' ? (
             <button
               type="button"
               className={'stl-livebtn' + (liveTrackRideDay ? '' : ' is-off')}
@@ -13804,6 +13861,20 @@ function OpenRidingDetail(props) {
             >
               <i aria-hidden />STELVIO Live
             </button>
+          ) : null} />
+          {ride.gpxUrl ? (
+            <a
+              className={
+                'inline-flex items-center gap-1 text-violet-600 text-sm font-semibold hover:underline' +
+                (isCancelled ? ' opacity-50 pointer-events-none' : '')
+              }
+              href={ride.gpxUrl}
+              target="_blank"
+              rel="noreferrer"
+              download
+            >
+              GPX 파일 다운로드
+            </a>
           ) : null}
           {/* 2026-10-19: 이 코스로 아웃도어 라이딩(GPS 속도·거리 + 코스 실시간 안내) — 라이딩(CYCLE) 모임 코스만 */}
           {ride.gpxUrl && !isRunDetail && !isCancelled && typeof window !== 'undefined' && typeof window.openOutdoorRide === 'function' ? (
