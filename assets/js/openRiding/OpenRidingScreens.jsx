@@ -13788,7 +13788,7 @@ function OpenRidingDetail(props) {
             </a>
           ) : null}
           {/* 2026-12-09: STELVIO Live — 모임 당일 참석자 실시간 위치(카카오맵) */}
-          {ride.gpxUrl && !isCancelled && typeof window !== 'undefined' ? (
+          {ride.gpxUrl && !isCancelled && isConfirmedParticipant && typeof window !== 'undefined' ? (
             <button
               type="button"
               className={'stl-livebtn' + (liveTrackRideDay ? '' : ' is-off')}

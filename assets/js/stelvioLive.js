@@ -282,6 +282,7 @@
     if (!ctx || !ctx.rideId) return;
     if (today() !== ctx.ymd) { toast('STELVIO Live는 모임 당일에만 열려요'); return; }
     if (!me()) { toast('로그인 후 사용할 수 있어요'); return; }
+    if (!(ctx.participants || []).map(String).includes(me().uid)) { toast('STELVIO Live는 참석 확정자만 볼 수 있어요'); return; }
     close();
     var el = shell(); document.body.appendChild(el); document.body.classList.add('sl-open');
     V = { ctx: ctx, el: el, map: null, course: null, riders: [], ovs: {}, colorIdx: {}, updated: 0, fitted: false };
