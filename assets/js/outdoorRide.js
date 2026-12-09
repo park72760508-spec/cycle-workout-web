@@ -8290,6 +8290,7 @@
         : favRpc('fn_route_course_delete', { p: { gpx_url: it.url, ride_id: it.rideId || '', title: it.title } });
       call.then(function (r) {
         if (!r || !r.success) throw new Error((r && r.error) || '삭제하지 못했습니다.');
+        if (r.mode === 'deleted') crsDropGpxFile(it.url);
         box.remove();
         if (admin) {
           crs.pub = (crs.pub || []).filter(function (x) { return x.id !== it.id; });
@@ -8308,6 +8309,12 @@
         toast((err && err.message) || '삭제하지 못했습니다.', 'error');
       });
     });
+  }
+  /* 그린 코스(drawn_)의 Storage GPX 삭제 — 실패해도 코스 삭제는 이미 끝났으니 조용히 넘긴다 */
+  function crsDropGpxFile(url) {
+    var st = window.firebaseStorageV9, f = window._firebaseStorageFns || {};
+    if (!st || !f.ref || !f.deleteObject || !/open_riding_gpx(%2F|\/)drawn_/.test(String(url || ''))) return;
+    try { f.deleteObject(f.ref(st, url)).catch(function () {}); } catch (e) {}
   }
   function openFavoriteCourses() {
     var picker = $('outdCoursePicker');
