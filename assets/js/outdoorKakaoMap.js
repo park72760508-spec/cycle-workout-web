@@ -154,7 +154,7 @@
       var z = document.getElementById('outdZoomLv'); if (z) z.style.display = 'none';
     }).catch(function (e) { busy = false; throw e; });
   }
-  function disable() {
+  function disable(keepPref) {
     if (!on) return;
     on = false; clearInterval(timer);
     var map = H.st.map;
@@ -165,7 +165,7 @@
     tiles.forEach(function (t) { t.addTo(map); }); tiles = [];
     if (prevHU) { H.st.headingUp = true; H.applyRotation(); }
     var z = document.getElementById('outdZoomLv'); if (z) z.style.display = '';
-    K = null; setSel(false); save(false);
+    K = null; setSel(false); if (!keepPref) save(false);
     setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 50);
   }
   function setSel(kakao) {
@@ -185,6 +185,8 @@
     },
     /** 지도가 처음 만들어진 뒤 호출: 마지막에 카카오를 골랐으면 다시 켠다 */
     restore: function () { if (saved() && !on) enable().catch(function () { setSel(false); }); },
+    /** 코스를 골라 길안내를 시작할 때: 회전·방향 전환 로직이 있는 OpenStreetMap 으로(선택은 기억해 두지 않음) */
+    off: function () { disable(true); },
     isOn: function () { return on; }
   };
 })();

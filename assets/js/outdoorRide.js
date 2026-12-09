@@ -5229,6 +5229,7 @@
   }
   /** GPX 글자 → 코스로 등록(즐겨찾기 코스·기기 파일 공통) */
   function useCourseGpxText(txt, title) {
+    if (window.OutdKakao && window.OutdKakao.isOn()) window.OutdKakao.off(); // 코스 안내는 회전·방향 전환 로직이 있는 OSM 지도로
     var latlngs = parseCourseGpx(txt);
     if (latlngs.length < 2) throw new Error('코스 포인트가 없습니다.');
     hideTurnBig();
@@ -8034,21 +8035,55 @@
       if (it && box) crsDrawPreview(box, it);
     }
   }
+  /** 코스 미리보기 지도: 카카오맵(2026-12-09) — 움직이지 않는 그림. 불러오지 못하면 OpenStreetMap 으로 */
+  function crsKakaoPreview(box, g) {
+    return loadKakaoMaps().then(function (kk) {
+      var M = kk.maps;
+      if (!M.Map) throw new Error('no maps');
+      var ll = g.ll, step = Math.max(1, Math.ceil(ll.length / 1500)), pts = [];
+      for (var i = 0; i < ll.length; i += step) pts.push(ll[i]);
+      if (pts[pts.length - 1] !== ll[ll.length - 1]) pts.push(ll[ll.length - 1]);
+      var P = function (a) { return new M.LatLng(a[0], a[1]); };
+      box.innerHTML = '';
+      var m = new M.Map(box, { center: P(pts[0]), level: 5, draggable: false, scrollwheel: false, disableDoubleClick: true, disableDoubleClickZoom: true, keyboardShortcuts: false });
+      new M.Polyline({ map: m, path: pts.map(P), strokeWeight: 4, strokeColor: '#e11d48', strokeOpacity: 0.9, zIndex: 2 });
+      [[ll[0], '#00b894'], [ll[ll.length - 1], '#111827']].forEach(function (d) {
+        var dot = document.createElement('i');
+        dot.style.cssText = 'display:block;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;background:' + d[1] + ';box-shadow:0 1px 3px rgba(0,0,0,.4)';
+        new M.CustomOverlay({ map: m, position: P(d[0]), content: dot, xAnchor: 0.5, yAnchor: 0.5, zIndex: 3 });
+      });
+      var bd = new M.LatLngBounds();
+      pts.forEach(function (q) { bd.extend(P(q)); });
+      m.setBounds(bd, 14, 14, 14, 14);
+      return { remove: function () { box.innerHTML = ''; } };
+    });
+  }
+  function crsLeafletPreview(box, g) {
+    if (typeof L === 'undefined') throw new Error('no map');
+    box.innerHTML = '';
+    var m = L.map(box, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(m);
+    var line = L.polyline(g.ll, { color: '#e11d48', weight: 4, opacity: 0.9, interactive: false }).addTo(m);
+    L.circleMarker(g.ll[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#00b894', fillOpacity: 1, interactive: false }).addTo(m);
+    L.circleMarker(g.ll[g.ll.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#111827', fillOpacity: 1, interactive: false }).addTo(m);
+    m.fitBounds(line.getBounds(), { padding: [14, 14] });
+    return m;
+  }
   function crsDrawPreview(box, it) {
     box.innerHTML = '<div class="outd-crs__prevmsg">코스맵을 불러오는 중...</div>';
     var key = it.key;
     crsGpx(it.url).then(function (g) {
-      if (crs.open !== key || !box.isConnected || typeof L === 'undefined') return;
-      box.innerHTML = '';
+      if (crs.open !== key || !box.isConnected) return;
       crsDropPreview();
-      var m = L.map(box, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false,
-        doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(m);
-      var line = L.polyline(g.ll, { color: '#e11d48', weight: 4, opacity: 0.9, interactive: false }).addTo(m);
-      L.circleMarker(g.ll[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#00b894', fillOpacity: 1, interactive: false }).addTo(m);
-      L.circleMarker(g.ll[g.ll.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#111827', fillOpacity: 1, interactive: false }).addTo(m);
-      m.fitBounds(line.getBounds(), { padding: [14, 14] });
-      crs.prevMap = m;
+      return crsKakaoPreview(box, g).catch(function () {
+        if (crs.open !== key || !box.isConnected) return null;
+        return crsLeafletPreview(box, g);
+      }).then(function (m) {
+        if (!m) return;
+        if (crs.open !== key || !box.isConnected) { try { m.remove(); } catch (e) {} return; }
+        crs.prevMap = m;
+      });
     }).catch(function (e) {
       if (box.isConnected) box.innerHTML = '<div class="outd-crs__prevmsg">코스맵을 불러오지 못했습니다' + (e && e.message ? '<br><small>' + escHtml(e.message) + '</small>' : '') + '</div>';
     });

@@ -41196,3 +41196,6 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-elev__tk.is-last { transform: translateX(-100%); align-items: flex-end; }
 .cb-elev__tk.is-last::before { left: auto; right: 0; }
 .cb-elev__hint { margin: 2px 0 0; font-size: 10.5px; color: #94a3b8; }
+
+/* 코스 선택 미리보기(카카오맵): 눌러서 안내 시작이 되도록 지도는 클릭을 가로채지 않음 */
+.outd-crs__prevmap, .outd-crs__prevmap * { pointer-events: none; }
