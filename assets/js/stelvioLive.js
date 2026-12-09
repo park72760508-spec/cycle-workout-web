@@ -182,7 +182,7 @@
   }
   function bibHtml(r) {
     return '<div class="sl-bib' + (r.me ? ' is-me' : '') + ' is-' + r.state + '" style="--c:' + r.color + '">' +
-      '<i class="sl-bib__ring"></i><b class="sl-bib__dot">' + esc((r.name || '?').slice(0, 1)) + '</b>' +
+      '<i class="sl-bib__ring"></i><b class="sl-bib__dot"></b>' +
       '<span class="sl-bib__tag">' + esc(r.name) + '</span></div>';
   }
   function shell() {
