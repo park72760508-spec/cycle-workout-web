@@ -175,7 +175,13 @@ function safePostToNative(messageObj) {
     }
 }
 
+/** 심박계 + (파워미터 또는 스마트로라) 연결 = 기본 연결 상태 — 이때는 '연결 중...' 배지를 띄우지 않는다(2026-12-10) */
+function __indivCoreConnected() {
+    var c = window.connectedDevices || {};
+    return !!(c.heartRate && (c.powerMeter || c.trainer));
+}
 function setBluetoothIndividualConnectButtonLabel(connecting) {
+    if (connecting && __indivCoreConnected()) connecting = false;
     var btn = __indivEl('bluetoothConnectBtn');
     if (!btn) return;
     var span = btn.querySelector('span');
@@ -305,7 +311,7 @@ function sendRequestAutoConnectIfInApp() {
 // 자동 연결 성공 시 "연결중" 해제 및 연결 상태 UI 갱신 (앱에서 deviceConnected 이벤트 발송 시)
 if (typeof window.addEventListener === 'function') {
     window.addEventListener('deviceConnected', function (e) {
-        if (window._bluetoothIndividualAutoConnectInProgress) {
+        if (window._bluetoothIndividualAutoConnectInProgress || __indivCoreConnected()) {
             clearBluetoothIndividualAutoConnect();
         } else if (typeof updateBluetoothConnectionStatus === 'function') {
             updateBluetoothConnectionStatus();
@@ -317,8 +323,14 @@ if (typeof window.addEventListener === 'function') {
         if (state === 'connecting') {
             window._bluetoothIndividualAutoConnectInProgress = true;
             setBluetoothIndividualConnectButtonLabel(true);
+            // 앱의 idle 신호가 유실돼도 배지가 끝까지 남지 않게 안전 타이머(앱 한 번 시도 최대 약 53초)
+            if (window._bluetoothIndividualAutoConnectTimeoutId != null) clearTimeout(window._bluetoothIndividualAutoConnectTimeoutId);
+            window._bluetoothIndividualAutoConnectTimeoutId = setTimeout(function () {
+                window._bluetoothIndividualAutoConnectTimeoutId = null;
+                if (window._bluetoothIndividualAutoConnectInProgress) clearBluetoothIndividualAutoConnect();
+            }, 60000);
         } else if (state === 'connected' || state === 'idle') {
-            if (window._bluetoothIndividualAutoConnectInProgress) clearBluetoothIndividualAutoConnect();
+            clearBluetoothIndividualAutoConnect();
             if (state === 'connected' && typeof updateBluetoothConnectionStatus === 'function') updateBluetoothConnectionStatus();
         }
     });

@@ -444,6 +444,8 @@
 
   /** 연결 버튼 문구 + 버튼 옆 상태 표시 (연결중 / 연결). 앱 'connecting' 시 '연결 중...' + 로딩 인디케이터 */
   function setConnectButtonConnectingLabel(connecting) {
+    // 2026-12-10 심박계+파워미터(스마트로라)가 연결돼 있고 끊긴 기기가 없거나 10분 연결 대기가 끝났으면 '연결 중...' 배지를 띄우지 않는다
+    if (connecting && shouldHideConnectingBadge()) connecting = false;
     var mobileBtn = document.getElementById('mobileBluetoothConnectBtn');
     var tsBtn = document.getElementById('trainingScreenBluetoothConnectBtn');
     var label = connecting ? '연결중' : '연결';
@@ -709,6 +711,17 @@
     if (sess && sess.windowMs && Date.now() - sess.start < sess.windowMs) return false;
     return isCoreConnected() && !(sess && Object.keys(sess.drop || {}).length);
   }
+  /** '연결 중...' 배지를 숨겨야 하는 상태: 핵심 기기 연결 완료(끊김 없음) 또는 10분 연결 대기 종료(끊긴 기기 없음) */
+  function shouldHideConnectingBadge() {
+    var s = _acSession;
+    if (s && Object.keys(s.drop || {}).length) return false; // 끊긴 기기 재연결 중에는 표시
+    if (isCoreConnected()) return !(s && s.windowMs && Date.now() - s.start < s.windowMs); // 연결 버튼으로 연 2분 세션은 예외
+    return !!(s && Date.now() - s.start > (s.windowMs || AUTO_CONNECT_WINDOW_MS));
+  }
+  /** 배지가 켜진 채 남은 경우(앱 idle 신호 유실 등) 강제로 정리 */
+  function clearStuckConnectingBadge() {
+    if (global[AUTO_CONNECT_IN_PROGRESS_KEY] && shouldHideConnectingBadge()) clearAutoConnectInProgress();
+  }
   function pendingAutoConnectTypes(sess, inWindow) {
     if (isConnectLogicQuiet(sess)) return [];
     var c = global.connectedDevices || {};
@@ -752,6 +765,7 @@
     var active = getActiveScreenId();
     if (!active || !isTargetScreen(active)) { _screenKillAt = Date.now(); stopAutoConnectSession(true); stopWatchSavedDevices(); return; }
     var c = global.connectedDevices || {};
+    clearStuckConnectingBadge();
     AUTO_CONNECT_ORDER.forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) sess.seen[t] = true; });
     if (isCoreConnected() && !sess.relaxed) { sess.relaxed = true; sendWatchSavedDevices(); } // 완화 설정을 앱에 바로 전달
     else if (!isCoreConnected() && sess.relaxed) { sess.relaxed = false; sendWatchSavedDevices(); }
@@ -764,7 +778,7 @@
       // 끊긴 기기가 있으면 10분이 지나도 계속(연결되면 목록에서 제외)
       Object.keys(sess.drop).forEach(function (t) { if (c[AUTO_CONNECT_TYPE_KEY[t]]) delete sess.drop[t]; });
       var dropAny = Object.keys(sess.drop);
-      if (!inWindow && !dropAny.length) { stopAutoConnectSession(false); return; }
+      if (!inWindow && !dropAny.length) { stopAutoConnectSession(false); if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress(); return; }
       if (isConnectLogicQuiet(sess)) { setAutoConnectWaitingLabel(''); return; }
       if (!global[AUTO_CONNECT_IN_PROGRESS_KEY]) {
         setAutoConnectWaitingLabel(dropAny.length
@@ -1279,6 +1293,12 @@
     if (state === 'connecting') {
       global[AUTO_CONNECT_IN_PROGRESS_KEY] = true;
       if (!(_acSession && _acSession.cur && _acSession.quiet)) setConnectButtonConnectingLabel(true); // 백그라운드 시도는 표시 없음
+      // 앱의 idle 신호가 유실돼도 배지가 끝까지 남지 않게: 앱 한 번 시도(최대 약 53초)보다 길게 안전 타이머
+      if (_autoConnectTimeoutId != null) clearTimeout(_autoConnectTimeoutId);
+      _autoConnectTimeoutId = setTimeout(function () {
+        _autoConnectTimeoutId = null;
+        if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress();
+      }, 60000);
       if (typeof console !== 'undefined' && console.log) {
         console.log('[trainingDashboardBridge] stelvio-auto-connect-state: connecting');
       }
