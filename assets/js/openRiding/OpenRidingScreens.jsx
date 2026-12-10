@@ -13983,7 +13983,7 @@ function OpenRidingDetail(props) {
                             </span>
                           ) : null}
                           {ltMine && !isCancelled ? (
-                            <span className="ml-1">
+                            <span className="ml-auto pl-1 shrink-0">
                               <OpenRidingLivePosSwitch rideId={rideId} ymd={rideYmdHint} name={participantRowName(uid, '나')} />
                             </span>
                           ) : null}

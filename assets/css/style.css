@@ -41264,7 +41264,7 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 .sl__sw { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #3b3f46; }
 .sl__switch { position: relative; width: 50px; height: 28px; border-radius: 14px; border: 0; background: #c4c8ce; cursor: pointer; transition: background .2s; padding: 0; }
 .sl__switch i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: transform .2s; }
-.sl__switch.is-on { background: var(--sl-sig); }
+.sl__switch.is-on { background: #22c55e; }
 .sl__switch.is-on i { transform: translateX(22px); }
 .sl__empty { padding: 18px 6px 10px; display: grid; gap: 6px; text-align: center; }
 .sl__empty b { font-size: 15px; font-weight: 800; }
@@ -41302,7 +41302,7 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 .stl-pos { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: #3b3f46; }
 .stl-pos button { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 0; background: #c4c8ce; padding: 0; cursor: pointer; transition: background .2s; }
 .stl-pos button i { position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
-.stl-pos button.is-on { background: #ff4b2b; } .stl-pos button.is-on i { transform: translateX(16px); }
+.stl-pos button.is-on { background: #22c55e; } .stl-pos button.is-on i { transform: translateX(16px); }
 .stl-pos.is-off { opacity: .5; }
 .stl-livebtn { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px 0 11px; border: 1px solid rgba(22,24,29,.14); border-radius: 10px; background: rgba(255,255,255,.96); color: #16181d; font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 2px 8px rgba(0,0,0,.22); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .stl-livebtn:active { transform: scale(.97); }
