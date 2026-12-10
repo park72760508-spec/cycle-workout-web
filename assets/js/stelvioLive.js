@@ -199,11 +199,44 @@
     if (!url || !f || !g) return Promise.resolve(null);
     return f(url, null, function () { return false; }).then(function (txt) { return txt ? g.parseGpxToTrack(txt) : null; }).catch(function () { return null; });
   }
-  function progressKm(c, lat, lng) {
-    if (!c || !c.latlngs) return null;
-    var best = 1e12, bi = 0, i;
-    for (i = 0; i < c.latlngs.length; i++) { var d = hav(lat, lng, c.latlngs[i][0], c.latlngs[i][1]); if (d < best) { best = d; bi = i; } }
-    return { km: c.distancesKm[bi] || 0, off: best };
+  /* 코스 맵매칭(12-11, 루트맵 길안내 snapToCourse 방식): 코스 선분에 수선을 내려 가장 가까운 점에 아바타를 올린다.
+   * 직전 진행 거리 근처(뒤 300m~앞 4km, 1분 간격 기준)를 먼저 찾고 → 못 찾으면 전체에서 다시 찾음(교차·왕복 코스에서 엉뚱한 구간 방지).
+   * 코스에서 snapM 보다 멀면(코스 이탈) 실제 GPS 위치 그대로 표시. */
+  function projSeg(c, i, lat, lng, kx, ky) {
+    var a = c.latlngs[i - 1], b = c.latlngs[i];
+    var ax = (a[1] - lng) * kx, ay = (a[0] - lat) * ky, bx = (b[1] - lng) * kx, by = (b[0] - lat) * ky;
+    var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    var t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+    var px = ax + dx * t, py = ay + dy * t, k0 = c.distancesKm[i - 1] || 0, k1 = c.distancesKm[i] || k0;
+    return { d: Math.sqrt(px * px + py * py), lat: a[0] + (b[0] - a[0]) * t, lng: a[1] + (b[1] - a[1]) * t, km: k0 + (k1 - k0) * t };
+  }
+  function matchCourse(c, lat, lng, lastKm, acc) {
+    if (!c || !c.latlngs || c.latlngs.length < 2) return null;
+    var ky = 111320, kx = 111320 * Math.cos(lat * Math.PI / 180), n = c.latlngs.length, best = null, i, p;
+    var snapM = Math.max(40, Math.min(90, (acc || 15) * 1.5 + 30));
+    if (lastKm != null) {
+      for (i = 1; i < n; i++) {
+        if ((c.distancesKm[i] || 0) < lastKm - 0.3 || (c.distancesKm[i - 1] || 0) > lastKm + 4) continue;
+        p = projSeg(c, i, lat, lng, kx, ky); if (!best || p.d < best.d) best = p;
+      }
+    }
+    if (!best || best.d > snapM) {
+      var g = null;
+      for (i = 1; i < n; i++) { p = projSeg(c, i, lat, lng, kx, ky); if (!g || p.d < g.d - 0.5) g = p; }
+      if (g && (!best || g.d < best.d - 5)) best = g;
+    }
+    if (!best) return null;
+    best.on = best.d <= snapM;
+    return best;
+  }
+  /** 코스 위 진행 거리(km) → 좌표 */
+  function pointAtKm(c, km) {
+    var d = c.distancesKm, lo = 1, hi = d.length - 1;
+    if (km <= 0) return c.latlngs[0];
+    if (km >= d[hi]) return c.latlngs[hi];
+    while (lo < hi) { var m = (lo + hi) >> 1; if (d[m] < km) lo = m + 1; else hi = m; }
+    var a = c.latlngs[lo - 1], b = c.latlngs[lo], s = d[lo] - d[lo - 1], t = s > 0 ? (km - d[lo - 1]) / s : 0;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   }
   function bibHtml(r) {
     return '<div class="sl-bib' + (r.me ? ' is-me' : '') + ' is-' + r.state + '" style="--c:' + r.color + '">' +
@@ -258,14 +291,31 @@
       var html = bibHtml(r);
       if (!ov) {
         var el = document.createElement('div'); el.innerHTML = html; el.className = 'sl-ov';
-        el.addEventListener('click', function () { V.map.panTo(pos); });
-        ov = V.ovs[r.uid] = { o: new K.CustomOverlay({ position: pos, content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: r.me ? 20 : 10 }), el: el };
+        el.addEventListener('click', function () { if (ov.cur) V.map.panTo(new K.LatLng(ov.cur[0], ov.cur[1])); });
+        ov = V.ovs[r.uid] = { o: new K.CustomOverlay({ position: pos, content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: r.me ? 20 : 10 }), el: el, cur: [r.lat, r.lng], km: r.onCourse ? r.km : null };
         ov.o.setMap(V.map);
-      } else { ov.el.innerHTML = html; ov.o.setPosition(pos); }
+      } else { if (ov.html !== html) ov.el.innerHTML = html; glide(ov, r); }
+      ov.html = html;
     });
     Object.keys(V.ovs).forEach(function (u) {
-      if (!V.riders.some(function (r) { return r.uid === u; })) { V.ovs[u].o.setMap(null); delete V.ovs[u]; }
+      if (!V.riders.some(function (r) { return r.uid === u; })) { if (V.ovs[u].raf) cancelAnimationFrame(V.ovs[u].raf); V.ovs[u].o.setMap(null); delete V.ovs[u]; }
     });
+  }
+  /** 이전 표시 위치 → 새 위치로 1.2초 동안 이동. 둘 다 코스 위면 직선이 아니라 코스 선을 따라(진행 거리 보간) 이동 */
+  function glide(ov, r) {
+    var K = window.kakao.maps, c = V.course, from = ov.cur, k0 = ov.km, k1 = r.onCourse ? r.km : null;
+    var along = c && k0 != null && k1 != null && k1 >= k0 - 0.05 && k1 - k0 < 6;
+    ov.km = k1;
+    if (ov.raf) cancelAnimationFrame(ov.raf);
+    if (!from || (from[0] === r.lat && from[1] === r.lng)) { ov.cur = [r.lat, r.lng]; ov.o.setPosition(new K.LatLng(r.lat, r.lng)); return; }
+    var t0 = performance.now(), D = 1200;
+    var step = function (now) {
+      var t = Math.min(1, (now - t0) / D), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      var p = along ? pointAtKm(c, k0 + (k1 - k0) * e) : [from[0] + (r.lat - from[0]) * e, from[1] + (r.lng - from[1]) * e];
+      ov.cur = p; ov.o.setPosition(new K.LatLng(p[0], p[1]));
+      ov.raf = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    ov.raf = requestAnimationFrame(step);
   }
   function fit() {
     if (!V || !V.map) return;
@@ -283,9 +333,11 @@
       if (allow && allow.indexOf(uid) < 0) return;
       if (v.y && v.y !== V.ctx.ymd) return;
       var age = now - v.ts; if (age > GONE_MS) return;
-      var pr = progressKm(V.course, v.lat, v.lng);
-      out.push({ uid: uid, name: names[uid] || v.n || '참가자', lat: +v.lat, lng: +v.lng, ts: v.ts, spd: v.spd != null ? +v.spd : null,
-        km: pr ? pr.km : null, me: uid === my, state: age > STALE_MS ? 'weak' : 'live', color: COLORS[(V.colorIdx[uid] = V.colorIdx[uid] != null ? V.colorIdx[uid] : Object.keys(V.colorIdx).length) % COLORS.length] });
+      var prev = V.km[uid], pr = matchCourse(V.course, +v.lat, +v.lng, prev, v.acc != null ? +v.acc : null);
+      var on = !!(pr && pr.on);
+      if (on) V.km[uid] = pr.km; else delete V.km[uid];
+      out.push({ uid: uid, name: names[uid] || v.n || '참가자', lat: on ? pr.lat : +v.lat, lng: on ? pr.lng : +v.lng, onCourse: on, ts: v.ts, spd: v.spd != null ? +v.spd : null,
+        km: on ? pr.km : (pr ? pr.km : null), me: uid === my, state: age > STALE_MS ? 'weak' : 'live', color: COLORS[(V.colorIdx[uid] = V.colorIdx[uid] != null ? V.colorIdx[uid] : Object.keys(V.colorIdx).length) % COLORS.length] });
     });
     V.riders = out; V.updated = now; drawMarkers(); render();
     if (!V.fitted && (out.length || V.course)) { V.fitted = true; fit(); }
@@ -311,7 +363,7 @@
     if (!(ctx.participants || []).map(String).includes(me().uid)) { toast('Live 루트맵은 참석 확정자만 볼 수 있어요'); return; }
     close();
     var el = shell(); document.body.appendChild(el); document.body.classList.add('sl-open');
-    V = { ctx: ctx, el: el, map: null, course: null, riders: [], ovs: {}, colorIdx: {}, updated: 0, fitted: false };
+    V = { ctx: ctx, el: el, map: null, course: null, riders: [], ovs: {}, km: {}, colorIdx: {}, updated: 0, fitted: false };
     document.getElementById('slTitle').textContent = ctx.title || 'Live 루트맵';
     render();
     el.addEventListener('click', function (e) {
