@@ -68,7 +68,29 @@
       set: function (fn) { if (fn && !fn.__live) orig = fn; }
     });
   })();
+  /* 앱 네이티브 위치 공유(2026-12-10): 화면이 잠기면 웹이 멈추므로 앱이 직접 1분마다 RTDB 에 저장(아이폰·안드로이드 새 빌드부터) */
+  function liveNative() {
+    var ab = window.AndroidBridge;
+    if (ab && typeof ab.hasLiveShare === 'function' && typeof ab.startLiveShare === 'function') {
+      return { start: function (o) { return ab.startLiveShare(JSON.stringify(o)) !== false; }, stop: function (rm) { try { ab.stopLiveShare(!!rm); } catch (e) {} } };
+    }
+    var rn = window.ReactNativeWebView;
+    if (window.StelvioLiveShareIOS && rn && rn.postMessage) {
+      var post = function (o) { rn.postMessage(JSON.stringify(Object.assign({ type: 'STELVIO_LIVE_SHARE' }, o))); };
+      return { start: function (o) { post(Object.assign({ cmd: 'start' }, o)); return true; }, stop: function (rm) { post({ cmd: 'stop', remove: !!rm }); } };
+    }
+    return null;
+  }
+  function liveNativeStart(c) {
+    var n = liveNative(), u = me();
+    if (!n || !u || !u.refreshToken) return false;
+    var key = '';
+    try { key = (window.authV9 && window.authV9.app && window.authV9.app.options.apiKey) || ''; } catch (e) {}
+    if (!key) return false;
+    try { return n.start({ rideId: c.rideId, uid: c.uid, ymd: c.ymd, name: String(c.name || '').slice(0, 20), refreshToken: u.refreshToken, apiKey: key, db: DB }); } catch (e) { return false; }
+  }
   function nativeStart() {
+    if (sh.liveNative) return; // 앱이 직접 저장 중이면 루트맵용 백그라운드 위치는 켜지 않음
     var ios = iosBridge(), ab = nativeAb();
     try {
       if (ios) { ios.postMessage({ cmd: 'start' }); sh.nativeOn = true; }
@@ -109,6 +131,7 @@
   }
   function beginShare(ctx) {
     sh.ctx = ctx; sh.last = null;
+    sh.liveNative = liveNativeStart(ctx);
     nativeStart();
     if (navigator.geolocation && !sh.watch) {
       sh.watch = navigator.geolocation.watchPosition(function (p) {
@@ -123,6 +146,8 @@
     clearInterval(sh.timer); sh.timer = null;
     if (sh.watch != null && navigator.geolocation) { try { navigator.geolocation.clearWatch(sh.watch); } catch (e) {} }
     sh.watch = null; nativeStop(); sh.ctx = null; sh.last = null;
+    if (sh.liveNative || liveNative()) { var n = liveNative(); if (n) n.stop(removeRemote !== false); }
+    sh.liveNative = false;
     try { localStorage.removeItem(LS); } catch (e) {}
     if (removeRemote !== false && c && c.rideId && c.uid) {
       token().then(function (t) { return fetch(node(c.rideId, c.uid) + '?auth=' + encodeURIComponent(t), { method: 'DELETE', keepalive: true }); }).catch(function () {});
