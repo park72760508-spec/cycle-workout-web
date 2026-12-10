@@ -238,12 +238,13 @@
     } else {
       h += '<ol class="sl__rows">' + list.map(function (r) {
         var pct = total && r.km != null ? Math.max(0, Math.min(100, r.km / total * 100)) : null;
-        return '<li class="sl__row is-' + r.state + (r.me ? ' is-me' : '') + '" data-sl="go" data-uid="' + esc(r.uid) + '" style="--c:' + r.color + '">' +
+        var sep = '<u></u>';
+        return '<li class="sl__row is-' + r.state + (r.me ? ' is-me' : '') + '" data-sl="go" data-uid="' + esc(r.uid) + '" style="--c:' + r.color + (pct != null ? ';--p:' + pct.toFixed(1) + '%' : '') + '">' +
           '<span class="sl-bib is-' + r.state + '"><i class="sl-bib__ring"></i><b class="sl-bib__dot"></b></span>' +
-          '<div class="sl__who"><strong>' + esc(r.name) + (r.me ? ' <em>나</em>' : '') + '</strong>' +
-          '<span class="sl__meta">' + (r.state === 'live' ? '실시간' : r.state === 'weak' ? '신호 약함' : '마지막 위치') + ' · ' + ago(r.ts) + (r.spd != null ? ' · ' + Math.round(r.spd) + 'km/h' : '') + '</span>' +
-          (pct != null ? '<span class="sl__track"><i style="left:' + pct.toFixed(1) + '%"></i></span>' : '') + '</div>' +
-          '<div class="sl__km">' + (r.km != null ? '<b>' + r.km.toFixed(1) + '</b><small>km</small>' : '') + '</div></li>';
+          '<div class="sl__who"><div class="sl__l1"><strong>' + esc(r.name) + (r.me ? ' <em>나</em>' : '') + '</strong>' + sep +
+          '<span class="sl__st">' + (r.state === 'live' ? '실시간' : '신호 약함') + '</span>' + sep + '<span>' + ago(r.ts) + '</span>' +
+          (r.km != null ? '<b>' + r.km.toFixed(1) + 'km</b>' : '') + '</div>' +
+          (pct != null ? '<span class="sl__track"><i style="left:' + pct.toFixed(1) + '%"></i></span>' : '<span class="sl__track"></span>') + '</div></li>';
       }).join('') + '</ol>';
     }
     board.innerHTML = h;
