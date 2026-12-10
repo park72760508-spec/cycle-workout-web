@@ -120,7 +120,7 @@
   }
   function push() {
     var c = sh.ctx; if (!c) return Promise.resolve();
-    if (today() !== c.ymd) { stopShare(true); toast('모임 날짜가 지나 STELVIO Live 위치 공유를 종료했어요'); return Promise.resolve(); }
+    if (today() !== c.ymd) { stopShare(true); toast('모임 날짜가 지나 Live 루트맵 위치 공유를 종료했어요'); return Promise.resolve(); }
     return Promise.all([freshFix(), token()]).then(function (r) {
       var f = r[0]; if (!f) return;
       var body = { lat: +f.lat.toFixed(6), lng: +f.lng.toFixed(6), ts: Date.now(), n: String(c.name || '').slice(0, 20), y: c.ymd };
@@ -292,7 +292,7 @@
   }
   function poll() {
     if (!V) return;
-    if (today() !== V.ctx.ymd) { close(); toast('STELVIO Live가 종료됐어요(모임 날짜 경과)'); return; }
+    if (today() !== V.ctx.ymd) { close(); toast('Live 루트맵이 종료됐어요(모임 날짜 경과)'); return; }
     token().then(function (t) { return fetch(node(V.ctx.rideId) + '?auth=' + encodeURIComponent(t), { cache: 'no-store' }); })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (V) applyData(j || {}); }).catch(function () {});
@@ -306,13 +306,13 @@
   /** ctx = { rideId, ymd, title, gpxUrl, participants:[uid], names:{uid:이름}, myName } */
   function open(ctx) {
     if (!ctx || !ctx.rideId) return;
-    if (today() !== ctx.ymd) { toast('STELVIO Live는 모임 당일에만 열려요'); return; }
+    if (today() !== ctx.ymd) { toast('Live 루트맵은 모임 당일에만 열려요'); return; }
     if (!me()) { toast('로그인 후 사용할 수 있어요'); return; }
-    if (!(ctx.participants || []).map(String).includes(me().uid)) { toast('STELVIO Live는 참석 확정자만 볼 수 있어요'); return; }
+    if (!(ctx.participants || []).map(String).includes(me().uid)) { toast('Live 루트맵은 참석 확정자만 볼 수 있어요'); return; }
     close();
     var el = shell(); document.body.appendChild(el); document.body.classList.add('sl-open');
     V = { ctx: ctx, el: el, map: null, course: null, riders: [], ovs: {}, colorIdx: {}, updated: 0, fitted: false };
-    document.getElementById('slTitle').textContent = ctx.title || 'STELVIO Live';
+    document.getElementById('slTitle').textContent = ctx.title || 'Live 루트맵';
     render();
     el.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-sl]'); if (!b || !V) return;

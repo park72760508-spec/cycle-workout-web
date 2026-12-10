@@ -3106,7 +3106,7 @@ function OpenRidingLivePosSwitch(props) {
     }).then(function () { setBusy(false); });
   }
   return (
-    <span className={'stl-pos' + (isDay || on ? '' : ' is-off')} title="켜면 1분마다 내 위치가 STELVIO Live 지도에 표시돼요(모임 당일만)">
+    <span className={'stl-pos' + (isDay || on ? '' : ' is-off')} title="켜면 1분마다 내 위치가 Live 루트맵 지도에 표시돼요(모임 당일만)">
       위치
       <button type="button" className={on ? 'is-on' : ''} role="switch" aria-checked={on} disabled={busy} onClick={toggle} aria-label="내 위치 공유"><i /></button>
     </span>
@@ -3618,7 +3618,10 @@ function OpenRidingGpxCoursePanel(props) {
   if (loadState.status === 'empty' || loadState.status === 'idle') {
     if (!showEmpty) return null;
     return (
-      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/90 px-3 py-6 text-center open-riding-gpx-empty-hint space-y-1.5">
+      <div className={'rounded-xl border border-dashed border-slate-200 bg-slate-50/90 px-3 text-center open-riding-gpx-empty-hint space-y-1.5 relative ' + (props.overlayTopRight ? 'pt-12 pb-6' : 'py-6')}>
+        {props.overlayTopRight ? (
+          <div className="absolute" style={{ top: '10px', right: '10px', zIndex: 12 }}>{props.overlayTopRight}</div>
+        ) : null}
         <p className="m-0">등록된 코스가 없습니다.</p>
         <p className="m-0">GPX파일을 업로드하면 지도와 고도표가 표시됩니다.</p>
       </div>
@@ -3653,7 +3656,7 @@ function OpenRidingGpxCoursePanel(props) {
         {/* toggle: 외부 stacking context z-10 → Leaflet wrapper(z-0) 전체보다 위 */}
         <div
           className="absolute pointer-events-none flex flex-col gap-1 open-riding-gpx-map-interact-toggle-wrap"
-          style={{ top: '4.75rem', left: '10px', zIndex: 10 }}
+          style={{ top: kakaoOk === false ? '4.75rem' : '10px', left: '10px', zIndex: 10 }}
         >
           <div
             className="pointer-events-auto flex rounded-md border border-slate-300/90 bg-white shadow-md overflow-hidden text-[11px] font-bold select-none"
@@ -13845,21 +13848,21 @@ function OpenRidingDetail(props) {
         >
           {ride.course ? <p className="text-sm text-slate-800 whitespace-pre-wrap m-0">{ride.course}</p> : null}
           <OpenRidingGpxCoursePanel gpxUrl={ride.gpxUrl != null ? String(ride.gpxUrl) : ''} file={null} storage={storage} showEmptyMessage={true}
-            overlayTopRight={ride.gpxUrl && !isCancelled && isConfirmedParticipant && typeof window !== 'undefined' ? (
+            overlayTopRight={!isCancelled && isConfirmedParticipant && typeof window !== 'undefined' ? (
             <button
               type="button"
               className={'stl-livebtn' + (liveTrackRideDay ? '' : ' is-off')}
               onClick={function () {
-                if (!liveTrackRideDay) { window.alert('STELVIO Live는 모임 당일에만 열려요.'); return; }
+                if (!liveTrackRideDay) { window.alert('Live 루트맵은 모임 당일에만 열려요.'); return; }
                 var nm = {};
                 parts.forEach(function (u) { nm[String(u)] = participantRowName(u, '참가자'); });
                 window.StelvioLive && window.StelvioLive.open({
-                  rideId: rideId, ymd: rideYmdHint, title: ride.title || '', gpxUrl: String(ride.gpxUrl),
+                  rideId: rideId, ymd: rideYmdHint, title: ride.title || '', gpxUrl: ride.gpxUrl ? String(ride.gpxUrl) : '',
                   participants: parts.map(String), names: nm, myName: userId ? participantRowName(userId, '나') : ''
                 });
               }}
             >
-              <i aria-hidden />STELVIO Live
+              <i aria-hidden />Live 루트맵
             </button>
           ) : null} />
           {ride.gpxUrl ? (
@@ -13882,7 +13885,7 @@ function OpenRidingDetail(props) {
               type="button"
               className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold px-4 py-2.5 shadow-sm"
               onClick={function () {
-                window.openOutdoorRide({ gpxUrl: String(ride.gpxUrl), title: ride.title || '', rideId: rideId });
+                window.openOutdoorRide({ gpxUrl: ride.gpxUrl ? String(ride.gpxUrl) : '', title: ride.title || '', rideId: rideId });
               }}
             >
               <span aria-hidden>🚴</span> 이 코스로 아웃도어 라이딩

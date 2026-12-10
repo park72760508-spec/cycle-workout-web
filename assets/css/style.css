@@ -41248,7 +41248,9 @@ body.sl-open { overflow: hidden; }
 
 .sl__fab { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 62px); z-index: 5; }
 .sl__fab button { width: 42px; height: 42px; border-radius: 14px; border: 0; background: var(--sl-paper); color: var(--sl-ink); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.24); cursor: pointer; }
-.sl { --sl-nav: calc(16px + env(safe-area-inset-bottom, 0px) + var(--open-riding-glass-nav-inner-pad-y, 8px) * 2 + var(--open-riding-glass-nav-row-min, 47px) + 14px); }
+/* 12-11: Live 루트맵에서는 하단 네비게이션 바를 숨기고 그 자리에 참석자 목록 */
+.sl { --sl-nav: calc(8px + env(safe-area-inset-bottom, 0px)); }
+body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNavRoot { display: none !important; }
 
 .sl__sheet { position: absolute; left: 0; right: 0; bottom: var(--sl-nav); z-index: 6; max-height: calc(100% - var(--sl-nav) - 84px); display: flex; flex-direction: column; background: var(--sl-paper); border-radius: 22px; margin: 0 8px; box-shadow: 0 -6px 28px rgba(0,0,0,.26); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
 .sl__sheet.is-min { transform: translateY(calc(100% - 66px)); }
