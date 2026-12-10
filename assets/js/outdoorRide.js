@@ -5229,7 +5229,6 @@
   }
   /** GPX 글자 → 코스로 등록(즐겨찾기 코스·기기 파일 공통) */
   function useCourseGpxText(txt, title) {
-    if (window.OutdKakao && window.OutdKakao.isOn()) window.OutdKakao.off(); // 코스 안내는 회전·방향 전환 로직이 있는 OSM 지도로
     var latlngs = parseCourseGpx(txt);
     if (latlngs.length < 2) throw new Error('코스 포인트가 없습니다.');
     hideTurnBig();

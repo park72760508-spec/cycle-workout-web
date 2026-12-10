@@ -41171,17 +41171,15 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 }
 
 /* ===== 루트맵 지도 선택(OpenStreetMap / 카카오맵) 2026-12-08 ===== */
-#outdoorRideScreen .outd-kakao { position: absolute; inset: 0; z-index: 2; background: #e5e3df; }
-#outdoorRideScreen .outd-map-wrap.is-kakao .outd-map-rot { visibility: hidden; }
-#outdoorRideScreen .outd-map-wrap.is-kakao .outd-compass,
-#outdoorRideScreen .outd-map-wrap.is-kakao .outd-attrib { display: none; }
-#outdoorRideScreen .outd-mapsel { position: absolute; right: 8px; bottom: 104px; z-index: 600; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(255, 255, 255, .94); color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
+/* 12-11: 카카오맵은 회전판 안 Leaflet 지도 아래 바탕 지도(크기·배율·회전은 outdoorKakaoMap.js 가 맞춤) */
+#outdoorRideScreen .outd-kakao { position: absolute; left: 50%; top: 50%; z-index: 0; pointer-events: none; transform-origin: 50% 50%; background: #f2efe9; }
+#outdoorRideScreen .outd-map-wrap.is-kakao .outd-map,
+#outdoorRideScreen .outd-map-wrap.is-kakao .outd-map.leaflet-container { background: transparent; }
+#outdoorRideScreen .outd-mapsel { position: absolute; left: 8px; right: auto; bottom: 206px; z-index: 600; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(255, 255, 255, .94); color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
 #outdoorRideScreen .outd-mapsel span { font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: -.2px; }
 #outdoorRideScreen .outd-mapsel.is-kakao { background: #fee500; color: #191919; }
 #outdoorRideScreen .outd-mapsel:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
 .outd-kmk, .outd-kdot { pointer-events: auto; }
-#outdoorRideScreen .outd-map-wrap.is-kakao .outd-subway-btn,
-#outdoorRideScreen .outd-map-wrap.is-kakao .outd-bus-btn { display: none !important; }
 
 /* 코스맵 그리기 고도표: 최고 고도 숫자 + X축 거리 눈금 (2026-12-08) */
 .cb-elev__peak { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #7c3aed; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); pointer-events: none; }
