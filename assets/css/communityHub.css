@@ -54,7 +54,7 @@
 .ch-course__km small { font-size: 12px; font-weight: 700; margin-left: 1px; }
 
 /* 매물: 사진 레일 */
-.ch-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
+.ch-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
 .ch-rail::-webkit-scrollbar { display: none; }
 .ch-item { flex: none; width: 150px; scroll-snap-align: start; text-align: left; background: var(--ch-card); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 16px rgba(30, 60, 110, .08); }
 .ch-item__img { display: block; width: 100%; height: 120px; object-fit: cover; background: #e9eff6; }
