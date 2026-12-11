@@ -1,11 +1,7 @@
--- 커뮤니티 > 대회 신청: 국내 대회 정보 자동 수집(Claude) + 관리자 승인 + 접수 시작 알림
--- 흐름: pg_cron(매일 06:00 KST) → Edge Function race-collector → 수집 사이트(race_sources) 본문을 Claude 로 대회 목록 추출
---      → external_races(pending) → 관리자가 커뮤니티에서 승인 → 대회 목록(월별 카드)에 표시
--- Claude 키: 루트맵 메뉴 'API 인증키'에서 'Anthropic Claude' 항목으로 저장(Vault apikey_anthropic)
+-- 커뮤니티 > 대회 신청: 국내 대회 정보 수집(Claude) + 관리자 승인 + 접수 시작 알림
+-- 흐름: 관리자 브라우저 → Edge Function race-collector(수집 사이트 본문 가져오기) → 환경설정에 저장된 Claude 키로 대회 목록 추출
+--      → fn_race_admin_ingest → external_races(pending) → 관리자가 커뮤니티에서 승인 → 대회 목록(월별 카드)에 표시
 -- 모든 표는 RLS 켜고 정책 없음 — 읽기·쓰기는 아래 RPC(SECURITY DEFINER)로만.
-
-INSERT INTO public.api_key_registry (name, label) VALUES ('anthropic', 'Anthropic Claude(대회 정보 수집)')
-ON CONFLICT (name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.race_sources (
   id          bigserial PRIMARY KEY,
@@ -163,7 +159,6 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public 
 BEGIN
   IF NOT fn_is_admin() THEN RETURN jsonb_build_object('success', false, 'error', '관리자만 볼 수 있습니다.'); END IF;
   RETURN jsonb_build_object('success', true,
-    'claude_key', EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'apikey_anthropic'),
     'items', coalesce((SELECT jsonb_agg(row_to_json(s)::jsonb ORDER BY s.id) FROM race_sources s), '[]'::jsonb));
 END $$;
 
@@ -198,12 +193,13 @@ BEGIN
   RETURN jsonb_build_object('success', FOUND);
 END $$;
 
--- ── 수집 작업(Edge Function, service_role 전용) ─────────────────
+-- ── 수집 저장(관리자 브라우저가 Claude 로 뽑은 결과) ─────────────────
 -- p_items: [{title, sport, race_date, region, reg_open, reg_close, url}] — 지난 대회·형식 오류는 버리고 새 대회만 대기열에
-CREATE OR REPLACE FUNCTION public.fn_race_ingest(p_source_id bigint, p_items jsonb, p_error text DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.fn_race_admin_ingest(p_source_id bigint, p_items jsonb, p_error text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE e jsonb; v_date date; v_sport text; v_new int := 0; v_title text; v_id bigint;
 BEGIN
+  IF NOT fn_is_admin() THEN RETURN jsonb_build_object('success', false, 'error', '관리자만 할 수 있습니다.'); END IF;
   FOR e IN SELECT * FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_items) = 'array' THEN p_items ELSE '[]'::jsonb END) LOOP
     BEGIN
       v_date := (e->>'race_date')::date;
@@ -227,21 +223,8 @@ END $$;
 REVOKE ALL ON FUNCTION public.fn_race_list(), public.fn_race_alarm_toggle(bigint), public.fn_race_alarm_due(),
   public.fn_race_admin_pending(), public.fn_race_admin_review(bigint, boolean, jsonb), public.fn_race_admin_hide(bigint),
   public.fn_race_sources_list(), public.fn_race_source_save(jsonb), public.fn_race_source_delete(bigint),
-  public.fn_race_ingest(bigint, jsonb, text) FROM PUBLIC, anon;
+  public.fn_race_admin_ingest(bigint, jsonb, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.fn_race_list(), public.fn_race_alarm_toggle(bigint), public.fn_race_alarm_due(),
   public.fn_race_admin_pending(), public.fn_race_admin_review(bigint, boolean, jsonb), public.fn_race_admin_hide(bigint),
-  public.fn_race_sources_list(), public.fn_race_source_save(jsonb), public.fn_race_source_delete(bigint) TO authenticated;
-REVOKE ALL ON FUNCTION public.fn_race_ingest(bigint, jsonb, text) FROM authenticated;
-GRANT EXECUTE ON FUNCTION public.fn_race_ingest(bigint, jsonb, text) TO service_role;
-
--- 매일 06:00 KST(21:00 UTC) 수집 — 인증은 중고랜드 배송 조회와 같은 cron 비밀값(x-cron-secret)
-SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'race-collector-daily';
-SELECT cron.schedule('race-collector-daily', '0 21 * * *', $cmd$
-  SELECT net.http_post(
-    url := 'https://eacrwhtbdqanaxpicqsm.supabase.co/functions/v1/race-collector',
-    headers := jsonb_build_object('Content-Type', 'application/json',
-      'x-cron-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'market_cron_auth_token' LIMIT 1)),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 300000
-  );
-$cmd$);
+  public.fn_race_sources_list(), public.fn_race_source_save(jsonb), public.fn_race_source_delete(bigint),
+  public.fn_race_admin_ingest(bigint, jsonb, text) TO authenticated;
