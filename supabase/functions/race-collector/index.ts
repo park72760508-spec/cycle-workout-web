@@ -125,7 +125,13 @@ Deno.serve(async (req) => {
     let note: string | null = null;
     let items: Record<string, string>[] = [];
     try {
-      const r = await fetch(s.url, { headers: { "User-Agent": "Mozilla/5.0 (STELVIO race calendar)" }, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(s.url, { headers: {
+        // 일부 사이트(thebike.co.kr 등)는 봇 UA 를 403 으로 막아 일반 브라우저처럼 요청
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+        "Referer": new URL(s.url).origin + "/",
+      }, signal: AbortSignal.timeout(20000) });
       if (!r.ok) throw new Error("페이지를 열지 못했어요(HTTP " + r.status + ")");
       let text = pageText(await r.text(), s.url);
       if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요");
