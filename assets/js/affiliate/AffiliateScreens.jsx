@@ -1958,9 +1958,21 @@ function AffiliateApp(props) {
 
   var isAdmin = affiliateIsAdminGrade();
 
-  var _view = useState('list');
+  /* 커뮤니티 제휴할인 목록에서 제휴사를 눌러 들어온 경우: 목록을 건너뛰고 바로 할인 내용(Strava 확인은 목록 클릭과 동일) */
+  var _direct = useState(function () {
+    var id = window.__affiliateOpenDetailId; window.__affiliateOpenDetailId = null;
+    if (!id) return null;
+    if (!affiliateShouldSkipStravaCheck() && !affiliateIsStravaConnected() && !affiliateIsAdminGrade()) {
+      setTimeout(function () { if (typeof window.showAffiliateConnectAlert === 'function') window.showAffiliateConnectAlert(); }, 300);
+      return null;
+    }
+    window.__affiliateDirectDetail = true;
+    return id;
+  });
+  var directId = _direct[0];
+  var _view = useState(directId ? 'detail' : 'list');
   var view = _view[0]; var setView = _view[1];
-  var _detailId = useState(null);
+  var _detailId = useState(directId);
   var detailId = _detailId[0]; var setDetailId = _detailId[1];
   var _editId = useState(null);
   var editId = _editId[0]; var setEditId = _editId[1];
@@ -1971,7 +1983,11 @@ function AffiliateApp(props) {
     : '제휴사';
 
   function goBack() {
-    if (view === 'detail') { setDetailId(null); setView('list'); }
+    if (view === 'detail') {
+      // 커뮤니티에서 바로 들어온 상세는 뒤로가기 = 커뮤니티, 제휴사 목록에서 들어온 상세는 목록으로
+      if (window.__affiliateDirectDetail && window.__affiliateFromHub && typeof window.openCommunityHub === 'function') { window.openCommunityHub(); return; }
+      setDetailId(null); setView('list');
+    }
     else if (view === 'create' || view === 'edit') { setEditId(null); setView(detailId ? 'detail' : 'list'); }
     else {
       // 목록에서 뒤로: 커뮤니티에서 들어왔으면 커뮤니티로, 아니면 프로필 화면으로 복귀

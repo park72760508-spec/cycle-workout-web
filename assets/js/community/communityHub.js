@@ -544,8 +544,12 @@
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'course') {
         openCourse(a.dataset.id);
+      } else if (a.dataset.act === 'affd') {
+        window.__affiliateFromHub = true; window.__affiliateOpenDetailId = a.dataset.id;
+        if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
+        else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
       } else if (a.dataset.act === 'affl') {
-        window.__affiliateFromHub = true;
+        window.__affiliateFromHub = true; window.__affiliateOpenDetailId = null;
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
       } else if (a.dataset.act === 'comp') {
@@ -883,15 +887,22 @@
       }).catch(function () { state.cache.affs = []; }).then(function () { renderBody(); });
     })();
   }
+  // 제휴 화면의 할인 배지(빨간 12각 별 + 흰 'N% OFF')와 같은 모양
+  function affBadge(d) {
+    var pts = [], i, r, ang;
+    for (i = 0; i < 24; i++) { ang = i * Math.PI / 12 - Math.PI / 2; r = i % 2 ? 39 : 49; pts.push((50 + r * Math.cos(ang)).toFixed(2) + ',' + (50 + r * Math.sin(ang)).toFixed(2)); }
+    return '<span class="ch-aff__badge" aria-label="' + d + '% 할인"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M' + pts.join('L') + 'Z" fill="#dc2626"/></svg>' +
+      '<span><b>' + d + '%</b><i>OFF</i></span></span>';
+  }
   function affsHtml(list, max) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
     if (!list.length) return '<div class="ch-empty">진행 중인 제휴할인이 없습니다.</div>';
     return list.slice(0, max).map(function (a) {
       var d = parseInt(a.discount, 10), reg = (a.regions || []).slice(0, 2).join(' · ');
-      return '<button type="button" class="ch-course ch-aff" data-act="affl">' +
+      return '<button type="button" class="ch-course ch-aff" data-act="affd" data-id="' + esc(a.id) + '">' +
         '<span class="ch-course__ico ch-aff__logo">' + (a.photoUrl ? '<img src="' + esc(a.photoUrl) + '" alt="" loading="lazy" decoding="async" />' : esc(String(a.name || '?').charAt(0))) + '</span>' +
         '<span><strong>' + esc(a.name || '제휴사') + '</strong><small>' + esc(reg || '전국') + '</small></span>' +
-        (d > 0 ? '<span class="ch-aff__off">' + d + '%<small>OFF</small></span>' : '<span></span>') + '</button>';
+        (d > 0 ? affBadge(d) : '<span></span>') + '</button>';
     }).join('');
   }
 

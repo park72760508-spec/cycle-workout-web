@@ -260,3 +260,8 @@
 .ch-aff__logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .ch-aff__off { font-size: 18px; font-weight: 800; color: #e11d48; text-align: right; letter-spacing: -.03em; }
 .ch-aff__off small { font-size: 10.5px; font-weight: 800; color: #e11d48; margin-left: 2px; }
+.ch-aff__badge { position: relative; width: 48px; height: 48px; flex: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .25)); }
+.ch-aff__badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ch-aff__badge > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.ch-aff__badge b { font-size: 13px; font-weight: 900; }
+.ch-aff__badge i { font-size: 9px; font-style: normal; margin-top: 1px; letter-spacing: .06em; }
