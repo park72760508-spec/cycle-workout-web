@@ -410,7 +410,21 @@
   // 수동: 연결 버튼 클릭 시 목록(드롭다운) 유지, 목록에서 기기 클릭 시만 상세 연결 흐름.
 
   /** 연결 버튼 왼쪽에 '연결 중...' + 로딩 인디케이터 표시 (O 연결중,, [연결 버튼] 형태) */
+  /** 2026-12-11 심박계 + (파워미터 | 스마트로라) 연결 중에는 '연결 중...'·대기 배지를 모두 숨김(끊긴 부가 기기 재연결·세션 상태와 무관) */
+  function hideAllConnectBadges() {
+    var list = document.querySelectorAll('.stelvio-auto-connect-status-wrap');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].style.display !== 'none') list[i].style.display = 'none';
+      var t = list[i].querySelector('.stelvio-auto-connect-status'); if (t && t.textContent) t.textContent = '';
+    }
+    var btns = document.querySelectorAll('.auto-connecting');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.remove('auto-connecting');
+      var sp = btns[j].querySelector('span'); if (sp && sp.textContent === '연결중') sp.textContent = '연결';
+    }
+  }
   function setAutoConnectStatusNextToButton(buttonEl, show, text) {
+    if (show && isCoreConnected()) { show = false; hideAllConnectBadges(); }
     if (!buttonEl || !buttonEl.parentNode) return;
     var statusId = buttonEl.id ? 'stelvio-auto-connect-wrap-' + buttonEl.id : null;
     var wrapEl = statusId ? document.getElementById(statusId) : buttonEl.parentNode.querySelector('.stelvio-auto-connect-status-wrap');
@@ -713,6 +727,7 @@
   }
   /** '연결 중...' 배지를 숨겨야 하는 상태: 핵심 기기 연결 완료(끊김 없음) 또는 10분 연결 대기 종료(끊긴 기기 없음) */
   function shouldHideConnectingBadge() {
+    if (isCoreConnected()) return true;
     var s = _acSession;
     if (s && Object.keys(s.drop || {}).length) return false; // 끊긴 기기 재연결 중에는 표시
     if (isCoreConnected()) return !(s && s.windowMs && Date.now() - s.start < s.windowMs); // 연결 버튼으로 연 2분 세션은 예외
@@ -720,6 +735,7 @@
   }
   /** 배지가 켜진 채 남은 경우(앱 idle 신호 유실 등) 강제로 정리 */
   function clearStuckConnectingBadge() {
+    if (isCoreConnected()) { hideAllConnectBadges(); if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress(); return; }
     if (global[AUTO_CONNECT_IN_PROGRESS_KEY] && shouldHideConnectingBadge()) clearAutoConnectInProgress();
   }
   function pendingAutoConnectTypes(sess, inWindow) {
@@ -759,6 +775,7 @@
     if (!global[AUTO_CONNECT_IN_PROGRESS_KEY]) setAutoConnectWaitingLabel('');
   }
   function tickAutoConnectSession() {
+    clearStuckConnectingBadge();
     var sess = _acSession;
     if (!sess) return;
     var now = Date.now();
@@ -1649,6 +1666,8 @@
     } catch (err) { /* no-op */ }
   }
   setInterval(hrWatchdogTick, 5000);
+  // 2026-12-11 세션이 없어도(10분 경과·조용 모드) 핵심 기기 연결 상태면 남은 '연결 중...' 배지를 정리
+  setInterval(function () { try { clearStuckConnectingBadge(); } catch (e) {} }, 2000);
 
   function tryInterceptConnectButton() {
     if (!isAppEnvironmentNow()) return;

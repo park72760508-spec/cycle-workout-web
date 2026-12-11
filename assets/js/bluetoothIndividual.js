@@ -182,6 +182,7 @@ function __indivCoreConnected() {
 }
 function setBluetoothIndividualConnectButtonLabel(connecting) {
     if (connecting && __indivCoreConnected()) connecting = false;
+    if (!connecting || __indivCoreConnected()) { document.querySelectorAll('.stelvio-auto-connect-status-wrap').forEach(function (w) { if (__indivCoreConnected()) w.style.display = 'none'; }); }
     var btn = __indivEl('bluetoothConnectBtn');
     if (!btn) return;
     var span = btn.querySelector('span');
