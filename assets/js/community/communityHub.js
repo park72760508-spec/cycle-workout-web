@@ -7,7 +7,6 @@
 
   var SERVICE_URL = '../market/marketService.js?v=20261023thumb'; // marketScreen.js와 같은 모듈(캐시 공유)
   var TABS = [
-    { id: 'all', cls: '', label: '전체', sub: '오늘 올라온 것 모아보기', img: 'assets/img/community.png' },
     { id: 'cycle', cls: 'cycle', label: 'CYCLE', sub: '라이딩 · 업힐 · 장비', img: 'assets/img/cycling.png' },
     { id: 'run', cls: 'run', label: 'RUN', sub: '러닝 · 대회 · 신발', img: 'assets/img/running.png' },
     { id: 'route', cls: 'route', label: '루트맵', sub: '코스 · 내비 · 대중교통', mask: true },
@@ -61,7 +60,7 @@
         else if (typeof window.showScreen === 'function') window.showScreen('marketHomeScreen');
         return;
       }
-      state.tab = b.dataset.tab;
+      state.tab = state.tab === b.dataset.tab ? 'all' : b.dataset.tab; // 선택된 타일을 다시 누르면 전체
       renderLounge();
       renderBody();
     });
