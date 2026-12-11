@@ -554,6 +554,8 @@
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
         window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: null } }));
+      } else if (a.dataset.act === 'race-sport') {
+        state.raceSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.openMonth = null; renderBody();
       } else if (a.dataset.act === 'race-month') {
         state.openMonth = state.openMonth === a.dataset.key ? null : a.dataset.key; renderBody();
       } else if (a.dataset.act === 'race-open') {
@@ -885,7 +887,7 @@
     return '일정 확인';
   }
   // STELVIO 대회 + 외부 대회 → 월별 카드(누르면 펼침)
-  function racesHtml(sport, maxMonths) {
+  function racesHtml(sport) {
     if (!state.cache.comps || !state.cache.races) return '<div class="ch-empty">불러오는 중…</div>';
     var rows = [];
     state.cache.comps.forEach(function (c) {
@@ -895,19 +897,21 @@
       rows.push({ k: 'ext', id: r.id, sport: r.sport === 'cycle' ? 'CYCLE' : 'RUN', title: r.title, ms: dayMs(r.race_date), place: r.region || '', st: extStatus(r), url: r.url, alarm: r.alarm, canAlarm: !!r.reg_open && Date.now() < dayMs(r.reg_open) });
     });
     rows = rows.filter(function (x) { return x.ms != null && (!sport || x.sport === sport); }).sort(function (a, b) { return a.ms - b.ms; });
-    if (!rows.length) return '<div class="ch-empty">개최 대회가 없습니다.</div>';
-    var months = [], by = {};
+    // 이번 달부터 12개월(예: 12월이면 12월~다음 해 11월) — 대회 없는 달도 카드로 보여 줌
+    var months = [], by = {}, now = new Date();
+    for (var i = 0; i < 12; i++) { var m0 = new Date(now.getFullYear(), now.getMonth() + i, 1), k0 = m0.getFullYear() + '-' + (m0.getMonth() + 1); months.push(k0); by[k0] = []; }
+    var from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     rows.forEach(function (x) {
+      if (x.ms < from) return;
       var d = new Date(x.ms), key = d.getFullYear() + '-' + (d.getMonth() + 1);
-      if (!by[key]) { by[key] = []; months.push(key); }
-      by[key].push(x);
+      if (by[key]) by[key].push(x);
     });
-    return '<div class="ch-mons">' + months.slice(0, maxMonths).map(function (key) {
-      var list = by[key], open = state.openMonth === key, ym = key.split('-');
+    return '<div class="ch-mons">' + months.map(function (key) {
+      var list = by[key], open = state.openMonth === key && list.length > 0, ym = key.split('-');
       var nc = list.filter(function (x) { return x.sport === 'CYCLE'; }).length, nr = list.length - nc;
-      return '<div class="ch-mon' + (open ? ' is-open' : '') + '"><button type="button" class="ch-mon__head" data-act="race-month" data-key="' + key + '" aria-expanded="' + open + '">' +
+      return '<div class="ch-mon' + (open ? ' is-open' : '') + (list.length ? '' : ' is-empty') + '"><button type="button" class="ch-mon__head" data-act="race-month" data-key="' + key + '" aria-expanded="' + open + '"' + (list.length ? '' : ' disabled') + '>' +
         '<span class="ch-mon__m"><small>' + ym[0] + '</small><b>' + ym[1] + '월</b></span>' +
-        '<span class="ch-mon__info"><strong>대회 ' + list.length + '개</strong><small>' + (nc ? 'CYCLE ' + nc : '') + (nc && nr ? ' · ' : '') + (nr ? 'RUN ' + nr : '') + '</small></span>' +
+        '<span class="ch-mon__info"><strong>' + (list.length ? '대회 ' + list.length + '개' : '대회 없음') + '</strong><small>' + (nc ? 'CYCLE ' + nc : '') + (nc && nr ? ' · ' : '') + (nr ? 'RUN ' + nr : '') + '</small></span>' +
         '<svg class="ch-mon__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (open ? '<div class="ch-mon__list">' + list.map(function (x) {
           var d = new Date(x.ms), cy = x.sport === 'CYCLE';
@@ -1098,10 +1102,12 @@
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
     var showTop = tab === 'all' || tab === 'cycle' || tab === 'run';
     var isAdm = !!(state.cache.poll && state.cache.poll.is_admin);
-    var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><span class="ch-draw-grp">' +
+    var rsp = state.raceSport || (tab === 'run' ? 'RUN' : 'CYCLE');
+    var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
+      ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="race-sport" data-sport="' + sp + '" aria-selected="' + (rsp === sp) + '">' + sp + '</button>'; }).join('') + '</span><span class="ch-draw-grp">' +
       (isAdm ? '<button type="button" data-act="race-admin">수집 관리</button>' : '') +
-      '<button type="button" data-act="comp" data-sport="' + (tab === 'run' ? 'RUN' : 'CYCLE') + '">STELVIO 접수</button></span></div>' +
-      racesHtml(cat, tab === 'comp' ? 13 : 4) + '</section>';
+      '<button type="button" data-act="comp" data-sport="' + rsp + '">STELVIO 접수</button></span></div>' +
+      racesHtml(rsp) + '</section>';
     var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
       '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
