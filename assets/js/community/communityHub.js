@@ -12,7 +12,7 @@
     { id: 'route', cls: 'route', label: '루트맵', sub: '코스 · 내비 · 대중교통', mask: true },
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true }
   ];
-  var state = { tab: 'all', svc: null, cache: { courses: null, items: {}, feed: {} } };
+  var state = { tab: 'all', sub: '', svc: null, cache: { courses: null, items: {}, feed: {}, threads: {} } };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -105,7 +105,7 @@
           '<div class="ch-rec__stats">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
           (r.comment ? '<p class="ch-rec__cmt">' + esc(r.comment) + '</p>' : '') +
           '<div class="ch-rec__foot"><button type="button" class="ch-clap" data-act="clap" data-id="' + r.id + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (r.clap_count || 0) + '</span></button>' +
-          (r.is_mine ? '<button type="button" class="ch-link" data-act="unpost" data-id="' + r.id + '">내리기</button>' : '') + '</div></div></article>';
+          (r.is_mine ? '<button type="button" class="ch-link" data-act="unpost" data-id="' + r.id + '">내리기</button>' : '<button type="button" class="ch-link" data-act="report-rec" data-id="' + r.id + '">신고</button>') + '</div></div></article>';
     }).join('') + '</div>';
   }
 
@@ -155,6 +155,161 @@
     }).catch(function (e) { btn.setAttribute('aria-pressed', on); n.textContent = cur; toast(e.message || '박수를 보내지 못했어요.'); });
   }
 
+
+  var BOARD_LABEL = { cycle: 'CYCLE', run: 'RUN', route: '루트맵' };
+  var SUB_LABEL = { course: '코스', navi: '자전거 내비', transit: '대중교통' };
+  function relTime(t) {
+    var m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
+    if (!(m >= 0)) return '';
+    if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+    if (m < 1440) return Math.floor(m / 60) + '시간 전';
+    return Math.floor(m / 1440) + '일 전';
+  }
+  function boardOfTab() { return state.tab === 'cycle' || state.tab === 'run' || state.tab === 'route' ? state.tab : ''; }
+  function tkey(type) { return type + '|' + boardOfTab() + '|' + (type === 'qna' ? state.sub || '' : ''); }
+
+  function threadsHtml(type, list) {
+    if (!list) return '<div class="ch-empty">불러오는 중…</div>';
+    if (!list.length) {
+      return '<div class="ch-empty-card"><strong>' + (type === 'qna' ? '아직 질문이 없어요' : '아직 이야기가 없어요') + '</strong>' +
+        '<p>' + (type === 'qna' ? '코스, 장비, 훈련, 길 찾기까지 궁금한 걸 먼저 물어보세요.' : '오늘 달린 이야기, 장비 자랑, 뭐든 좋아요.') + '</p>' +
+        '<button type="button" class="ch-btn" data-act="write" data-type="' + type + '">' + (type === 'qna' ? '질문하기' : '이야기 쓰기') + '</button></div>';
+    }
+    return '<div class="ch-list">' + list.slice(0, 6).map(function (t) {
+      return '<button type="button" class="ch-row" data-act="thread" data-id="' + t.id + '">' +
+        '<span class="ch-row__main"><strong>' + esc(t.title) + '</strong>' +
+        '<small>' + (BOARD_LABEL[t.board] || '') + (t.sub ? ' · ' + SUB_LABEL[t.sub] : '') + ' · ' + esc(t.owner_name) + ' · ' + relTime(t.created_at) + '</small></span>' +
+        (t.accepted ? '<span class="ch-badge ch-badge--ok">채택됨</span>' : '') +
+        '<span class="ch-cnt"><b>' + (t.comment_count || 0) + '</b>' + (type === 'qna' ? '답변' : '댓글') + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function subChipsHtml() {
+    if (state.tab !== 'route') return '';
+    var items = [['', '전체'], ['course', '코스'], ['navi', '자전거 내비'], ['transit', '대중교통']];
+    return '<div class="ch-chips">' + items.map(function (c) {
+      return '<button type="button" class="ch-chip" data-act="sub" data-sub="' + c[0] + '" aria-pressed="' + (state.sub === c[0]) + '">' + c[1] + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function openWriteSheet(type) {
+    var el = $('communityHubScreen');
+    var old = $('chSheet'); if (old) old.remove();
+    var board = boardOfTab() || 'cycle', sub = '';
+    var sh = document.createElement('div');
+    sh.id = 'chSheet'; sh.className = 'ch-sheet';
+    function chipRow(attr, items, cur) {
+      return '<div class="ch-chips">' + items.map(function (c) {
+        return '<button type="button" class="ch-chip" ' + attr + '="' + c[0] + '" aria-pressed="' + (c[0] === cur) + '">' + c[1] + '</button>';
+      }).join('') + '</div>';
+    }
+    function draw() {
+      sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="' + (type === 'qna' ? '질문하기' : '이야기 쓰기') + '">' +
+        '<div class="ch-sheet__head"><h3>' + (type === 'qna' ? '무엇이 궁금하세요?' : '어떤 이야기를 나눌까요?') + '</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+        chipRow('data-board', [['cycle', 'CYCLE'], ['run', 'RUN'], ['route', '루트맵']], board) +
+        (type === 'qna' && board === 'route' ? chipRow('data-wsub', [['', '선택 안 함'], ['course', '코스'], ['navi', '자전거 내비'], ['transit', '대중교통']], sub) : '') +
+        '<input id="chTitle" class="ch-input" maxlength="60" placeholder="제목 (2~60자)" value="' + esc(sh.__t || '') + '" />' +
+        '<textarea id="chBody2" class="ch-input ch-textarea" maxlength="2000" placeholder="내용을 적어 주세요">' + esc(sh.__b || '') + '</textarea>' +
+        '<button type="button" class="ch-btn ch-btn--block" id="chSubmit">' + (type === 'qna' ? '질문 올리기' : '이야기 올리기') + '</button></div>';
+    }
+    draw(); el.appendChild(sh);
+    sh.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sheet="close"]')) { sh.remove(); return; }
+      var b = e.target.closest('[data-board]'), w = e.target.closest('[data-wsub]');
+      if (b || w) {
+        sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value;
+        if (b) { board = b.dataset.board; if (board !== 'route') sub = ''; } else sub = w.dataset.wsub;
+        draw(); return;
+      }
+      if (e.target.id !== 'chSubmit') return;
+      var btn = e.target; btn.disabled = true; btn.textContent = '올리는 중…';
+      rpc('fn_community_thread_create', { p_type: type, p_board: board, p_sub: sub || null, p_title: $('chTitle').value, p_body: $('chBody2').value })
+        .then(function (r) {
+          if (!r || !r.success) { btn.disabled = false; btn.textContent = type === 'qna' ? '질문 올리기' : '이야기 올리기'; toast((r && r.error) || '올리지 못했어요.'); return; }
+          toast(type === 'qna' ? '질문을 올렸어요' : '이야기를 올렸어요');
+          state.cache.threads = {}; sh.remove(); renderBody();
+        }).catch(function () { btn.disabled = false; btn.textContent = '다시 시도'; toast('올리지 못했어요. 잠시 후 다시 시도해 주세요.'); });
+    });
+  }
+
+  function openThread(id) {
+    var el = $('communityHubScreen');
+    var old = $('chPage'); if (old) old.remove();
+    var pg = document.createElement('div');
+    pg.id = 'chPage'; pg.className = 'ch-page';
+    pg.innerHTML = '<div class="ch-page__bar"><button type="button" class="ch-back" data-pg="close" aria-label="닫기">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>' +
+      '<div class="ch-page__body" id="chPageBody"><div class="ch-empty">불러오는 중…</div></div>';
+    el.appendChild(pg);
+    function load() {
+      return rpc('fn_community_thread_get', { p_id: id }).then(function (r) {
+        var box = $('chPageBody'); if (!box) return;
+        if (!r || !r.success) { box.innerHTML = '<div class="ch-empty">' + esc((r && r.error) || '글을 불러오지 못했어요.') + '</div>'; return; }
+        var t = r.thread, cs = r.comments || [];
+        box.innerHTML =
+          '<div class="ch-tags"><span class="ch-tag">' + (t.type === 'qna' ? '질문' : '이야기') + '</span><span class="ch-tag">' + (BOARD_LABEL[t.board] || '') + (t.sub ? ' · ' + SUB_LABEL[t.sub] : '') + '</span></div>' +
+          '<h2 class="ch-th__title">' + esc(t.title) + '</h2>' +
+          '<div class="ch-th__meta">' + esc(t.owner_name) + ' · ' + relTime(t.created_at) + '</div>' +
+          '<div class="ch-th__body">' + esc(t.body) + '</div>' +
+          '<div class="ch-th__acts">' + (t.is_mine || r.is_admin ? '<button type="button" class="ch-link" data-pg="del-thread">삭제</button>' : '') +
+            (!t.is_mine ? '<button type="button" class="ch-link" data-pg="rep-thread">신고</button>' : '') + '</div>' +
+          '<h3 class="ch-th__ch">' + (t.type === 'qna' ? '답변 ' : '댓글 ') + cs.length + '</h3>' +
+          (cs.length ? cs.map(function (c) {
+            var ok = t.accepted_comment_id === c.id;
+            return '<div class="ch-cm' + (ok ? ' ch-cm--ok' : '') + '"><div class="ch-cm__h"><b>' + esc(c.owner_name) + '</b><small>' + relTime(c.created_at) + '</small>' + (ok ? '<span class="ch-badge ch-badge--ok">채택됨</span>' : '') + '</div>' +
+              '<p>' + esc(c.body) + '</p><div class="ch-th__acts">' +
+              (t.type === 'qna' && t.is_mine ? '<button type="button" class="ch-link" data-pg="accept" data-cid="' + c.id + '">' + (ok ? '채택 취소' : '채택하기') + '</button>' : '') +
+              (c.is_mine || r.is_admin ? '<button type="button" class="ch-link" data-pg="del-c" data-cid="' + c.id + '">삭제</button>' : '') +
+              (!c.is_mine ? '<button type="button" class="ch-link" data-pg="rep-c" data-cid="' + c.id + '">신고</button>' : '') + '</div></div>';
+          }).join('') : '<div class="ch-empty">' + (t.type === 'qna' ? '첫 답변을 남겨 주세요.' : '첫 댓글을 남겨 주세요.') + '</div>') +
+          '<div class="ch-cmform"><input id="chCm" class="ch-input" maxlength="500" placeholder="' + (t.type === 'qna' ? '답변 쓰기' : '댓글 쓰기') + '" />' +
+          '<button type="button" class="ch-btn ch-btn--sm" data-pg="send">등록</button></div>';
+      }).catch(function () { var box = $('chPageBody'); if (box) box.innerHTML = '<div class="ch-empty">글을 불러오지 못했어요.</div>'; });
+    }
+    function done() { state.cache.threads = {}; renderBody(); }
+    pg.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-pg]'); if (!a) return;
+      var k = a.dataset.pg, cid = Number(a.dataset.cid);
+      if (k === 'close') { pg.remove(); return; }
+      if (k === 'send') {
+        var v = ($('chCm').value || '').trim(); if (!v) return; a.disabled = true;
+        rpc('fn_community_comment_add', { p_thread_id: id, p_body: v }).then(function (r) {
+          a.disabled = false;
+          if (!r || !r.success) { toast((r && r.error) || '등록하지 못했어요.'); return; }
+          done(); load();
+        }).catch(function () { a.disabled = false; toast('등록하지 못했어요.'); });
+      } else if (k === 'accept') {
+        rpc('fn_community_accept', { p_thread_id: id, p_comment_id: cid }).then(function (r) { if (r && r.success) { done(); load(); } else toast((r && r.error) || '채택하지 못했어요.'); });
+      } else if (k === 'del-thread' || k === 'del-c') {
+        if (!window.confirm(k === 'del-c' ? '이 댓글을 삭제할까요?' : '이 글을 삭제할까요? 댓글도 함께 사라져요.')) return;
+        rpc('fn_community_delete', { p_target_type: k === 'del-c' ? 'comment' : 'thread', p_id: k === 'del-c' ? cid : id }).then(function (r) {
+          if (!r || !r.success) { toast('삭제하지 못했어요.'); return; }
+          done(); if (k === 'del-c') load(); else pg.remove();
+        });
+      } else if (k === 'rep-thread' || k === 'rep-c') {
+        if (!window.confirm('이 ' + (k === 'rep-c' ? '댓글' : '글') + '을 신고할까요?')) return;
+        rpc('fn_community_report', { p_target_type: k === 'rep-c' ? 'comment' : 'thread', p_id: k === 'rep-c' ? cid : id, p_reason: '' })
+          .then(function (r) { toast(r && r.success ? '신고했어요. 확인 후 조치할게요.' : ((r && r.error) || '신고하지 못했어요.')); });
+      }
+    });
+    load();
+  }
+
+  function openFabMenu() {
+    var old = $('chFabMenu'); if (old) { old.remove(); return; }
+    var m = document.createElement('div');
+    m.id = 'chFabMenu'; m.className = 'ch-fabmenu';
+    m.innerHTML = '<button type="button" data-fab="post">📍 기록 자랑하기<small>저장한 주행을 카드로</small></button>' +
+      '<button type="button" data-fab="qna">❓ 질문하기<small>코스·장비·길 찾기</small></button>' +
+      '<button type="button" data-fab="talk">💬 이야기 쓰기<small>자유롭게 나누기</small></button>';
+    $('communityHubScreen').appendChild(m);
+    m.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fab]'); if (!b) return;
+      m.remove();
+      if (b.dataset.fab === 'post') openPostSheet(); else openWriteSheet(b.dataset.fab);
+    });
+  }
+
   function tileHtml(t) {
     var art = t.img
       ? '<img class="ch-tile__img" src="' + t.img + '" alt="" loading="lazy" decoding="async" />'
@@ -176,8 +331,8 @@
         '<div class="ch-lounge" id="chLounge"></div>' +
         '<div id="chBody"></div>' +
       '</div>' +
-      '<button type="button" class="ch-fab" id="chFab" data-act="post">＋ 기록 자랑하기</button>';
-    $('chFab').addEventListener('click', openPostSheet);
+      '<button type="button" class="ch-fab" id="chFab">＋ 글쓰기</button>';
+    $('chFab').addEventListener('click', openFabMenu);
     $('chBack').addEventListener('click', function () {
       if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen');
     });
@@ -190,6 +345,7 @@
         return;
       }
       state.tab = state.tab === b.dataset.tab ? 'all' : b.dataset.tab; // 선택된 타일을 다시 누르면 전체
+      state.sub = '';
       renderLounge();
       renderBody();
     });
@@ -200,6 +356,15 @@
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'route') {
         if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({});
+      } else if (a.dataset.act === 'write') {
+        openWriteSheet(a.dataset.type);
+      } else if (a.dataset.act === 'thread') {
+        openThread(Number(a.dataset.id));
+      } else if (a.dataset.act === 'sub') {
+        state.sub = a.dataset.sub; renderBody();
+      } else if (a.dataset.act === 'report-rec') {
+        if (window.confirm('이 자랑 카드를 신고할까요?')) rpc('fn_community_report', { p_target_type: 'record', p_id: Number(a.dataset.id), p_reason: '' })
+          .then(function (r) { toast(r && r.success ? '신고했어요. 확인 후 조치할게요.' : ((r && r.error) || '신고하지 못했어요.')); });
       } else if (a.dataset.act === 'post') {
         openPostSheet();
       } else if (a.dataset.act === 'clap') {
@@ -254,8 +419,8 @@
       (showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '') +
       (showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2><button type="button" data-act="route">루트맵에서 보기</button></div>' + coursesHtml(state.cache.courses) + '</section>' : '') +
       '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>' +
-      '<section class="ch-sec"><div class="ch-soon"><h3>곧 열려요</h3><p>궁금한 걸 물어보고, 일상을 나누는 공간을 준비하고 있어요.</p>' +
-        '<span>물어보기</span><span>이야기</span></div></section>';
+      (showFeed || tab === 'route' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')]) + '</section>' +
+        '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')]) + '</section>' : '');
     loadData(cat);
   }
 
@@ -275,6 +440,18 @@
         .catch(function () { state.cache.feed[fk] = []; })
         .then(function () { if (state.tab === tabAtCall) renderBody(); });
     }
+    if (tabAtCall !== 'market') {
+      ['qna', 'talk'].forEach(function (type) {
+        var key = tkey(type);
+        if (state.cache.threads[key] !== undefined) return;
+        state.cache.threads[key] = null;
+        var sub = type === 'qna' ? state.sub : '';
+        rpc('fn_community_thread_list', { p_type: type, p_board: boardOfTab() || null, p_sub: sub || null, p_limit: 6, p_offset: 0 })
+          .then(function (r) { state.cache.threads[key] = (r && r.items) || []; })
+          .catch(function () { state.cache.threads[key] = []; })
+          .then(function () { if (state.tab === tabAtCall && state.cache.threads[key]) renderBody(); });
+      });
+    }
     if (state.cache.items[cat] === undefined) {
       state.cache.items[cat] = null;
       loadSvc().then(function (s) { return s.listMarketItems({ category: cat || undefined, limit: 8 }); })
@@ -286,7 +463,7 @@
 
   window.openCommunityHub = function () {
     shell();
-    state.cache.feed = {}; // 열 때마다 최신 자랑을 다시 받는다
+    state.cache.feed = {}; state.cache.threads = {}; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
     if (typeof window.showScreen === 'function') window.showScreen('communityHubScreen');
