@@ -156,3 +156,24 @@
 .ch-cm p { margin: 4px 0 2px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .ch-cmform { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .ch-cmform .ch-input { margin-bottom: 0; flex: 1; }
+
+/* 4단계: 오늘의 질문 · 내 활동 */
+.ch-ask { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 16px 14px; background: linear-gradient(150deg, #dce8ff 0%, #f1f6ff 55%, #fff 100%); }
+.ch-ask::after { content: ""; position: absolute; right: -40px; top: -44px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #ffe08a 0, rgba(255, 224, 138, 0) 70%); pointer-events: none; }
+.ch-ask__tag { position: relative; font-size: 13px; font-weight: 800; color: var(--ch-brand); }
+.ch-ask h2 { position: relative; font-size: 21px; line-height: 1.3; letter-spacing: -.035em; font-weight: 800; margin: 4px 0 14px; }
+.ch-opts { position: relative; display: grid; gap: 8px; }
+.ch-opt { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border-radius: 13px; background: #fff; font-weight: 700; font-size: 15px; box-shadow: inset 0 0 0 1px var(--ch-line); }
+.ch-opt:active { transform: scale(.99); }
+.ch-opt--res i { position: absolute; inset: 0 auto 0 0; background: #e3edff; transition: width .5s ease; }
+.ch-opt--res.is-mine { box-shadow: inset 0 0 0 2px var(--ch-brand); }
+.ch-opt--res span, .ch-opt--res b { position: relative; }
+.ch-ask__foot { position: relative; margin-top: 10px; font-size: 12.5px; color: var(--ch-sub); }
+.ch-me { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 2px 0; font-size: 13px; color: var(--ch-sub); }
+.ch-me__badge { font-weight: 800; font-size: 12.5px; padding: 3px 11px; border-radius: 999px; background: var(--ch-ink); color: #fff; }
+.ch-me__badge--단골 { background: #2f6bff; } .ch-me__badge--에이스 { background: #b8924a; } .ch-me__badge--레전드 { background: linear-gradient(90deg, #b8924a, #e6c27a); color: #3b2a00; }
+.ch-me__pts b { color: var(--ch-ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.ch-me__bar { flex: 1; min-width: 60px; height: 6px; border-radius: 3px; background: #dfe7f1; overflow: hidden; }
+.ch-me__bar i { display: block; height: 100%; background: linear-gradient(90deg, #2f6bff, #6b9bff); border-radius: 3px; }
+.ch-me__next { flex-basis: 100%; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .ch-opt--res i { transition: none; } }

@@ -12,7 +12,7 @@
     { id: 'route', cls: 'route', label: '루트맵', sub: '코스 · 내비 · 대중교통', mask: true },
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true }
   ];
-  var state = { tab: 'all', sub: '', svc: null, cache: { courses: null, items: {}, feed: {}, threads: {} } };
+  var state = { tab: 'all', sub: '', svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined } };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -128,7 +128,7 @@
         .then(function (r) {
           if (!r || !r.success) { b.disabled = false; b.textContent = '올리기'; toast((r && r.error) || '올리지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
           toast('자랑 카드를 올렸어요');
-          state.cache.feed = {};
+          state.cache.feed = {}; state.cache.stats = undefined;
           sh.remove();
           renderBody();
         }).catch(function () { b.disabled = false; b.textContent = '올리기'; toast('올리지 못했어요. 잠시 후 다시 시도해 주세요.'); });
@@ -227,7 +227,7 @@
         .then(function (r) {
           if (!r || !r.success) { btn.disabled = false; btn.textContent = type === 'qna' ? '질문 올리기' : '이야기 올리기'; toast((r && r.error) || '올리지 못했어요.'); return; }
           toast(type === 'qna' ? '질문을 올렸어요' : '이야기를 올렸어요');
-          state.cache.threads = {}; sh.remove(); renderBody();
+          state.cache.threads = {}; state.cache.stats = undefined; sh.remove(); renderBody();
         }).catch(function () { btn.disabled = false; btn.textContent = '다시 시도'; toast('올리지 못했어요. 잠시 후 다시 시도해 주세요.'); });
     });
   }
@@ -266,7 +266,7 @@
           '<button type="button" class="ch-btn ch-btn--sm" data-pg="send">등록</button></div>';
       }).catch(function () { var box = $('chPageBody'); if (box) box.innerHTML = '<div class="ch-empty">글을 불러오지 못했어요.</div>'; });
     }
-    function done() { state.cache.threads = {}; renderBody(); }
+    function done() { state.cache.threads = {}; state.cache.stats = undefined; renderBody(); }
     pg.addEventListener('click', function (e) {
       var a = e.target.closest('[data-pg]'); if (!a) return;
       var k = a.dataset.pg, cid = Number(a.dataset.cid);
@@ -307,6 +307,68 @@
       var b = e.target.closest('[data-fab]'); if (!b) return;
       m.remove();
       if (b.dataset.fab === 'post') openPostSheet(); else openWriteSheet(b.dataset.fab);
+    });
+  }
+
+
+  function pollHtml() {
+    var d = state.cache.poll;
+    if (!d) return '';
+    var pl = d.poll;
+    if (!pl) {
+      return d.is_admin ? '<section class="ch-sec"><div class="ch-empty-card"><strong>진행 중인 오늘의 질문이 없어요</strong><p>관리자만 보이는 안내예요. 가볍게 답할 수 있는 질문을 올려 보세요.</p>' +
+        '<button type="button" class="ch-btn" data-act="poll-new">오늘의 질문 올리기</button></div></section>' : '';
+    }
+    var counts = pl.counts || [], total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var voted = pl.my_vote !== null && pl.my_vote !== undefined;
+    var left = Math.max(0, Math.round((new Date(pl.closes_at) - Date.now()) / 36e5));
+    var opts = (pl.options || []).map(function (o, i) {
+      if (!voted) return '<button type="button" class="ch-opt" data-act="vote" data-pid="' + pl.id + '" data-idx="' + i + '"><span>' + esc(o) + '</span></button>';
+      var pct = total ? Math.round(counts[i] / total * 100) : 0;
+      return '<div class="ch-opt ch-opt--res' + (pl.my_vote === i ? ' is-mine' : '') + '"><i style="width:' + pct + '%"></i><span>' + esc(o) + '</span><b>' + pct + '%</b></div>';
+    }).join('');
+    return '<section class="ch-sec"><div class="ch-ask"><div class="ch-ask__tag">오늘의 질문</div><h2>' + esc(pl.question) + '</h2>' +
+      '<div class="ch-opts">' + opts + '</div>' +
+      '<div class="ch-ask__foot">' + (voted ? total + '명 참여 · ' : '고르면 결과를 볼 수 있어요 · ') + (left >= 24 ? Math.floor(left / 24) + '일 뒤 마감' : left + '시간 뒤 마감') +
+      (d.is_admin ? ' <button type="button" class="ch-link" data-act="poll-close" data-pid="' + pl.id + '">마감하기</button> <button type="button" class="ch-link" data-act="poll-new">새 질문</button>' : '') + '</div></div></section>';
+  }
+
+  function statsHtml() {
+    var m = state.cache.stats;
+    if (!m || !m.success) return '';
+    var pct = m.next_at ? Math.min(100, Math.round((m.points - m.floor) / (m.next_at - m.floor) * 100)) : 100;
+    return '<div class="ch-me"><span class="ch-me__badge ch-me__badge--' + esc(m.badge) + '">' + esc(m.badge) + '</span>' +
+      '<span class="ch-me__pts"><b>' + m.points + '</b>점</span>' +
+      '<span class="ch-me__bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="ch-me__next">' + (m.next_at ? (m.next_at - m.points) + '점 더 모으면 ' + esc(m.next_badge) : '최고 등급이에요') + '</span></div>';
+  }
+
+  function openPollSheet() {
+    var el = $('communityHubScreen');
+    var old = $('chSheet'); if (old) old.remove();
+    var sh = document.createElement('div');
+    sh.id = 'chSheet'; sh.className = 'ch-sheet';
+    var days = 1;
+    sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="오늘의 질문 올리기">' +
+      '<div class="ch-sheet__head"><h3>오늘의 질문 올리기</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+      '<input id="chPq" class="ch-input" maxlength="80" placeholder="질문 (예: 겨울 주말, 몇 시에 나가세요?)" />' +
+      [1, 2, 3, 4].map(function (n) { return '<input class="ch-input chPo" maxlength="40" placeholder="선택지 ' + n + (n > 2 ? ' (선택)' : '') + '" />'; }).join('') +
+      '<div class="ch-chips" id="chDays">' + [[1, '1일'], [3, '3일'], [7, '7일']].map(function (c) {
+        return '<button type="button" class="ch-chip" data-days="' + c[0] + '" aria-pressed="' + (c[0] === 1) + '">마감 ' + c[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="ch-btn ch-btn--block" id="chPollGo">올리기</button></div>';
+    el.appendChild(sh);
+    sh.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sheet="close"]')) { sh.remove(); return; }
+      var d = e.target.closest('[data-days]');
+      if (d) { days = Number(d.dataset.days); sh.querySelectorAll('[data-days]').forEach(function (x) { x.setAttribute('aria-pressed', x === d); }); return; }
+      if (e.target.id !== 'chPollGo') return;
+      var btn = e.target, opts = Array.prototype.map.call(sh.querySelectorAll('.chPo'), function (i) { return i.value.trim(); }).filter(Boolean);
+      btn.disabled = true;
+      rpc('fn_community_poll_create', { p_question: $('chPq').value, p_options: opts, p_days: days }).then(function (r) {
+        btn.disabled = false;
+        if (!r || !r.success) { toast((r && r.error) || '올리지 못했어요.'); return; }
+        toast('오늘의 질문을 올렸어요'); state.cache.poll = undefined; sh.remove(); renderBody();
+      }).catch(function () { btn.disabled = false; toast('올리지 못했어요.'); });
     });
   }
 
@@ -356,6 +418,15 @@
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'route') {
         if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({});
+      } else if (a.dataset.act === 'vote') {
+        rpc('fn_community_poll_vote', { p_poll_id: Number(a.dataset.pid), p_idx: Number(a.dataset.idx) }).then(function (r) {
+          if (!r || !r.success) { toast((r && r.error) || '투표하지 못했어요.'); }
+          state.cache.poll = undefined; renderBody();
+        }).catch(function () { toast('투표하지 못했어요.'); });
+      } else if (a.dataset.act === 'poll-new') {
+        openPollSheet();
+      } else if (a.dataset.act === 'poll-close') {
+        if (window.confirm('이 투표를 지금 마감할까요?')) rpc('fn_community_poll_close', { p_poll_id: Number(a.dataset.pid) }).then(function () { state.cache.poll = undefined; renderBody(); });
       } else if (a.dataset.act === 'write') {
         openWriteSheet(a.dataset.type);
       } else if (a.dataset.act === 'thread') {
@@ -415,7 +486,9 @@
     var items = state.cache.items[cat];
     var showFeed = tab === 'all' || tab === 'cycle' || tab === 'run';
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
+    var showTop = tab !== 'market';
     $('chBody').innerHTML =
+      (showTop ? statsHtml() + pollHtml() : '') +
       (showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '') +
       (showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2><button type="button" data-act="route">루트맵에서 보기</button></div>' + coursesHtml(state.cache.courses) + '</section>' : '') +
       '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>' +
@@ -441,6 +514,16 @@
         .then(function () { if (state.tab === tabAtCall) renderBody(); });
     }
     if (tabAtCall !== 'market') {
+      if (state.cache.poll === undefined) {
+        state.cache.poll = null;
+        rpc('fn_community_poll_today', {}).then(function (r) { state.cache.poll = r && r.success ? r : false; })
+          .catch(function () { state.cache.poll = false; }).then(function () { renderBody(); });
+      }
+      if (state.cache.stats === undefined) {
+        state.cache.stats = null;
+        rpc('fn_community_my_stats', {}).then(function (r) { state.cache.stats = r || false; })
+          .catch(function () { state.cache.stats = false; }).then(function () { renderBody(); });
+      }
       ['qna', 'talk'].forEach(function (type) {
         var key = tkey(type);
         if (state.cache.threads[key] !== undefined) return;
@@ -463,7 +546,7 @@
 
   window.openCommunityHub = function () {
     shell();
-    state.cache.feed = {}; state.cache.threads = {}; // 열 때마다 최신 내용을 다시 받는다
+    state.cache.feed = {}; state.cache.threads = {}; state.cache.poll = undefined; state.cache.stats = undefined; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
     if (typeof window.showScreen === 'function') window.showScreen('communityHubScreen');
