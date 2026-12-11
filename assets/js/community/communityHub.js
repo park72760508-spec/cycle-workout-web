@@ -719,16 +719,28 @@
     renderBody();
   }
 
-  // 코스 GPX 원본을 그대로 기기에 저장
-  // shortcut: <a download> 방식이라 앱(WebView)에서는 막힐 수 있음, 실기기에서 안 되면 네이티브 저장으로 교체
+  // 코스 GPX 원본을 기기에 저장: 파일 공유 시트(iOS·모바일) → 앱(Android WebView)은 시스템 브라우저로 GPX 주소 열기 → PC 는 일반 다운로드
   function saveCourseGpx(c) {
     var st = state.cache.cdet[c.gpx_url];
     if (!st || st.status !== 'ok' || !st.gpx) { toast('코스를 먼저 불러와 주세요.'); return; }
     var name = 'STELVIO_' + String(c.title || 'course').replace(/[^\w가-힣]+/g, '_').slice(0, 30) + '.gpx';
-    var u = URL.createObjectURL(new Blob([st.gpx], { type: 'application/gpx+xml' })), a = document.createElement('a');
-    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-    toast('GPX 파일을 저장했어요');
+    var blob = new Blob([st.gpx], { type: 'application/gpx+xml' });
+    var inApp = window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function';
+    var file = typeof File !== 'undefined' ? new File([blob], name, { type: blob.type }) : null;
+    function fallback() {
+      if (inApp && /^https?:/.test(c.gpx_url || '')) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: c.gpx_url }));
+        toast('브라우저에서 GPX 파일을 열어요. 저장해 주세요'); return;
+      }
+      var u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      toast('GPX 파일을 저장했어요');
+    }
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: c.title || 'GPX' }).then(function () { toast('GPX 파일을 내보냈어요'); })
+        .catch(function (e) { if (!e || e.name !== 'AbortError') fallback(); });
+    } else fallback();
   }
 
   function itemsHtml(list) {
