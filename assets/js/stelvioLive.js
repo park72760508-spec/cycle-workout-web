@@ -221,8 +221,10 @@
       }
     }
     if (!best || best.d > snapM) {
-      var g = null;
-      for (i = 1; i < n; i++) { p = projSeg(c, i, lat, lng, kx, ky); if (!g || p.d < g.d - 0.5) g = p; }
+      var g = null, all = [];
+      for (i = 1; i < n; i++) { p = projSeg(c, i, lat, lng, kx, ky); all.push(p); if (!g || p.d < g.d) g = p; }
+      // 처음 코스에 들어온 때(직전 진행 거리 없음)는 비슷하게 가까운 점 중 '가장 앞(출발에 가까운)' 점 — 출발·도착이 같은 순환 코스에서 출발점에 서 있어도 도착으로 잡히지 않게
+      if (g && lastKm == null) { var lim = g.d + 20; for (i = 0; i < all.length; i++) if (all[i].d <= lim) { g = all[i]; break; } }
       if (g && (!best || g.d < best.d - 5)) best = g;
     }
     if (!best) return null;
@@ -337,7 +339,8 @@
       var on = !!(pr && pr.on);
       if (on) V.km[uid] = pr.km; else delete V.km[uid];
       out.push({ uid: uid, name: names[uid] || v.n || '참가자', lat: on ? pr.lat : +v.lat, lng: on ? pr.lng : +v.lng, onCourse: on, ts: v.ts, spd: v.spd != null ? +v.spd : null,
-        km: on ? pr.km : (pr ? pr.km : null), me: uid === my, state: age > STALE_MS ? 'weak' : 'live', color: COLORS[(V.colorIdx[uid] = V.colorIdx[uid] != null ? V.colorIdx[uid] : Object.keys(V.colorIdx).length) % COLORS.length] });
+        km: on ? pr.km : null, // 코스에 들어오지 않았으면 진행 거리 없음(막대 비움)
+        me: uid === my, state: age > STALE_MS ? 'weak' : 'live', color: COLORS[(V.colorIdx[uid] = V.colorIdx[uid] != null ? V.colorIdx[uid] : Object.keys(V.colorIdx).length) % COLORS.length] });
     });
     V.riders = out; V.updated = now; drawMarkers(); render();
     if (!V.fitted && (out.length || V.course)) { V.fitted = true; fit(); }
