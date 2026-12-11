@@ -181,3 +181,22 @@
 .ch-item__body { display: block; }
 .ch-more { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; background: #fff; font-weight: 700; font-size: 14px; box-shadow: inset 0 0 0 1px var(--ch-line); }
 .ch-more:disabled { opacity: .6; }
+
+/* 사진 첨부 · 신고 관리 */
+.ch-photos { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.ch-photo { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: #f1f5f9; }
+.ch-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ch-photo > button { position: absolute; right: 2px; top: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgba(15, 27, 45, .7); color: #fff; font-size: 14px; line-height: 1; }
+.ch-photo--add { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; color: var(--ch-sub); box-shadow: inset 0 0 0 1px var(--ch-line); background: #fff; }
+.ch-photo--add small { font-size: 11px; }
+.ch-th__imgs { display: grid; gap: 8px; margin: 12px 0; }
+.ch-th__imgs img { width: 100%; border-radius: 14px; display: block; background: #e9eff6; }
+.ch-zoom { position: fixed; inset: 0; z-index: 100000; background: rgba(15, 27, 45, .92); display: grid; place-items: center; padding: 12px; }
+.ch-zoom img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+.ch-admin { margin-left: auto; padding: 8px 6px; font-weight: 700; }
+.ch-modrow { background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.ch-modrow__h { display: flex; align-items: center; gap: 8px; }
+.ch-modrow__h small { color: var(--ch-sub); font-size: 12px; }
+.ch-modrow p { margin: 6px 0 2px; font-size: 14px; line-height: 1.5; word-break: break-word; }
+.ch-badge--hot { background: #ffe5e2; color: #d8382d; }
+.ch-link--danger { color: #d8382d; }
