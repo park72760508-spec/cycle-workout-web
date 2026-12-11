@@ -265,3 +265,46 @@
 .ch-aff__badge > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
 .ch-aff__badge b { font-size: 13px; font-weight: 900; }
 .ch-aff__badge i { font-size: 9px; font-style: normal; margin-top: 1px; letter-spacing: .06em; }
+
+/* 대회 월별 카드 */
+.ch-mons { display: grid; gap: 8px; }
+.ch-mon { background: var(--ch-card); border-radius: 16px; box-shadow: 0 1px 0 var(--ch-line); overflow: hidden; }
+.ch-mon.is-open { box-shadow: 0 8px 22px rgba(30, 60, 110, .12), inset 0 0 0 2px #ffd0db; }
+.ch-mon__head { display: grid; grid-template-columns: 56px 1fr 20px; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
+.ch-mon__m { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, #ffe4ea, #fff4f6); color: #e11d48; line-height: 1.05; }
+.ch-mon__m small { font-size: 10.5px; font-weight: 700; color: #f0718e; }
+.ch-mon__m b { font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+.ch-mon__info strong { display: block; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; }
+.ch-mon__info small { font-size: 12.5px; color: var(--ch-sub); }
+.ch-mon__chev { width: 20px; height: 20px; color: var(--ch-sub); transition: transform .2s; }
+.ch-mon.is-open .ch-mon__chev { transform: rotate(180deg); }
+.ch-mon__list { padding: 0 10px 10px; display: grid; gap: 6px; }
+.ch-race { display: flex; align-items: center; gap: 6px; background: #f7f9fc; border-radius: 12px; }
+.ch-race__main { flex: 1; min-width: 0; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 10px; text-align: left; }
+.ch-race__day { display: grid; place-items: center; line-height: 1.05; }
+.ch-race__day b { font-size: 18px; font-weight: 800; }
+.ch-race__day small { font-size: 11px; color: var(--ch-sub); }
+.ch-race__txt { min-width: 0; }
+.ch-race__txt strong { display: block; font-size: 14.5px; line-height: 1.35; letter-spacing: -.02em; }
+.ch-race__txt small { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12px; color: var(--ch-sub); margin-top: 2px; }
+.ch-race__sp, .ch-race__st { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+.ch-race__sp--cycle { background: #e3edff; color: #2f6bff; }
+.ch-race__sp--run { background: #ffe9dc; color: #e0561a; }
+.ch-race__st { background: #ece6ff; color: #7c3aed; }
+.ch-race__stat { font-size: 12px; font-weight: 800; color: var(--ch-brand); white-space: nowrap; }
+.ch-race__bell { flex: none; width: 36px; height: 36px; margin-right: 6px; border-radius: 50%; display: grid; place-items: center; color: #9aa5b1; }
+.ch-race__bell svg { width: 20px; height: 20px; }
+.ch-race__bell[aria-pressed="true"] { color: #f2b21b; background: #fff7e0; }
+/* 접수 시작 알림 배너 */
+.ch-due { position: relative; margin: 0 0 14px; padding: 10px 36px 10px 12px; border-radius: 14px; background: #fff7e0; box-shadow: inset 0 0 0 1.5px #f8d77a; display: grid; gap: 4px; }
+.ch-due__row { text-align: left; font-size: 14px; line-height: 1.4; }
+.ch-due__row small { color: var(--ch-sub); }
+.ch-due__x { position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; color: var(--ch-sub); }
+/* 관리자: 대회 수집 */
+.ch-ra__key { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff1f2; color: #be123c; font-size: 13px; font-weight: 700; }
+.ch-ra__key.is-ok { background: #e8f8f0; color: #12805f; }
+.ch-ra__h { font-size: 16px; font-weight: 800; margin: 20px 0 8px; }
+.ch-ra__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+.ch-ra__grid .ch-ra__in:first-child, .ch-ra__grid .ch-ra__in[data-f="url"] { grid-column: 1 / -1; }
+.ch-ra__in { margin: 0; padding: 8px 10px; font-size: 13.5px; }
+.ch-ra__src { display: block; font-size: 11.5px; color: var(--ch-sub); word-break: break-all; margin-top: 2px; }

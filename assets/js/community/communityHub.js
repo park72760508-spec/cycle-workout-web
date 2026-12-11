@@ -554,6 +554,22 @@
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
         window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: null } }));
+      } else if (a.dataset.act === 'race-month') {
+        state.openMonth = state.openMonth === a.dataset.key ? null : a.dataset.key; renderBody();
+      } else if (a.dataset.act === 'race-open') {
+        openUrl(a.dataset.url);
+      } else if (a.dataset.act === 'race-alarm') {
+        a.disabled = true;
+        rpc('fn_race_alarm_toggle', { p_race_id: Number(a.dataset.id) }).then(function (r) {
+          if (!r || !r.success) { toast((r && r.error) || '알림을 바꾸지 못했어요.'); return; }
+          (state.cache.races || []).forEach(function (x) { if (String(x.id) === a.dataset.id) x.alarm = r.alarm; });
+          toast(r.alarm ? '접수가 시작되면 커뮤니티에서 알려 드릴게요' : '알림을 껐어요');
+          renderBody();
+        }).catch(function () { toast('알림을 바꾸지 못했어요.'); }).then(function () { a.disabled = false; });
+      } else if (a.dataset.act === 'due-close') {
+        state.cache.due = null; renderBody();
+      } else if (a.dataset.act === 'race-admin') {
+        openRaceAdmin();
       } else if (a.dataset.act === 'comp') {
         var fn = a.dataset.sport === 'RUN' ? window.openCompetitionFromRunBasecamp : window.openCompetitionFromCycleBasecamp;
         if (typeof fn === 'function') fn(); else if (typeof window.showScreen === 'function') window.showScreen('competitionScreen');
@@ -852,18 +868,162 @@
     if (cl != null && now > cl) return '접수 마감';
     return c.status === 'open' ? '접수중' : '접수 마감';
   }
-  function compsHtml(list, sport, max) {
-    if (!list) return '<div class="ch-empty">불러오는 중…</div>';
-    var rows = list.filter(function (c) { return !sport || (c.category === 'CYCLE' ? 'CYCLE' : 'RUN') === sport; }).slice(0, max);
+  // 외부 대회(자동 수집 + 관리자 승인) — Supabase
+  function loadRaces() {
+    if (state.cache.races !== undefined) return;
+    state.cache.races = null;
+    rpc('fn_race_list', {}).then(function (r) { state.cache.races = (r && r.success && r.items) || []; })
+      .catch(function () { state.cache.races = []; }).then(function () { renderBody(); });
+  }
+  function ymd(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function dayMs(s) { return s ? new Date(String(s).slice(0, 10) + 'T00:00:00').getTime() : null; }
+  function extStatus(r) {
+    var now = Date.now(), o = dayMs(r.reg_open), c = dayMs(r.reg_close);
+    if (o != null && now < o) return '접수 ' + ymd(o) + ' 시작';
+    if (c != null && now > c + 864e5) return '접수 마감';
+    if (o != null || c != null) return '접수중';
+    return '일정 확인';
+  }
+  // STELVIO 대회 + 외부 대회 → 월별 카드(누르면 펼침)
+  function racesHtml(sport, maxMonths) {
+    if (!state.cache.comps || !state.cache.races) return '<div class="ch-empty">불러오는 중…</div>';
+    var rows = [];
+    state.cache.comps.forEach(function (c) {
+      rows.push({ k: 'st', sport: c.category === 'CYCLE' ? 'CYCLE' : 'RUN', title: c.title || c.name || '대회', ms: c._ms, place: c.location || '', st: compStatus(c) });
+    });
+    state.cache.races.forEach(function (r) {
+      rows.push({ k: 'ext', id: r.id, sport: r.sport === 'cycle' ? 'CYCLE' : 'RUN', title: r.title, ms: dayMs(r.race_date), place: r.region || '', st: extStatus(r), url: r.url, alarm: r.alarm, canAlarm: !!r.reg_open && Date.now() < dayMs(r.reg_open) });
+    });
+    rows = rows.filter(function (x) { return x.ms != null && (!sport || x.sport === sport); }).sort(function (a, b) { return a.ms - b.ms; });
     if (!rows.length) return '<div class="ch-empty">개최 대회가 없습니다.</div>';
-    return rows.map(function (c) {
-      var cy = c.category === 'CYCLE', d = c._ms != null ? new Date(c._ms) : null;
-      var when = d ? (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + '일월화수목금토'[d.getDay()] + ')' : '일정 미정';
-      return '<button type="button" class="ch-course" data-act="comp" data-sport="' + (cy ? 'CYCLE' : 'RUN') + '">' +
-        '<span class="ch-course__ico ch-comp__ico ch-comp__ico--' + (cy ? 'cycle' : 'run') + '">' + (cy ? 'CYCLE' : 'RUN') + '</span>' +
-        '<span><strong>' + esc(c.title || c.name || '대회') + '</strong><small>' + when + (c.location ? ' · ' + esc(c.location) : '') + '</small></span>' +
-        '<span class="ch-comp__st">' + compStatus(c) + '</span></button>';
-    }).join('');
+    var months = [], by = {};
+    rows.forEach(function (x) {
+      var d = new Date(x.ms), key = d.getFullYear() + '-' + (d.getMonth() + 1);
+      if (!by[key]) { by[key] = []; months.push(key); }
+      by[key].push(x);
+    });
+    return '<div class="ch-mons">' + months.slice(0, maxMonths).map(function (key) {
+      var list = by[key], open = state.openMonth === key, ym = key.split('-');
+      var nc = list.filter(function (x) { return x.sport === 'CYCLE'; }).length, nr = list.length - nc;
+      return '<div class="ch-mon' + (open ? ' is-open' : '') + '"><button type="button" class="ch-mon__head" data-act="race-month" data-key="' + key + '" aria-expanded="' + open + '">' +
+        '<span class="ch-mon__m"><small>' + ym[0] + '</small><b>' + ym[1] + '월</b></span>' +
+        '<span class="ch-mon__info"><strong>대회 ' + list.length + '개</strong><small>' + (nc ? 'CYCLE ' + nc : '') + (nc && nr ? ' · ' : '') + (nr ? 'RUN ' + nr : '') + '</small></span>' +
+        '<svg class="ch-mon__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        (open ? '<div class="ch-mon__list">' + list.map(function (x) {
+          var d = new Date(x.ms), cy = x.sport === 'CYCLE';
+          var main = x.k === 'st'
+            ? '<button type="button" class="ch-race__main" data-act="comp" data-sport="' + x.sport + '">'
+            : '<button type="button" class="ch-race__main" data-act="race-open" data-url="' + esc(x.url || '') + '">';
+          return '<div class="ch-race">' + main +
+            '<span class="ch-race__day"><b>' + d.getDate() + '</b><small>' + '일월화수목금토'[d.getDay()] + '</small></span>' +
+            '<span class="ch-race__txt"><strong>' + esc(x.title) + '</strong><small><i class="ch-race__sp ch-race__sp--' + (cy ? 'cycle' : 'run') + '">' + x.sport + '</i>' +
+              (x.k === 'st' ? '<i class="ch-race__st">STELVIO 접수</i>' : '') + esc(x.place) + '</small></span>' +
+            '<span class="ch-race__stat">' + esc(x.st) + '</span></button>' +
+            (x.k === 'ext' && (x.canAlarm || x.alarm) ? '<button type="button" class="ch-race__bell" data-act="race-alarm" data-id="' + x.id + '" aria-pressed="' + !!x.alarm + '" aria-label="접수 시작 알림" title="접수 시작 알림">' +
+              '<svg viewBox="0 0 24 24" fill="' + (x.alarm ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>' : '') +
+            '</div>';
+        }).join('') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function openUrl(url) {
+    if (!/^https?:\/\//.test(url || '')) { toast('공식 링크가 아직 없어요. 대회명으로 검색해 주세요.'); return; }
+    var rn = window.ReactNativeWebView;
+    if (rn && typeof rn.postMessage === 'function') { rn.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: url })); return; }
+    if (!window.open(url, '_blank', 'noopener')) location.href = url;
+  }
+  // 알림 신청한 대회의 접수가 열렸으면 커뮤니티를 열 때 한 번 알려 준다
+  function checkRaceAlarms() {
+    rpc('fn_race_alarm_due', {}).then(function (r) {
+      var list = (r && r.success && r.items) || [];
+      if (!list.length) return;
+      state.cache.due = list;
+      renderBody();
+    }).catch(function () {});
+  }
+  function dueHtml() {
+    var list = state.cache.due;
+    if (!list || !list.length) return '';
+    return '<div class="ch-due">' + list.map(function (x) {
+      return '<button type="button" class="ch-due__row" data-act="race-open" data-url="' + esc(x.url || '') + '">🔔 <b>' + esc(x.title) + '</b> 접수가 시작됐어요' +
+        (x.reg_close ? '<small> · ' + ymd(dayMs(x.reg_close)) + ' 마감</small>' : '') + '</button>';
+    }).join('') + '<button type="button" class="ch-due__x" data-act="due-close" aria-label="닫기">✕</button></div>';
+  }
+
+  // 관리자: 수집 사이트·검토 대기
+  function openRaceAdmin() {
+    var el = $('communityHubScreen');
+    var old = $('chPage'); if (old) old.remove();
+    var pg = document.createElement('div');
+    pg.id = 'chPage'; pg.className = 'ch-page';
+    pg.innerHTML = '<div class="ch-page__bar"><button type="button" class="ch-back" data-ra="close" aria-label="닫기">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>' +
+      '<div class="ch-page__body"><h2 class="ch-th__title">대회 수집 관리</h2><p class="ch-th__meta">매일 오전 6시에 아래 사이트에서 대회를 모아 검토 대기에 올려요. 승인한 대회만 회원에게 보여요.</p>' +
+      '<div id="chRaBody"><div class="ch-empty">불러오는 중…</div></div></div>';
+    el.appendChild(pg);
+    var SP = { cycle: 'CYCLE', run: 'RUN', all: '전체' };
+    function sel(name, v, opts) { return '<select class="ch-input ch-ra__in" data-f="' + name + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === v ? ' selected' : '') + '>' + SP[o] + '</option>'; }).join('') + '</select>'; }
+    function inp(name, v, ph, type) { return '<input class="ch-input ch-ra__in" data-f="' + name + '" type="' + (type || 'text') + '" value="' + esc(v || '') + '" placeholder="' + ph + '" />'; }
+    function load() {
+      Promise.all([rpc('fn_race_sources_list', {}), rpc('fn_race_admin_pending', {})]).then(function (rs) {
+        var box = $('chRaBody'); if (!box) return;
+        var src = rs[0] || {}, pend = rs[1] || {};
+        if (!src.success) { box.innerHTML = '<div class="ch-empty">' + esc(src.error || '불러오지 못했어요.') + '</div>'; return; }
+        box.innerHTML =
+          '<div class="ch-ra__key' + (src.claude_key ? ' is-ok' : '') + '">' + (src.claude_key ? 'Claude 키 저장됨' : 'Claude 키가 없어요 — 루트맵 메뉴 \'API 인증키\'에서 Anthropic Claude 키를 저장해 주세요') + '</div>' +
+          '<button type="button" class="ch-btn ch-btn--block" data-ra="run">지금 수집하기</button>' +
+          '<h3 class="ch-ra__h">검토 대기 ' + ((pend.items || []).length) + '건</h3>' +
+          ((pend.items || []).map(function (x) {
+            return '<div class="ch-modrow ch-ra__card" data-id="' + x.id + '">' +
+              '<div class="ch-ra__grid">' + inp('title', x.title, '대회명') + inp('race_date', x.race_date, '대회일', 'date') + sel('sport', x.sport, ['cycle', 'run']) +
+              inp('region', x.region, '지역') + inp('reg_open', x.reg_open, '접수 시작', 'date') + inp('reg_close', x.reg_close, '접수 마감', 'date') + inp('url', x.url, '공식 링크 https://') + '</div>' +
+              '<small class="ch-ra__src">출처: ' + esc(x.source_name || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">링크 열기</a>' : '') + '</small>' +
+              '<div class="ch-th__acts"><button type="button" class="ch-link" data-ra="approve">승인</button><button type="button" class="ch-link ch-link--danger" data-ra="reject">거절</button></div></div>';
+          }).join('') || '<div class="ch-empty">검토할 대회가 없어요.</div>') +
+          '<h3 class="ch-ra__h">수집 사이트</h3>' +
+          (src.items || []).map(function (s) {
+            return '<div class="ch-modrow ch-ra__src-row"><div><b>' + esc(s.name) + '</b> <span class="ch-tag">' + SP[s.sport] + '</span>' + (s.enabled ? '' : ' <span class="ch-badge">꺼짐</span>') +
+              '<small class="ch-ra__src">' + esc(s.url) + '</small><small class="ch-ra__src">' +
+              (s.last_run_at ? '마지막 수집 ' + new Date(s.last_run_at).toLocaleString('ko-KR') + ' · 새 대회 ' + (s.last_found || 0) + '건' : '아직 수집 전') +
+              (s.last_error ? ' · ⚠ ' + esc(s.last_error) : '') + '</small></div>' +
+              '<div class="ch-th__acts"><button type="button" class="ch-link" data-ra="src-run" data-sid="' + s.id + '">이 사이트만 수집</button>' +
+              '<button type="button" class="ch-link" data-ra="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
+              '<button type="button" class="ch-link ch-link--danger" data-ra="src-del" data-sid="' + s.id + '">삭제</button></div></div>';
+          }).join('') +
+          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: 러닝위키 2027 일정)') + inp('url', '', '주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + '</div>' +
+          '<button type="button" class="ch-btn ch-btn--sm" data-ra="src-add">추가</button></div>';
+      }).catch(function () { var box = $('chRaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
+    }
+    function vals(card) { var o = {}; card.querySelectorAll('[data-f]').forEach(function (i) { o[i.dataset.f] = i.value.trim(); }); return o; }
+    function runCollect(btn, sid) {
+      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (1~2분)';
+      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('race-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
+        if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
+        var n = (r.results || []).reduce(function (a, x) { return a + (x.new || 0); }, 0);
+        toast('새 대회 ' + n + '건을 검토 대기에 올렸어요');
+        load();
+      }).catch(function (e) { toast((e && e.message) || '수집하지 못했어요.'); })
+        .then(function () { btn.disabled = false; btn.textContent = t; });
+    }
+    pg.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-ra]'); if (!a) return;
+      var act = a.dataset.ra, card = a.closest('.ch-ra__card, .ch-ra__add'), sid = Number(a.dataset.sid);
+      if (act === 'close') { pg.remove(); state.cache.races = undefined; renderBody(); return; }
+      if (act === 'run') return runCollect(a);
+      if (act === 'src-run') return runCollect(a, sid);
+      var call;
+      if (act === 'approve' || act === 'reject') call = rpc('fn_race_admin_review', { p_id: Number(card.dataset.id), p_approve: act === 'approve', p_patch: vals(card) });
+      else if (act === 'toggle') call = rpc('fn_race_source_save', { p: { id: sid, enabled: a.dataset.on !== 'true' } });
+      else if (act === 'src-del') { if (!window.confirm('이 수집 사이트를 삭제할까요? 이미 모은 대회는 그대로 남아요.')) return; call = rpc('fn_race_source_delete', { p_id: sid }); }
+      else if (act === 'src-add') call = rpc('fn_race_source_save', { p: vals(card) });
+      if (!call) return;
+      a.disabled = true;
+      call.then(function (r) {
+        if (!r || !r.success) { a.disabled = false; toast((r && r.error) || '처리하지 못했어요.'); return; }
+        toast({ approve: '승인했어요', reject: '거절했어요', toggle: '바꿨어요', 'src-del': '삭제했어요', 'src-add': '추가했어요' }[act]);
+        load();
+      }).catch(function () { a.disabled = false; toast('처리하지 못했어요.'); });
+    });
+    load();
   }
 
   // 제휴할인 목록 — 제휴사 화면과 같은 affiliates 컬렉션(진행 중인 제휴사만, 정렬 순서대로)
@@ -933,8 +1093,11 @@
     var showFeed = tab === 'all' || tab === 'cycle' || tab === 'run';
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
     var showTop = tab === 'all' || tab === 'cycle' || tab === 'run';
-    var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><button type="button" data-act="comp" data-sport="' + (tab === 'run' ? 'RUN' : 'CYCLE') + '">대회 전체</button></div>' +
-      compsHtml(state.cache.comps, cat, tab === 'comp' ? 20 : 5) + '</section>';
+    var isAdm = !!(state.cache.poll && state.cache.poll.is_admin);
+    var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><span class="ch-draw-grp">' +
+      (isAdm ? '<button type="button" data-act="race-admin">수집 관리</button>' : '') +
+      '<button type="button" data-act="comp" data-sport="' + (tab === 'run' ? 'RUN' : 'CYCLE') + '">STELVIO 접수</button></span></div>' +
+      racesHtml(cat, tab === 'comp' ? 13 : 4) + '</section>';
     var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
       '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
@@ -947,7 +1110,7 @@
     // 루트맵 탭: 코스 목록을 맨 위에, 나머지는 그 아래
     $('chBody').innerHTML = tab === 'route'
       ? secCourse + secTalk + secItems
-      : (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secAff + secTalk;
+      : dueHtml() + (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secAff + secTalk;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
     drawKakaoMap();
@@ -955,7 +1118,7 @@
 
   function loadData(cat) {
     var tabAtCall = state.tab;
-    if (tabAtCall !== 'route') { loadComps(); loadAffs(); }
+    if (tabAtCall !== 'route') { loadComps(); loadRaces(); loadAffs(); }
     if (state.tab !== 'market' && state.cache.courses === null) {
       state.cache.courses = false; // 요청 중 표시(재요청 방지)
       rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
@@ -1003,10 +1166,11 @@
 
   window.openCommunityHub = function () {
     shell();
-    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; // 열 때마다 최신 내용을 다시 받는다
+    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; state.cache.races = undefined; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
     if (typeof window.showScreen === 'function') window.showScreen('communityHubScreen');
+    checkRaceAlarms();
     var el = $('communityHubScreen');
     if (el) el.scrollTop = 0;
   };
