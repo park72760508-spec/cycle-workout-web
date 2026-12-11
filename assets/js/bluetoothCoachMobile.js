@@ -728,6 +728,17 @@
     return target <= 0 || (lap / target) * 100 >= 98.5 ? 'ok' : 'low';
   }
 
+  /** PC Coach 분할 화면(coachPcSplit.js)이 휴대폰 모니터 카드와 똑같은 값·색을 쓰도록 공개 */
+  window.coachmMonitorCardModel = function (pm) {
+    return {
+      state: monitorCardState(pm),
+      pw: pm && pm.userName ? String(Math.round(avg3(pm))) : '–',
+      lap: pm && pm.userName ? monitorNum(pm.segmentPower) : '–',
+      rpm: pm && pm.userName ? monitorNum(pm.cadence) : '–',
+      bpm: pm && pm.userName ? monitorNum(pm.heartRate) : '–'
+    };
+  };
+
   /* 모니터 화면 = [위: 랩 카운트다운] + [카드 그리드], 하단 통계(CADENCE·LAP AVG·HEART RATE) 자리에 건너뛰기·시작·종료 버튼 */
   function monitorGrid() {
     var grid = $('coachmMonitorGrid');

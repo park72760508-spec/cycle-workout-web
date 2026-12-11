@@ -41309,3 +41309,68 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 .stl-livebtn i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #ff4b2b; }
 .stl-livebtn i::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #ff4b2b; opacity: 0; animation: slPing 2.4s ease-out infinite; }
 .stl-livebtn.is-off { color: #7d838b; } .stl-livebtn.is-off i { background: #b9bdc3; } .stl-livebtn.is-off i::after { animation: none; }
+
+/* ── Coach PC 분할 화면(2026-12-11, coachPcSplit.js): 속도계 대신 휴대폰 모니터 카드, 접속자 수에 맞춰 가득 ──
+   카드 높이 기준 단위 --u(= 카드 높이/100) 로 글자 크기를 정해 멀리서도 보이게 */
+#coachPcSplit { display: none; }
+#bluetoothTrainingCoachScreen.coach-split-on #bluetoothCoachPowerMeterGrid,
+#bluetoothTrainingCoachScreen.coach-split-on .coach-empty-logo { display: none !important; }
+#bluetoothTrainingCoachScreen.coach-split-on #coachPcSplit {
+  display: grid; flex: 1 1 auto; min-height: 0; padding: 4px 4px 6px; box-sizing: border-box; overflow: hidden; --u: 1px;
+}
+#bluetoothTrainingCoachScreen.coach-split-on.crb-board-open #coachPcSplit { padding-right: calc(var(--crb-w, 0px) + 6px); }
+/* 사용자별 정보 카드: 카본 타일 + 상태색 포인트 라인 (대기=하늘 / 달성=라임 / 미달성=주황 / 빈 슬롯=슬레이트) */
+#coachPcSplit .coachm-mcard {
+  --st: #38bdf8; border-radius: 0; padding: 6px 6px 5px; color: #f4f8ff;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, color-mix(in srgb, var(--st) 14%, #0e1424) 0%, #080c18 100%) !important;
+  border-top: 3px solid var(--st);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  box-shadow: inset 0 8px 14px -10px var(--st);
+  transition: border-color .3s ease, background .3s ease, opacity .3s ease;
+}
+#coachPcSplit .coachm-mcard::before { display: none; }
+#coachPcSplit .coachm-mcard--ok { --st: #a3e635; color: #f4f8ff; }
+#coachPcSplit .coachm-mcard--low { --st: #ff8c00; color: #f4f8ff; }
+#coachPcSplit .coachm-mcard--waiting { --st: #38bdf8; color: #f4f8ff; }
+#coachPcSplit .coachm-mcard--idle { --st: #475569; color: #94a3b8; opacity: .45; }
+#coachPcSplit .coachm-mcard.is-selected { box-shadow: inset 0 8px 14px -10px var(--st), inset 0 0 0 1px rgba(255,255,255,.55), 0 0 10px rgba(255,255,255,.3); }
+#coachPcSplit .coachm-mcard__no,
+#coachPcSplit .coachm-mcard--waiting .coachm-mcard__no,
+#coachPcSplit .coachm-mcard--idle .coachm-mcard__no {
+  border-radius: 0; background: var(--st); color: #07101f; text-shadow: none;
+  font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 900;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+#coachPcSplit .coachm-mcard__name {
+  font-family: 'Barlow Semi Condensed', 'Noto Sans KR', sans-serif; font-style: italic; font-weight: 700; letter-spacing: .02em; color: #e8eef9;
+}
+#coachPcSplit .coachm-mcard--idle .coachm-mcard__name { color: #7f90b0; }
+#coachPcSplit .coachm-mcard__pw {
+  font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 800; letter-spacing: 0; color: #fff;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--st) 55%, transparent);
+}
+#coachPcSplit .coachm-mcard__power small { font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; color: var(--st); opacity: 1; }
+#coachPcSplit .coachm-mcard__stats,
+#coachPcSplit .coachm-mcard--ok .coachm-mcard__stats,
+#coachPcSplit .coachm-mcard--low .coachm-mcard__stats { border-top: 1px solid rgba(159,176,204,.22); }
+#coachPcSplit .coachm-mcard__row i { font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 800; letter-spacing: .12em; color: #9fb0cc; opacity: 1; }
+#coachPcSplit .coachm-mcard__row b { font-family: 'Barlow Semi Condensed', sans-serif; font-style: italic; font-weight: 800; color: #f0f5ff; }
+
+#coachPcSplit .coachm-mcard { padding: calc(var(--u) * 5) calc(var(--u) * 6); cursor: default; clip-path: polygon(calc(var(--u) * 7) 0, 100% 0, calc(100% - var(--u) * 7) 100%, 0 100%); border-top-width: max(3px, calc(var(--u) * 2.4)); }
+#coachPcSplit .coachm-mcard:active { transform: none; }
+#coachPcSplit .coachm-mcard__head { gap: calc(var(--u) * 3); }
+#coachPcSplit .coachm-mcard__no { font-size: calc(var(--u) * 9); line-height: calc(var(--u) * 12); height: calc(var(--u) * 12); min-width: calc(var(--u) * 14); padding: 0 calc(var(--u) * 3); }
+#coachPcSplit .coachm-mcard__name { font-size: calc(var(--u) * 10); }
+#coachPcSplit .coachm-mcard__power { margin: 0; }
+#coachPcSplit .coachm-mcard__pw { font-size: calc(var(--u) * 36); }
+#coachPcSplit .coachm-mcard__power small { font-size: calc(var(--u) * 9); margin-top: calc(var(--u) * 8); }
+#coachPcSplit .coachm-mcard__stats { gap: calc(var(--u) * 1); padding-top: calc(var(--u) * 3); }
+#coachPcSplit .coachm-mcard__row i { font-size: calc(var(--u) * 7.5); }
+#coachPcSplit .coachm-mcard__row b { font-size: calc(var(--u) * 10.5); }
+#coachPcSplit .coach-split__empty { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; text-align: center; color: #94a3b8; font-size: 22px; font-weight: 700; }
+/* 분할 ON/OFF 버튼: 다른 컨트롤과 같은 원형, 아이콘 아래 상태 글자 */
+#bluetoothTrainingCoachScreen .coach-split-btn { flex-direction: column; gap: 1px; color: #94a3b8; }
+#bluetoothTrainingCoachScreen .coach-split-btn__st { font-size: 10px; font-weight: 900; letter-spacing: .04em; line-height: 1; }
+#bluetoothTrainingCoachScreen .coach-split-btn.is-on { color: #22d3ee; border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34, 211, 238, .25), 0 4px 12px rgba(0, 0, 0, .4); }
