@@ -527,12 +527,6 @@
     $('chLounge').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]');
       if (!b) return;
-      if (b.dataset.tab === 'affiliate') { // 제휴할인 화면(뒤로가기 = 커뮤니티)
-        window.__affiliateFromHub = true;
-        if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
-        else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
-        return;
-      }
       if (b.dataset.tab === 'market') { // 중고랜드는 기존 화면 그대로 연다
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
         else if (typeof window.showScreen === 'function') window.showScreen('marketHomeScreen');
@@ -550,6 +544,10 @@
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'course') {
         openCourse(a.dataset.id);
+      } else if (a.dataset.act === 'affl') {
+        window.__affiliateFromHub = true;
+        if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
+        else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
       } else if (a.dataset.act === 'comp') {
         var fn = a.dataset.sport === 'RUN' ? window.openCompetitionFromRunBasecamp : window.openCompetitionFromCycleBasecamp;
         if (typeof fn === 'function') fn(); else if (typeof window.showScreen === 'function') window.showScreen('competitionScreen');
@@ -862,6 +860,41 @@
     }).join('');
   }
 
+  // 제휴할인 목록 — 제휴사 화면과 같은 affiliates 컬렉션(진행 중인 제휴사만, 정렬 순서대로)
+  function loadAffs() {
+    if (state.cache.affs !== undefined) return;
+    state.cache.affs = null;
+    var tries = 0;
+    (function go() {
+      var db = window.firestoreV9, f = window._firebaseFirestoreFns;
+      if (!db || !f) { if (++tries < 40) return setTimeout(go, 250); state.cache.affs = []; return renderBody(); }
+      f.getDocs(f.collection(db, 'affiliates')).then(function (snap) {
+        var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        var rows = [];
+        snap.forEach(function (d) {
+          var x = d.data(); x.id = d.id;
+          var ps = x.periodStart && new Date(x.periodStart), pe = x.periodEnd && new Date(x.periodEnd);
+          if (ps && t0 < new Date(ps.getFullYear(), ps.getMonth(), ps.getDate())) return;
+          if (pe && t0 > new Date(pe.getFullYear(), pe.getMonth(), pe.getDate())) return;
+          rows.push(x);
+        });
+        rows.sort(function (a, b) { return (a.sortOrder != null ? a.sortOrder : 999999) - (b.sortOrder != null ? b.sortOrder : 999999); });
+        state.cache.affs = rows;
+      }).catch(function () { state.cache.affs = []; }).then(function () { renderBody(); });
+    })();
+  }
+  function affsHtml(list, max) {
+    if (!list) return '<div class="ch-empty">불러오는 중…</div>';
+    if (!list.length) return '<div class="ch-empty">진행 중인 제휴할인이 없습니다.</div>';
+    return list.slice(0, max).map(function (a) {
+      var d = parseInt(a.discount, 10), reg = (a.regions || []).slice(0, 2).join(' · ');
+      return '<button type="button" class="ch-course ch-aff" data-act="affl">' +
+        '<span class="ch-course__ico ch-aff__logo">' + (a.photoUrl ? '<img src="' + esc(a.photoUrl) + '" alt="" loading="lazy" decoding="async" />' : esc(String(a.name || '?').charAt(0))) + '</span>' +
+        '<span><strong>' + esc(a.name || '제휴사') + '</strong><small>' + esc(reg || '전국') + '</small></span>' +
+        (d > 0 ? '<span class="ch-aff__off">' + d + '%<small>OFF</small></span>' : '<span></span>') + '</button>';
+    }).join('');
+  }
+
   function itemsHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
     if (!list.length) return '<div class="ch-empty">아직 올라온 매물이 없어요.</div>';
@@ -876,25 +909,27 @@
 
   function renderBody() {
     var tab = state.tab;
-    var showCourse = tab !== 'market' && tab !== 'comp';
+    var showCourse = tab !== 'market' && tab !== 'comp' && tab !== 'affiliate';
     var cat = tab === 'cycle' ? 'CYCLE' : tab === 'run' ? 'RUN' : '';
     var items = state.cache.items[cat];
     var showFeed = tab === 'all' || tab === 'cycle' || tab === 'run';
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
     var showTop = tab === 'all' || tab === 'cycle' || tab === 'run';
-    var secComp = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><button type="button" data-act="comp" data-sport="' + (tab === 'run' ? 'RUN' : 'CYCLE') + '">대회 전체</button></div>' +
+    var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><button type="button" data-act="comp" data-sport="' + (tab === 'run' ? 'RUN' : 'CYCLE') + '">대회 전체</button></div>' +
       compsHtml(state.cache.comps, cat, tab === 'comp' ? 20 : 5) + '</section>';
-    var drawBtn = '<button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
-      '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>';
+    var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
+      '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
+    var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" data-act="affl">제휴할인 전체</button></div>' +
+      affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
     var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>';
-    var secTalk = showFeed || tab === 'route' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
+    var secTalk = showFeed || tab === 'route' || tab === 'affiliate' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
       '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')], state.cache.more[tkey('talk')]) + '</section>' : '';
     // 루트맵 탭: 코스 목록을 맨 위에, 나머지는 그 아래
     $('chBody').innerHTML = tab === 'route'
       ? secCourse + secTalk + secItems
-      : (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secTalk;
+      : (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secAff + secTalk;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
     drawKakaoMap();
@@ -902,7 +937,7 @@
 
   function loadData(cat) {
     var tabAtCall = state.tab;
-    if (tabAtCall !== 'route') loadComps();
+    if (tabAtCall !== 'route') { loadComps(); loadAffs(); }
     if (state.tab !== 'market' && state.cache.courses === null) {
       state.cache.courses = false; // 요청 중 표시(재요청 방지)
       rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
