@@ -1,0 +1,73 @@
+/* 커뮤니티 허브 (1단계) — 밝고 가벼운 테마. 중고랜드 화면과 분리(id/클래스 접두 ch-). */
+#communityHubScreen {
+  --ch-bg: #f5f8fc; --ch-card: #fff; --ch-ink: #0f1b2d; --ch-sub: #667589; --ch-line: #e2e9f1;
+  --ch-brand: #2f6bff; --ch-cycle: #2f6bff; --ch-run: #ff7a3d; --ch-gold: #b8924a;
+  padding: 0 !important;
+  background: linear-gradient(180deg, #e6eeff 0, var(--ch-bg) 320px) !important;
+  color: var(--ch-ink);
+  font-family: "Noto Sans KR", "Pretendard", -apple-system, sans-serif;
+}
+#communityHubScreen .ch-wrap { max-width: 520px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
+#communityHubScreen button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#communityHubScreen :focus-visible { outline: 3px solid var(--ch-brand); outline-offset: 2px; border-radius: 10px; }
+
+.ch-top { display: flex; align-items: center; gap: 6px; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 4px; }
+.ch-back { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ch-ink); }
+.ch-back:active { background: rgba(15, 27, 45, .08); }
+.ch-title { font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
+.ch-lede { font-size: 13.5px; color: var(--ch-sub); margin: 2px 4px 14px; }
+
+/* 이미지 버튼 라운지 */
+.ch-lounge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ch-tile {
+  position: relative; overflow: hidden; text-align: left; min-height: 112px; padding: 14px 14px 12px;
+  border-radius: 20px; background: var(--ch-card); box-shadow: 0 8px 22px rgba(30, 60, 110, .09), inset 0 0 0 1px rgba(255, 255, 255, .8);
+  display: flex; flex-direction: column; justify-content: flex-end; transition: transform .15s;
+}
+.ch-tile:active { transform: scale(.98); }
+.ch-tile::before { content: ""; position: absolute; inset: 0; background: var(--ch-tint, #eef3ff); opacity: .9; }
+.ch-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ch-ink), 0 10px 24px rgba(30, 60, 110, .16); }
+.ch-tile[aria-pressed="true"]::after { content: ""; position: absolute; left: 14px; top: 14px; width: 18px; height: 3px; border-radius: 2px; background: var(--ch-gold); }
+.ch-tile__img { position: absolute; right: -10px; top: -6px; width: 84px; height: 84px; object-fit: contain; opacity: .96; filter: drop-shadow(0 6px 8px rgba(30, 60, 110, .18)); }
+.ch-tile__mask { position: absolute; right: 4px; top: 8px; width: 62px; height: 62px; background: var(--ch-ico, #2f6bff); -webkit-mask: var(--ch-mask) center / contain no-repeat; mask: var(--ch-mask) center / contain no-repeat; opacity: .9; }
+.ch-tile b { position: relative; font-size: 18px; letter-spacing: -.03em; font-weight: 800; }
+.ch-tile small { position: relative; font-size: 12.5px; color: var(--ch-sub); }
+.ch-tile--cycle { --ch-tint: linear-gradient(135deg, #e3edff, #f3f7ff); }
+.ch-tile--run { --ch-tint: linear-gradient(135deg, #ffe9dc, #fff6f0); }
+.ch-tile--route { --ch-tint: linear-gradient(135deg, #dff5ee, #f2fbf8); --ch-ico: #16a37a; --ch-mask: url('../img/route.svg'); }
+.ch-tile--market { --ch-tint: linear-gradient(135deg, #fff3d6, #fffaf0); --ch-ico: #c2860a; }
+.ch-tile--market .ch-tile__mask { --ch-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='21' r='1'/%3E%3Ccircle cx='20' cy='21' r='1'/%3E%3Cpath d='M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6'/%3E%3C/svg%3E"); }
+
+.ch-sec { margin-top: 22px; }
+.ch-sec__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.ch-sec__head h2 { font-size: 18px; font-weight: 800; letter-spacing: -.03em; }
+.ch-sec__head button { font-size: 13px; color: var(--ch-sub); padding: 4px 2px; }
+
+/* 코스: 가로 줄 카드 */
+.ch-course { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left;
+  background: var(--ch-card); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 0 var(--ch-line); }
+.ch-course__ico { width: 52px; height: 52px; border-radius: 14px; background: #dff5ee; display: grid; place-items: center; }
+.ch-course__ico i { width: 28px; height: 28px; background: #16a37a; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
+.ch-course strong { display: block; font-size: 15px; letter-spacing: -.02em; line-height: 1.35; }
+.ch-course small { font-size: 12.5px; color: var(--ch-sub); }
+.ch-course__km { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; text-align: right; }
+.ch-course__km small { font-size: 12px; font-weight: 700; margin-left: 1px; }
+
+/* 매물: 사진 레일 */
+.ch-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
+.ch-rail::-webkit-scrollbar { display: none; }
+.ch-item { flex: none; width: 150px; scroll-snap-align: start; text-align: left; background: var(--ch-card); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 16px rgba(30, 60, 110, .08); }
+.ch-item__img { display: block; width: 100%; height: 120px; object-fit: cover; background: #e9eff6; }
+.ch-item__body { padding: 9px 11px 12px; }
+.ch-item__body strong { display: block; font-size: 14px; line-height: 1.35; letter-spacing: -.02em; height: 38px; overflow: hidden; }
+.ch-item__price { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.ch-item--sold .ch-item__img { opacity: .45; }
+
+/* 곧 열려요 */
+.ch-soon { border-radius: 20px; padding: 18px 16px; background: linear-gradient(135deg, #fff, #f3f7ff); box-shadow: inset 0 0 0 1px var(--ch-line); }
+.ch-soon h3 { font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.ch-soon p { font-size: 13px; color: var(--ch-sub); margin: 4px 0 12px; }
+.ch-soon span { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--ch-line); margin: 0 6px 6px 0; }
+
+.ch-empty { font-size: 13.5px; color: var(--ch-sub); padding: 18px 4px; }
+@media (prefers-reduced-motion: reduce) { .ch-tile { transition: none; } }

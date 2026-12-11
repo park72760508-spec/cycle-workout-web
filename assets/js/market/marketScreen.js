@@ -2871,6 +2871,7 @@
     return false;
   }
 
+  window.openMarketItemDetail = openMarketItemDetail; // 커뮤니티 허브 매물 카드에서 호출
   function openMarketItemDetail(itemId) {
     if (typeof window.showScreen === 'function') window.showScreen('marketItemDetailScreen');
     var body = document.getElementById('marketDetailBody');

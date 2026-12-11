@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STELVIO 커뮤니티 허브 — 목업 (밝은 테마)</title>
+<meta name="claude:search" content="모바일 화면 크기의 커뮤니티 홈 목업입니다. 오늘의 질문 투표, 주행 기록 자랑 카드, 인기 코스, 질문 답변 목록, 중고 매물, 자유 이야기를 한 화면에 모았습니다. 탭으로 섹션을 거르고 박수 버튼과 투표를 눌러 볼 수 있습니다. 밝은 하늘색 배경에 흰 카드와 파란 포인트를 쓴 디자인입니다. 사이클링과 러닝 앱의 커뮤니티 허브 시안입니다.">
+<meta name="description" content="커뮤니티 허브 목업">
+
+<style>
+:root{
+  --bg:#F4F8FC; --card:#fff; --ink:#12202E; --sub:#6A7A8A; --line:#E3EAF2;
+  --brand:#2F6BFF; --brand-soft:#E8EFFF; --clap:#FFB400; --clap-soft:#FFF4D6;
+  --ok:#16B079; --hot:#FF5A4F;
+  --r-lg:20px; --r-md:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#DDE6F0}
+body{font-family:"Noto Sans KR","Pretendard",-apple-system,sans-serif;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
+
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:110px;box-shadow:0 0 60px rgba(30,60,100,.12)}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(244,248,252,.92);backdrop-filter:blur(10px);padding:14px 16px 0}
+.top-row{display:flex;align-items:center;justify-content:space-between}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 1px 0 var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 15px;border-radius:999px;font-size:14px;font-weight:600;color:var(--sub);background:#fff;box-shadow:0 0 0 1px var(--line) inset}
+.tab[aria-selected=true]{background:var(--ink);color:#fff;box-shadow:none}
+
+section{padding:6px 16px 14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 10px}
+.sec-head h2{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.sec-head a{font-size:13px;color:var(--sub);text-decoration:none}
+
+/* 오늘의 질문 */
+.ask{border-radius:var(--r-lg);padding:20px 18px 16px;background:linear-gradient(150deg,#DCE8FF 0%,#F1F6FF 55%,#fff 100%);position:relative;overflow:hidden}
+.ask::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#FFE08A 0,rgba(255,224,138,0) 70%)}
+.ask-tag{font-size:12.5px;font-weight:700;color:var(--brand)}
+.ask h3{font-size:21px;line-height:1.3;letter-spacing:-.03em;margin:6px 0 14px;font-weight:800;position:relative;z-index:1}
+.opts{display:grid;gap:8px;position:relative;z-index:1}
+.opt{position:relative;overflow:hidden;text-align:left;padding:12px 14px;border-radius:12px;background:#fff;font-weight:600;font-size:15px;box-shadow:0 0 0 1px var(--line) inset;display:flex;justify-content:space-between}
+.opt .bar{position:absolute;inset:0 auto 0 0;width:0;background:var(--brand-soft);transition:width .5s ease;z-index:0}
+.opt span{position:relative;z-index:1}
+.opt.picked{box-shadow:0 0 0 2px var(--brand) inset}
+.ask-foot{margin-top:10px;font-size:12.5px;color:var(--sub);position:relative;z-index:1}
+
+/* 기록 카드 (주인공) */
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rec{flex:none;width:268px;scroll-snap-align:start;background:var(--card);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 6px 18px rgba(30,60,100,.08)}
+.map{position:relative;height:150px;background:#DDEFE3}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pr{position:absolute;left:10px;top:10px;background:var(--clap);color:#3B2A00;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+.rank{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
+.rec-body{padding:12px 14px 14px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:10px 0 12px}
+.stat b{display:block;font-size:24px;line-height:1.05}
+.stat b small{font-size:12px;font-weight:700;margin-left:1px;color:var(--sub)}
+.stat i{font-style:normal;font-size:12px;color:var(--sub)}
+.clap{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--clap-soft);font-weight:700;font-size:14px;transition:transform .15s}
+.clap[aria-pressed=true]{background:var(--clap);color:#3B2A00}
+.clap.pop{transform:scale(1.12)}
+.cmt{font-size:13px;color:var(--sub);margin-left:10px}
+.rec-foot{display:flex;align-items:center}
+
+/* 코스 */
+.course{display:grid;grid-template-columns:96px 1fr;gap:12px;background:var(--card);border-radius:var(--r-md);padding:10px;margin-bottom:8px;align-items:center}
+.course .thumb{height:80px;border-radius:10px;background:#DDEFE3;position:relative;overflow:hidden}
+.course .thumb svg{position:absolute;inset:0;width:100%;height:100%}
+.course h4{font-size:15px;letter-spacing:-.02em}
+.course p{font-size:12.5px;color:var(--sub)}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
+.chip.g{background:#E2F6EE;color:#0C7F57}
+
+/* Q&A */
+.qa-tabs{display:flex;gap:6px;margin-bottom:8px}
+.qa-tabs span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;color:var(--sub);box-shadow:0 0 0 1px var(--line) inset}
+.qa-tabs span.on{background:var(--brand);color:#fff;box-shadow:none}
+.qa{background:var(--card);border-radius:4px var(--r-md) var(--r-md) var(--r-md);padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.qa strong{font-size:15px;letter-spacing:-.02em;display:block}
+.qa small{font-size:12.5px;color:var(--sub)}
+.ans{flex:none;text-align:center;min-width:46px;padding:6px 6px;border-radius:12px;background:var(--bg);font-size:12px;color:var(--sub)}
+.ans b{display:block;font-size:17px;color:var(--ink)}
+.ans.done{background:#E2F6EE;color:#0C7F57}
+.ans.done b{color:#0C7F57}
+
+/* 매물 */
+.mk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{background:var(--card);border-radius:var(--r-md);overflow:hidden}
+.ph{height:104px;display:grid;place-items:center;font-size:34px}
+.item div.t{padding:9px 11px 11px}
+.item strong{display:block;font-size:14px;line-height:1.35;letter-spacing:-.02em;height:38px;overflow:hidden}
+.item .price{font-size:17px;margin-top:2px}
+.item small{font-size:12px;color:var(--sub)}
+.more{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:#fff;font-weight:700;font-size:14px;box-shadow:0 0 0 1px var(--line) inset}
+
+/* 이야기 */
+.talk{background:var(--card);border-radius:var(--r-md);overflow:hidden}
+.talk a{display:flex;justify-content:space-between;gap:10px;padding:13px 14px;text-decoration:none;color:inherit;font-size:15px;border-bottom:1px solid var(--line)}
+.talk a:last-child{border:0}
+.talk em{font-style:normal;color:var(--brand);font-weight:800;font-size:13px}
+.hot{font-size:11px;font-weight:800;color:var(--hot);margin-left:6px}
+
+/* FAB */
+.fab-wrap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(430px,100%);pointer-events:none;z-index:30}
+.fab{pointer-events:auto;position:absolute;right:16px;bottom:0;background:var(--brand);color:#fff;font-weight:800;padding:14px 20px;border-radius:999px;box-shadow:0 10px 24px rgba(47,107,255,.4);font-size:15px}
+.fab-menu{pointer-events:auto;position:absolute;right:16px;bottom:64px;display:none;flex-direction:column;gap:8px;align-items:flex-end}
+.fab-menu.open{display:flex}
+.fab-menu button{background:#fff;padding:12px 16px;border-radius:14px;font-weight:700;font-size:14.5px;box-shadow:0 6px 18px rgba(30,60,100,.18)}
+.fab-menu small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.note{margin:6px 16px 0;font-size:12px;color:var(--sub);text-align:center}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <h1>커뮤니티</h1>
+      <button class="icon-btn" aria-label="검색">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      </button>
+    </div>
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-t="all" aria-selected="true">전체</button>
+      <button class="tab" role="tab" data-t="cycle" aria-selected="false">CYCLE</button>
+      <button class="tab" role="tab" data-t="run" aria-selected="false">RUN</button>
+      <button class="tab" role="tab" data-t="route" aria-selected="false">루트맵</button>
+      <button class="tab" role="tab" data-t="market" aria-selected="false">중고랜드</button>
+    </div>
+  </header>
+
+  <!-- 1 오늘의 질문 -->
+  <section data-tabs="all cycle run route">
+    <div class="ask">
+      <div class="ask-tag">오늘의 질문 · 12월 11일</div>
+      <h3>겨울 주말, 몇 시에 나가세요?</h3>
+      <div class="opts" id="poll">
+        <button class="opt" data-v="0"><i class="bar"></i><span>해 뜨자마자 (6~8시)</span><span class="pct"></span></button>
+        <button class="opt" data-v="1"><i class="bar"></i><span>한낮이 제일 따뜻 (11~14시)</span><span class="pct"></span></button>
+        <button class="opt" data-v="2"><i class="bar"></i><span>겨울엔 실내 훈련</span><span class="pct"></span></button>
+      </div>
+      <div class="ask-foot" id="pollFoot">한 번 탭하면 결과를 볼 수 있어요</div>
+    </div>
+  </section>
+
+  <!-- 2 이번 주 자랑 TOP -->
+  <section data-tabs="all cycle run" id="recSec">
+    <div class="sec-head"><h2>이번 주 자랑</h2><a href="#">전체 보기</a></div>
+    <div class="rail">
+      <article class="rec" data-sport="cycle">
+        <div class="map">
+          <svg viewBox="0 0 268 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8EEE0"/><stop offset="1" stop-color="#CFE3F7"/></linearGradient></defs>
+            <rect width="268" height="150" fill="url(#g1)"/>
+            <g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"><ellipse cx="190" cy="40" rx="70" ry="34"/><ellipse cx="190" cy="40" rx="48" ry="22"/><ellipse cx="190" cy="40" rx="26" ry="11"/><ellipse cx="60" cy="130" rx="60" ry="26"/><ellipse cx="60" cy="130" rx="36" ry="14"/></g>
+            <path d="M30 112 C50 96,62 118,90 98 S130 52,160 70 S214 108,238 52" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M30 112 C50 96,62 118,90 98 S130 52,160 70 S214 108,238 52" fill="none" stroke="#2F6BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="30" cy="112" r="6" fill="#16B079" stroke="#fff" stroke-width="2.5"/><circle cx="238" cy="52" r="6" fill="#FF5A4F" stroke="#fff" stroke-width="2.5"/>
+          </svg>
+          <span class="pr">🏅 20분 파워 PR</span><span class="rank num">1</span>
+        </div>
+        <div class="rec-body">
+          <div class="who"><span class="av" style="background:#2F6BFF">지</span>지**님 · CYCLE · 어제</div>
+          <div class="stats">
+            <div class="stat"><b class="num">86.4<small>km</small></b><i>거리</i></div>
+            <div class="stat"><b class="num">1,120<small>m</small></b><i>획득고도</i></div>
+            <div class="stat"><b class="num">29.8</b><i>평속 km/h</i></div>
+          </div>
+          <div class="rec-foot"><button class="clap" aria-pressed="false" data-n="48">👏 <span class="num">48</span></button><span class="cmt">댓글 6</span></div>
+        </div>
+      </article>
+
+      <article class="rec" data-sport="run">
+        <div class="map">
+          <svg viewBox="0 0 268 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6EBD3"/><stop offset="1" stop-color="#D8EEE0"/></linearGradient></defs>
+            <rect width="268" height="150" fill="url(#g2)"/>
+            <g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"><ellipse cx="70" cy="50" rx="60" ry="30"/><ellipse cx="70" cy="50" rx="38" ry="18"/><ellipse cx="220" cy="120" rx="55" ry="24"/></g>
+            <path d="M60 110 C40 70,70 36,118 40 S196 56,200 92 S160 128,120 118 S76 128,60 110Z" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+            <path d="M60 110 C40 70,70 36,118 40 S196 56,200 92 S160 128,120 118 S76 128,60 110Z" fill="none" stroke="#FF7A3D" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="60" cy="110" r="6" fill="#16B079" stroke="#fff" stroke-width="2.5"/>
+          </svg>
+          <span class="pr">🏅 10km 개인 최고</span><span class="rank num">2</span>
+        </div>
+        <div class="rec-body">
+          <div class="who"><span class="av" style="background:#FF7A3D">민</span>민**님 · RUN · 오늘</div>
+          <div class="stats">
+            <div class="stat"><b class="num">10.2<small>km</small></b><i>거리</i></div>
+            <div class="stat"><b class="num">4'42"</b><i>페이스 /km</i></div>
+            <div class="stat"><b class="num">96<small>m</small></b><i>획득고도</i></div>
+          </div>
+          <div class="rec-foot"><button class="clap" aria-pressed="false" data-n="37">👏 <span class="num">37</span></button><span class="cmt">댓글 4</span></div>
+        </div>
+      </article>
+
+      <article class="rec" data-sport="cycle">
+        <div class="map">
+          <svg viewBox="0 0 268 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="268" height="150" fill="#DCE8F7"/>
+            <g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"><ellipse cx="80" cy="60" rx="70" ry="38"/><ellipse cx="80" cy="60" rx="46" ry="24"/><ellipse cx="80" cy="60" rx="22" ry="11"/></g>
+            <path d="M24 120 L70 96 L98 104 L132 60 L158 70 L196 28 L240 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 120 L70 96 L98 104 L132 60 L158 70 L196 28 L240 34" fill="none" stroke="#2F6BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="240" cy="34" r="6" fill="#FF5A4F" stroke="#fff" stroke-width="2.5"/>
+          </svg>
+          <span class="pr">⛰ 업힐 개인 최고</span><span class="rank num">3</span>
+        </div>
+        <div class="rec-body">
+          <div class="who"><span class="av" style="background:#16B079">현</span>현**님 · CYCLE · 2일 전</div>
+          <div class="stats">
+            <div class="stat"><b class="num">42.0<small>km</small></b><i>거리</i></div>
+            <div class="stat"><b class="num">980<small>m</small></b><i>획득고도</i></div>
+            <div class="stat"><b class="num">3.6</b><i>W/kg 20분</i></div>
+          </div>
+          <div class="rec-foot"><button class="clap" aria-pressed="false" data-n="29">👏 <span class="num">29</span></button><span class="cmt">댓글 3</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3 지금 뜨는 코스 -->
+  <section data-tabs="all cycle run route">
+    <div class="sec-head"><h2>지금 뜨는 코스</h2><a href="#">루트맵에서 보기</a></div>
+    <div class="course">
+      <div class="thumb"><svg viewBox="0 0 96 80" preserveAspectRatio="xMidYMid slice"><path d="M10 62 C24 50,28 66,44 46 S66 20,86 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M10 62 C24 50,28 66,44 46 S66 20,86 18" fill="none" stroke="#2F6BFF" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+      <div><h4>한강 자전거길 팔당대교 왕복</h4><p>55km · 고도 172m · 저장 128회</p><div class="chips"><span class="chip">CYCLE</span><span class="chip g">초급</span></div></div>
+    </div>
+    <div class="course">
+      <div class="thumb" style="background:#F6EBD3"><svg viewBox="0 0 96 80" preserveAspectRatio="xMidYMid slice"><path d="M18 56 C10 30,36 14,56 20 S86 40,70 60 S28 70,18 56Z" fill="none" stroke="#fff" stroke-width="6"/><path d="M18 56 C10 30,36 14,56 20 S86 40,70 60 S28 70,18 56Z" fill="none" stroke="#FF7A3D" stroke-width="3.5"/></svg></div>
+      <div><h4>서울숲 ↔ 뚝섬 5K 러닝 루프</h4><p>5.1km · 고도 12m · 저장 94회</p><div class="chips"><span class="chip">RUN</span><span class="chip g">초급</span></div></div>
+    </div>
+  </section>
+
+  <!-- 4 Q&A -->
+  <section data-tabs="all route">
+    <div class="sec-head"><h2>물어보기</h2><a href="#">질문하기</a></div>
+    <div class="qa-tabs"><span class="on">전체</span><span>코스</span><span>자전거 내비</span><span>대중교통</span></div>
+    <div class="qa"><div><strong>지하철에 자전거 싣고 팔당 가는 방법 있나요?</strong><small>대중교통 · 10분 전</small></div><div class="ans done"><b class="num">3</b>채택</div></div>
+    <div class="qa"><div><strong>내비가 자전거도로 말고 차도로 안내해요</strong><small>자전거 내비 · 1시간 전</small></div><div class="ans"><b class="num">1</b>답변</div></div>
+    <div class="qa"><div><strong>남한산성 업힐, 초보가 넘기 괜찮을까요?</strong><small>코스 · 어제</small></div><div class="ans"><b class="num">0</b>답변</div></div>
+  </section>
+
+  <!-- 5 매물 -->
+  <section data-tabs="all cycle run market">
+    <div class="sec-head"><h2>방금 올라온 매물</h2><a href="#">중고랜드 전체</a></div>
+    <div class="mk">
+      <div class="item"><div class="ph" style="background:#E8EFFF">🚲</div><div class="t"><strong>로발 CL50 판매합니다</strong><div class="price num">550,000원</div><small>직거래 · 택배 가능</small></div></div>
+      <div class="item"><div class="ph" style="background:#FFF1E6">👟</div><div class="t"><strong>호카 마하 6 270mm 새상품</strong><div class="price num">98,000원</div><small>택배 가능</small></div></div>
+      <div class="item"><div class="ph" style="background:#E2F6EE">⌚</div><div class="t"><strong>가민 245 풀박스</strong><div class="price num">120,000원</div><small>직거래 · 서울</small></div></div>
+      <div class="item"><div class="ph" style="background:#FFF4D6">🪖</div><div class="t"><strong>스페셜라이즈드 헬멧 M</strong><div class="price num">45,000원</div><small>택배 가능</small></div></div>
+    </div>
+    <button class="more">중고랜드 바로가기</button>
+  </section>
+
+  <!-- 6 이야기 -->
+  <section data-tabs="all cycle run">
+    <div class="sec-head"><h2>이야기</h2><a href="#">더보기</a></div>
+    <div class="talk">
+      <a href="#"><span>겨울 라이딩 장갑 추천 부탁드려요<span class="hot">HOT</span></span><em>21</em></a>
+      <a href="#"><span>이번 주 휴식주, 다들 뭐 하세요?</span><em>14</em></a>
+      <a href="#"><span>첫 하프마라톤 완주했습니다!</span><em>11</em></a>
+    </div>
+  </section>
+
+  <p class="note">목업 · 데이터는 예시이며 이름은 마스킹 규칙(첫 글자+**)을 보여줍니다</p>
+
+  <div class="fab-wrap">
+    <div class="fab-menu" id="fabMenu">
+      <button>📍 기록 자랑하기<small>어제 주행 1건 · 카드 자동 생성</small></button>
+      <button>❓ 질문하기</button>
+      <button>💬 이야기 쓰기</button>
+    </div>
+    <button class="fab" id="fab" aria-expanded="false">＋ 글쓰기</button>
+  </div>
+</div>
+
+<script>
+// 탭: 섹션 노출 + 기록 카드 종목 필터
+const tabs=[...document.querySelectorAll('.tab')];
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(x=>x.setAttribute('aria-selected',x===t));
+  const k=t.dataset.t;
+  document.querySelectorAll('section[data-tabs]').forEach(s=>s.classList.toggle('hide',!s.dataset.tabs.split(' ').includes(k)));
+  document.querySelectorAll('.rec').forEach(r=>r.classList.toggle('hide',(k==='cycle'||k==='run')&&r.dataset.sport!==k));
+  window.scrollTo({top:0});
+}));
+// 박수
+document.querySelectorAll('.clap').forEach(b=>b.addEventListener('click',()=>{
+  const on=b.getAttribute('aria-pressed')==='true';
+  b.setAttribute('aria-pressed',!on);
+  b.querySelector('.num').textContent=+b.dataset.n+(on?0:1);
+  b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),150);
+}));
+// 투표
+const base=[41,38,21];
+document.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>{
+  const v=+o.dataset.v,c=base.map((n,i)=>n+(i===v?1:0)),sum=c.reduce((a,b)=>a+b);
+  document.querySelectorAll('.opt').forEach((p,i)=>{
+    const pct=Math.round(c[i]/sum*100);
+    p.querySelector('.bar').style.width=pct+'%';
+    p.querySelector('.pct').textContent=pct+'%';
+    p.classList.toggle('picked',i===v);
+  });
+  document.getElementById('pollFoot').textContent=sum+'명 참여 · 내일 새 질문이 올라와요';
+}));
+// FAB
+const fab=document.getElementById('fab'),menu=document.getElementById('fabMenu');
+fab.addEventListener('click',()=>{const o=menu.classList.toggle('open');fab.setAttribute('aria-expanded',o);fab.textContent=o?'✕ 닫기':'＋ 글쓰기'});
+</script>
+</body>
+</html>
