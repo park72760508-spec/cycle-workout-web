@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
   }
   if (!ok) return json({ success: false, error: "관리자만 실행할 수 있어요." }, 403);
 
-  let body: { source_id?: number } = {};
+  let body: { source_id?: number; text?: string } = {};
   try { body = await req.json(); } catch { /* cron 은 {} */ }
 
   const { data: key } = await admin.rpc("fn_service_get_api_key", { p_name: "anthropic" });
@@ -125,7 +125,9 @@ Deno.serve(async (req) => {
     let note: string | null = null;
     let items: Record<string, string>[] = [];
     try {
-      const r = await fetch(s.url, { headers: {
+      // 관리자가 붙여넣은 본문이 있으면(사이트가 서버 접속을 막을 때) 받지 않고 그대로 사용
+      const pasted = body.source_id === s.id && typeof body.text === "string" ? body.text.trim() : "";
+      const r = pasted ? new Response(pasted) : await fetch(s.url, { headers: {
         // 일부 사이트(thebike.co.kr 등)는 봇 UA 를 403 으로 막아 일반 브라우저처럼 요청
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -133,7 +135,7 @@ Deno.serve(async (req) => {
         "Referer": new URL(s.url).origin + "/",
       }, signal: AbortSignal.timeout(20000) });
       if (!r.ok) throw new Error("페이지를 열지 못했어요(HTTP " + r.status + ")");
-      let text = pageText(await r.text(), s.url);
+      let text = pasted ? pasted : pageText(await r.text(), s.url);
       if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요");
       if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
       items = await extract(client, s, text);

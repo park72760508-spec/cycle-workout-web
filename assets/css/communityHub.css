@@ -308,3 +308,8 @@
 .ch-ra__grid .ch-ra__in:first-child, .ch-ra__grid .ch-ra__in[data-f="url"] { grid-column: 1 / -1; }
 .ch-ra__in { margin: 0; padding: 8px 10px; font-size: 13.5px; }
 .ch-ra__src { display: block; font-size: 11.5px; color: var(--ch-sub); word-break: break-all; margin-top: 2px; }
+.ch-ra__paste { margin-top: 8px; display: grid; gap: 6px; }
+.ch-ra__paste[hidden] { display: none; }
+.ch-ra__paste textarea { width: 100.ch-ra__paste { margin-top: 8px; display: grid; gap: 6px; }
+.ch-ra__paste[hidden] { display: none; }
+.ch-ra__paste textarea { width: 100%; box-sizing: border-box; font-size: 12px; }

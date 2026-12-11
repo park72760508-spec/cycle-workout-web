@@ -986,17 +986,19 @@
               (s.last_run_at ? '마지막 수집 ' + new Date(s.last_run_at).toLocaleString('ko-KR') + ' · 새 대회 ' + (s.last_found || 0) + '건' : '아직 수집 전') +
               (s.last_error ? ' · ⚠ ' + esc(s.last_error) : '') + '</small></div>' +
               '<div class="ch-th__acts"><button type="button" class="ch-link" data-ra="src-run" data-sid="' + s.id + '">이 사이트만 수집</button>' +
-              '<button type="button" class="ch-link" data-ra="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
-              '<button type="button" class="ch-link ch-link--danger" data-ra="src-del" data-sid="' + s.id + '">삭제</button></div></div>';
+              '<button type="button" class="ch-link" data-ra="src-paste" data-sid="' + s.id + '">붙여넣어 수집</button>' + '<button type="button" class="ch-link" data-ra="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
+              '<button type="button" class="ch-link ch-link--danger" data-ra="src-del" data-sid="' + s.id + '">삭제</button></div>' +
+              '<div class="ch-ra__paste" id="chRaPaste' + s.id + '" hidden><small class="ch-ra__src">사이트가 서버 접속을 막을 때: 브라우저에서 해당 페이지를 열어 전체 선택(Ctrl+A) → 복사 → 아래에 붙여넣으세요.</small>' +
+              '<textarea class="ch-input" rows="6" placeholder="페이지 내용 붙여넣기"></textarea><button type="button" class="ch-btn ch-btn--sm" data-ra="src-paste-run" data-sid="' + s.id + '">이 내용으로 수집</button></div></div>';
           }).join('') +
           '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: 러닝위키 2027 일정)') + inp('url', '', '주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + '</div>' +
           '<button type="button" class="ch-btn ch-btn--sm" data-ra="src-add">추가</button></div>';
       }).catch(function () { var box = $('chRaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
     }
     function vals(card) { var o = {}; card.querySelectorAll('[data-f]').forEach(function (i) { o[i.dataset.f] = i.value.trim(); }); return o; }
-    function runCollect(btn, sid) {
+    function runCollect(btn, sid, text) {
       btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (1~2분)';
-      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('race-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
+      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('race-collector', sid ? (text ? { source_id: sid, text: text } : { source_id: sid }) : {}); }).then(function (r) {
         if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
         var n = (r.results || []).reduce(function (a, x) { return a + (x.new || 0); }, 0);
         toast('새 대회 ' + n + '건을 검토 대기에 올렸어요');
@@ -1010,6 +1012,8 @@
       if (act === 'close') { pg.remove(); state.cache.races = undefined; renderBody(); return; }
       if (act === 'run') return runCollect(a);
       if (act === 'src-run') return runCollect(a, sid);
+      if (act === 'src-paste') { var pb = $('chRaPaste' + sid); if (pb) pb.hidden = !pb.hidden; return; }
+      if (act === 'src-paste-run') { var ta = a.parentNode.querySelector('textarea'); var tx = ta ? ta.value.trim() : ''; if (tx.length < 200) { toast('붙여넣은 내용이 너무 짧아요.'); return; } return runCollect(a, sid, tx); }
       var call;
       if (act === 'approve' || act === 'reject') call = rpc('fn_race_admin_review', { p_id: Number(card.dataset.id), p_approve: act === 'approve', p_patch: vals(card) });
       else if (act === 'toggle') call = rpc('fn_race_source_save', { p: { id: sid, enabled: a.dataset.on !== 'true' } });
