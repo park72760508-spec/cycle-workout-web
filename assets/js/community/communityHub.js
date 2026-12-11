@@ -542,6 +542,8 @@
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'course') {
         openCourse(a.dataset.id);
+      } else if (a.dataset.act === 'cgarmin') {
+        var cg = findCourse(a.dataset.id); if (cg) sendCourseToGarmin(cg);
       } else if (a.dataset.act === 'csave') {
         var cc = findCourse(a.dataset.id); if (cc) saveCourseGpx(cc);
       } else if (a.dataset.act === 'draw') {
@@ -674,16 +676,73 @@
       '<text x="' + L + '" y="' + (H - 5) + '">0</text><text x="' + (L + pw) + '" y="' + (H - 5) + '" text-anchor="end">' + m.km.toFixed(1) + 'km</text></g></svg>';
   }
 
+  function etaHtml(km) {
+    var min = Math.round(km / 25 * 60), h = Math.floor(min / 60);
+    return (h ? h + '<small>시간</small> ' : '') + (min % 60) + '<small>분</small>';
+  }
+  // 즐겨찾기 코스와 같은 카카오맵 미리보기(고정 지도). 실패하면 그려 둔 SVG 지도를 그대로 둔다.
+  var kakaoP = null;
+  function loadKakao() {
+    if (window.kakao && window.kakao.maps && window.kakao.maps.Map) return Promise.resolve(window.kakao);
+    if (kakaoP) return kakaoP;
+    var key = window.STELVIO_KAKAO_JS_KEY;
+    if (!key) return Promise.reject(new Error('no key'));
+    kakaoP = new Promise(function (res, rej) {
+      var sc = document.createElement('script'), t = setTimeout(function () { rej(new Error('timeout')); }, 10000);
+      sc.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(key) + '&libraries=services&autoload=false';
+      sc.onload = function () { try { window.kakao.maps.load(function () { clearTimeout(t); res(window.kakao); }); } catch (e) { clearTimeout(t); rej(e); } };
+      sc.onerror = function () { clearTimeout(t); rej(new Error('load')); };
+      document.head.appendChild(sc);
+    }).catch(function (e) { kakaoP = null; throw e; });
+    return kakaoP;
+  }
+  function drawKakaoMap() {
+    var c = state.openCourse != null && findCourse(state.openCourse), box = c && document.querySelector('#chBody [data-kmap="' + c.id + '"]');
+    var st = c && state.cache.cdet[c.gpx_url];
+    if (!box || !st || st.status !== 'ok') return;
+    loadKakao().then(function (kk) {
+      if (!box.isConnected) return;
+      var M = kk.maps, ll = st.model.pts, step = Math.max(1, Math.ceil(ll.length / 1500)), pts = [];
+      for (var i = 0; i < ll.length; i += step) pts.push(ll[i]);
+      pts.push(ll[ll.length - 1]);
+      var P = function (a) { return new M.LatLng(a[0], a[1]); };
+      box.innerHTML = '';
+      var map = new M.Map(box, { center: P(pts[0]), level: 5, draggable: false, scrollwheel: false, disableDoubleClick: true, disableDoubleClickZoom: true, keyboardShortcuts: false });
+      new M.Polyline({ map: map, path: pts.map(P), strokeWeight: 4, strokeColor: '#e11d48', strokeOpacity: 0.9, zIndex: 2 });
+      [[ll[0], '#00b894'], [ll[ll.length - 1], '#111827']].forEach(function (d) {
+        var dot = document.createElement('i');
+        dot.style.cssText = 'display:block;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;background:' + d[1] + ';box-shadow:0 1px 3px rgba(0,0,0,.4)';
+        new M.CustomOverlay({ map: map, position: P(d[0]), content: dot, xAnchor: 0.5, yAnchor: 0.5, zIndex: 3 });
+      });
+      var bd = new M.LatLngBounds(); pts.forEach(function (q) { bd.extend(P(q)); });
+      map.setBounds(bd, 14, 14, 14, 14);
+    }).catch(function () { /* SVG 지도 유지 */ });
+  }
+
+  // 가민 속도계로 보내기: 즐겨찾기 코스와 같은 garmin-course.html (앱은 시스템 브라우저로 연다)
+  function sendCourseToGarmin(c) {
+    var base = /^https?:$/.test(location.protocol) ? location.origin : 'https://stelvio.ai.kr';
+    var url = base + '/garmin-course.html?u=' + encodeURIComponent(c.gpx_url) + '&n=' + encodeURIComponent(c.title || '');
+    var rn = window.ReactNativeWebView;
+    if (rn && typeof rn.postMessage === 'function') {
+      rn.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: url }));
+      toast('브라우저에서 가민 커넥트로 보내기 화면을 엽니다');
+      return;
+    }
+    if (!window.open(url, '_blank', 'noopener')) location.href = url;
+  }
+
   function detailHtml(c) {
     var st = state.cache.cdet[c.gpx_url];
     if (!st || st.status === 'loading') return '<div class="ch-cd"><div class="ch-empty">코스를 불러오는 중…</div></div>';
     if (st.status === 'err') return '<div class="ch-cd"><div class="ch-empty">' + esc(st.msg || '코스를 불러오지 못했어요.') + '</div></div>';
     var m = st.model;
-    return '<div class="ch-cd"><div class="ch-cd__stats"><div><b>' + m.km.toFixed(1) + '<small>km</small></b><i>거리</i></div>' +
+    return '<div class="ch-cd"><div class="ch-cd__stats"><div><b>' + etaHtml(m.km) + '</b><i>예상시간 (25km/h)</i></div>' +
       '<div><b>' + (m.hasEle ? m.gain.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>획득고도</i></div>' +
       '<div><b>' + (m.hasEle ? m.max.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>최고점</i></div></div>' +
-      '<div class="ch-cd__label">코스맵</div>' + mapSvg(m) + '<div class="ch-cd__label">고도표</div>' + elevSvg(m) +
-      '<button type="button" class="ch-btn ch-btn--block" data-act="csave" data-id="' + c.id + '">GPX 저장하기</button></div>';
+      '<div class="ch-cd__label">코스맵</div><div class="ch-kmap" data-kmap="' + c.id + '">' + mapSvg(m) + '</div><div class="ch-cd__label">고도표</div>' + elevSvg(m) +
+      '<div class="ch-cd__btns"><button type="button" class="ch-btn" data-act="csave" data-id="' + c.id + '">내 기기에 저장</button>' +
+      '<button type="button" class="ch-btn ch-btn--ghost" data-act="cgarmin" data-id="' + c.id + '">⌚ 가민으로 내보내기</button></div></div>';
   }
 
   function coursesHtml(list) {
@@ -776,6 +835,7 @@
       : (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secItems + secTalk;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
+    drawKakaoMap();
   }
 
   function loadData(cat) {

@@ -231,3 +231,8 @@
 .ch-cd__label { font-size: 13px; font-weight: 800; margin: 12px 0 6px; }
 .ch-cd__svg { display: block; width: 100%; height: auto; border-radius: 14px; background: #f1f6fb; }
 .ch-cd .ch-btn { margin-top: 14px; }
+.ch-cd__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ch-cd__btns .ch-btn { width: 100%; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.ch-btn--ghost { background: #fff; color: var(--ch-ink); box-shadow: inset 0 0 0 1.5px #cfe3ff; }
+.ch-kmap { position: relative; height: 220px; border-radius: 14px; overflow: hidden; background: #f1f6fb; }
+.ch-kmap > svg { height: 100%; }
