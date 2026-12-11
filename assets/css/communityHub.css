@@ -215,8 +215,8 @@
 /* 코스맵 그리기 아이콘(코스맵 + 연필) */
 .ch-draw { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #dff5ee; display: grid; place-items: center; box-shadow: 0 1px 0 rgba(22, 163, 122, .25); }
 .ch-draw:active { transform: scale(.94); }
-.ch-draw i { width: 24px; height: 24px; background: #16a37a; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
-.ch-draw__pen { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #fff; color: #16a37a; box-shadow: 0 0 0 1.5px #16a37a; }
+.ch-draw i { width: 24px; height: 24px; background: #2f6bff; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
+.ch-draw__pen { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #fff; color: #2f6bff; box-shadow: 0 0 0 1.5px #2f6bff; }
 .ch-sec__head:has(.ch-draw) { align-items: center; }
 
 /* 코스 펼침: 지도 + 고도표 + 저장 */

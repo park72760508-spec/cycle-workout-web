@@ -543,7 +543,7 @@
       } else if (a.dataset.act === 'course') {
         openCourse(a.dataset.id);
       } else if (a.dataset.act === 'csave') {
-        var cc = findCourse(a.dataset.id); if (cc) saveCourseImage(cc);
+        var cc = findCourse(a.dataset.id); if (cc) saveCourseGpx(cc);
       } else if (a.dataset.act === 'draw') {
         if (typeof window.openCourseBuilder === 'function') window.openCourseBuilder(); else toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요.');
       } else if (a.dataset.act === 'route') {
@@ -683,7 +683,7 @@
       '<div><b>' + (m.hasEle ? m.gain.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>획득고도</i></div>' +
       '<div><b>' + (m.hasEle ? m.max.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>최고점</i></div></div>' +
       '<div class="ch-cd__label">코스맵</div>' + mapSvg(m) + '<div class="ch-cd__label">고도표</div>' + elevSvg(m) +
-      '<button type="button" class="ch-btn ch-btn--block" data-act="csave" data-id="' + c.id + '">저장하기</button></div>';
+      '<button type="button" class="ch-btn ch-btn--block" data-act="csave" data-id="' + c.id + '">GPX 저장하기</button></div>';
   }
 
   function coursesHtml(list) {
@@ -712,67 +712,24 @@
     if (!st || st.status === 'err') {
       state.cache.cdet[c.gpx_url] = { status: 'loading' };
       fetch(c.gpx_url, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error('코스 파일을 불러오지 못했어요.'); return r.text(); })
-        .then(function (t) { state.cache.cdet[c.gpx_url] = { status: 'ok', model: courseModel(parseGpx(t)) }; })
+        .then(function (t) { state.cache.cdet[c.gpx_url] = { status: 'ok', model: courseModel(parseGpx(t)), gpx: t }; })
         .catch(function (e) { state.cache.cdet[c.gpx_url] = { status: 'err', msg: e && e.message }; })
         .then(function () { renderBody(); });
     }
     renderBody();
   }
 
-  // 코스 지도 + 고도표를 한 장의 JPEG 로 만들어 기기에 저장(앱/모바일/PC 공통 저장 모듈 사용)
-  function saveCourseImage(c) {
+  // 코스 GPX 원본을 그대로 기기에 저장
+  // shortcut: <a download> 방식이라 앱(WebView)에서는 막힐 수 있음, 실기기에서 안 되면 네이티브 저장으로 교체
+  function saveCourseGpx(c) {
     var st = state.cache.cdet[c.gpx_url];
-    if (!st || st.status !== 'ok') { toast('코스를 먼저 불러와 주세요.'); return; }
-    var m = st.model, W = 1080, mapH = 640, eH = m.hasEle ? 340 : 0, headH = 250, footH = 90, H = headH + mapH + eH + footH;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var g = cv.getContext('2d'), F = '"Noto Sans KR", sans-serif';
-    g.fillStyle = '#f5f8fc'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#0f1b2d'; g.font = '800 54px ' + F; g.textBaseline = 'alphabetic';
-    var title = c.title || '코스'; while (g.measureText(title).width > W - 100 && title.length > 4) title = title.slice(0, -2);
-    g.fillText(title === (c.title || '코스') ? title : title + '…', 50, 90);
-    var stats = [[m.km.toFixed(1), 'km', '거리'], [m.hasEle ? m.gain.toLocaleString('ko-KR') : '-', 'm', '획득고도'], [m.hasEle ? m.max.toLocaleString('ko-KR') : '-', 'm', '최고점']];
-    stats.forEach(function (q, i) {
-      var x = 50 + i * 340; g.fillStyle = '#0f1b2d'; g.font = '800 64px ' + F; g.fillText(q[0], x, 190);
-      var w = g.measureText(q[0]).width; g.font = '700 28px ' + F; g.fillStyle = '#667589'; g.fillText(q[1], x + w + 6, 190);
-      g.font = '500 26px ' + F; g.fillText(q[2], x, 230);
-    });
-    // 지도
-    var mx = 40, my = headH, mw = W - 80;
-    var gr = g.createLinearGradient(0, my, 0, my + mapH); gr.addColorStop(0, '#e6f1ea'); gr.addColorStop(1, '#dbe9f5');
-    g.fillStyle = gr; rr(g, mx, my, mw, mapH - 20, 28); g.fill();
-    var xy = projectPts(m.pts, mw, mapH - 20, 70).map(function (q) { return [q[0] + mx, q[1] + my]; });
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); xy.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = '#fff'; g.lineWidth = 22; g.stroke();
-    g.strokeStyle = '#2f6bff'; g.lineWidth = 12; g.stroke();
-    [[xy[0], '#16b079'], [xy[xy.length - 1], '#ff5a4f']].forEach(function (d) { g.beginPath(); g.arc(d[0][0], d[0][1], 17, 0, 6.3); g.fillStyle = d[1]; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); });
-    // 고도표
-    if (m.hasEle) {
-      var ey = my + mapH, ex = mx, ew = mw, eh = eH - 40, L = 100, T = 20, B = 50, pw = ew - L - 20, ph = eh - T - B;
-      g.fillStyle = '#0f1b2d'; g.font = '700 30px ' + F; g.fillText('고도표', ex, ey + 10);
-      var lo = m.min, hi = Math.max(m.max, m.min + 10), tot = m.series[m.series.length - 1][0] || 1, oy = ey + 30;
-      var P = m.series.map(function (q) { return [ex + L + q[0] / tot * pw, oy + T + (1 - (q[1] - lo) / (hi - lo)) * ph]; });
-      var ag = g.createLinearGradient(0, oy + T, 0, oy + T + ph); ag.addColorStop(0, 'rgba(47,107,255,.38)'); ag.addColorStop(1, 'rgba(47,107,255,.04)');
-      g.beginPath(); P.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.lineTo(ex + L + pw, oy + T + ph); g.lineTo(ex + L, oy + T + ph); g.closePath(); g.fillStyle = ag; g.fill();
-      g.beginPath(); P.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = '#2f6bff'; g.lineWidth = 5; g.stroke();
-      g.fillStyle = '#667589'; g.font = '500 24px ' + F; g.textAlign = 'right';
-      g.fillText(Math.round(hi) + 'm', ex + L - 12, oy + T + 8); g.fillText(Math.round(lo) + 'm', ex + L - 12, oy + T + ph);
-      g.textAlign = 'left'; g.fillText('0', ex + L, oy + T + ph + 36); g.textAlign = 'right'; g.fillText(m.km.toFixed(1) + 'km', ex + L + pw, oy + T + ph + 36); g.textAlign = 'left';
-    }
-    g.fillStyle = '#667589'; g.font = '700 28px ' + F; g.fillText('STELVIO · ' + maskName(c.owner_name) + '님이 공유한 코스', 50, H - 36);
-    cv.toBlob(function (blob) {
-      if (!blob) { toast('이미지를 만들지 못했어요.'); return; }
-      var name = 'STELVIO_course_' + String(c.title || 'course').replace(/[^\w가-힣]+/g, '_').slice(0, 30) + '.jpg';
-      var jts = window.journalTransparentShare;
-      var done = function () { toast('코스 이미지를 저장했어요'); };
-      if (jts && typeof jts.savePngBlob === 'function') {
-        jts.savePngBlob(blob, name).then(done).catch(function (e) { toast((e && e.message) || '저장하지 못했어요.'); });
-      } else {
-        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(u); }, 4000); done();
-      }
-    }, 'image/jpeg', 0.92);
+    if (!st || st.status !== 'ok' || !st.gpx) { toast('코스를 먼저 불러와 주세요.'); return; }
+    var name = 'STELVIO_' + String(c.title || 'course').replace(/[^\w가-힣]+/g, '_').slice(0, 30) + '.gpx';
+    var u = URL.createObjectURL(new Blob([st.gpx], { type: 'application/gpx+xml' })), a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+    toast('GPX 파일을 저장했어요');
   }
-  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
   function itemsHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
