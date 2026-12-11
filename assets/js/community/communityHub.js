@@ -263,9 +263,7 @@
     var tabAtCall = state.tab;
     if (state.tab !== 'market' && state.cache.courses === null) {
       state.cache.courses = false; // 요청 중 표시(재요청 방지)
-      var rpc = window.stelvioSupabaseRpc ? Promise.resolve(window.stelvioSupabaseRpc)
-        : import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseRpcAsUser; });
-      rpc.then(function (fn) { return fn('fn_route_course_list', { p_scope: 'public' }); }).then(function (r) {
+      rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
         state.cache.courses = (r && r.items) || [];
       }).catch(function () { state.cache.courses = []; }).then(function () { if (state.tab === tabAtCall) renderBody(); });
     }
