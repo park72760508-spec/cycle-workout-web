@@ -12,7 +12,7 @@
     { id: 'route', cls: 'route', label: '루트맵', sub: '코스 · 내비 · 대중교통', mask: true },
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true }
   ];
-  var state = { tab: 'all', sub: '', svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {} } };
+  var state = { tab: 'all', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -491,7 +491,7 @@
         return;
       }
       state.tab = state.tab === b.dataset.tab ? 'all' : b.dataset.tab; // 선택된 타일을 다시 누르면 전체
-      state.sub = '';
+      state.sub = ''; state.openCourse = null;
       renderLounge();
       renderBody();
     });
@@ -500,6 +500,12 @@
       if (!a) return;
       if (a.dataset.act === 'market') {
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
+      } else if (a.dataset.act === 'course') {
+        openCourse(a.dataset.id);
+      } else if (a.dataset.act === 'csave') {
+        var cc = findCourse(a.dataset.id); if (cc) saveCourseImage(cc);
+      } else if (a.dataset.act === 'draw') {
+        if (typeof window.openCourseBuilder === 'function') window.openCourseBuilder(); else toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요.');
       } else if (a.dataset.act === 'route') {
         if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({});
       } else if (a.dataset.act === 'vote') {
@@ -548,18 +554,185 @@
 
   function renderLounge() {
     $('chLounge').innerHTML = TABS.map(tileHtml).join('');
+    $('chLounge').classList.toggle('has-sel', state.tab !== 'all');
+  }
+
+  // ---- 코스: 목록(펼치기) · 지도 · 고도표 · 이미지 저장 ----
+  function hav(a, b, c, d) {
+    var R = 6371000, p = Math.PI / 180, dl = (c - a) * p, dg = (d - b) * p;
+    var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a * p) * Math.cos(c * p) * Math.sin(dg / 2) * Math.sin(dg / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function parseGpx(txt) {
+    var doc = new DOMParser().parseFromString(String(txt || ''), 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('코스 파일 형식이 올바르지 않아요.');
+    var nodes = doc.querySelectorAll('trkpt, rtept'), pts = [];
+    for (var i = 0; i < nodes.length && pts.length < 20000; i++) {
+      var lat = parseFloat(nodes[i].getAttribute('lat')), lon = parseFloat(nodes[i].getAttribute('lon'));
+      if (isNaN(lat) || isNaN(lon)) continue;
+      var el = nodes[i].getElementsByTagName('ele')[0], ev = el ? parseFloat(el.textContent) : NaN;
+      var lp = pts[pts.length - 1];
+      if (lp && hav(lp[0], lp[1], lat, lon) < 3) continue;
+      pts.push([lat, lon, isNaN(ev) ? null : ev]);
+    }
+    if (pts.length < 2) throw new Error('코스 포인트가 없어요.');
+    return pts;
+  }
+  function courseModel(pts) {
+    var cum = [0], i;
+    for (i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+    var withEle = pts.filter(function (q) { return q[2] !== null; }).length;
+    var ele = null, gain = 0, min = 0, max = 0, series = [];
+    if (withEle >= pts.length * 0.5) {
+      var last = null;
+      var raw = pts.map(function (q) { if (q[2] !== null) last = q[2]; return last; });
+      var k = raw.findIndex(function (v) { return v !== null; });
+      for (i = 0; i < k; i++) raw[i] = raw[k];
+      ele = raw.map(function (_, n) { var lo = Math.max(0, n - 2), hi = Math.min(raw.length - 1, n + 2), sum = 0; for (var m = lo; m <= hi; m++) sum += raw[m]; return sum / (hi - lo + 1); });
+      min = Math.min.apply(null, ele); max = Math.max.apply(null, ele);
+      for (i = 1; i < ele.length; i++) if (ele[i] > ele[i - 1]) gain += ele[i] - ele[i - 1];
+      var N = Math.min(120, ele.length);
+      for (i = 0; i < N; i++) { var idx = Math.round(i * (ele.length - 1) / Math.max(1, N - 1)); series.push([cum[idx], ele[idx]]); }
+    }
+    return { pts: pts, km: cum[cum.length - 1] / 1000, hasEle: !!ele, gain: Math.round(gain), min: Math.round(min), max: Math.round(max), series: series };
+  }
+  function projectPts(pts, W, H, pad) {
+    var la = pts.map(function (q) { return q[0]; }), lo = pts.map(function (q) { return q[1]; });
+    var minLa = Math.min.apply(null, la), maxLa = Math.max.apply(null, la), minLo = Math.min.apply(null, lo), maxLo = Math.max.apply(null, lo);
+    var cosLat = Math.cos((minLa + maxLa) / 2 * Math.PI / 180);
+    var w = Math.max((maxLo - minLo) * cosLat, 1e-6), h = Math.max(maxLa - minLa, 1e-6);
+    var sc = Math.min((W - pad * 2) / w, (H - pad * 2) / h), ox = (W - w * sc) / 2, oy = (H - h * sc) / 2;
+    var step = Math.max(1, Math.ceil(pts.length / 400));
+    return pts.filter(function (_, n) { return n % step === 0 || n === pts.length - 1; }).map(function (q) {
+      return [ox + (q[1] - minLo) * cosLat * sc, oy + (maxLa - q[0]) * sc];
+    });
+  }
+  function xyPath(xy) { return 'M' + xy.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L'); }
+
+  function mapSvg(m) {
+    var W = 320, H = 190, xy = projectPts(m.pts, W, H, 24), d = xyPath(xy), a = xy[0], z = xy[xy.length - 1];
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ch-cd__svg" role="img" aria-label="코스 지도">' +
+      '<rect width="' + W + '" height="' + H + '" fill="#e6f1ea"/>' +
+      '<g stroke="#fff" stroke-opacity=".8" stroke-width="1"><path d="M0 63H320M0 127H320M107 0V190M213 0V190"/></g>' +
+      '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="#2f6bff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" r="6.5" fill="#16b079" stroke="#fff" stroke-width="2.5"/>' +
+      '<circle cx="' + z[0].toFixed(1) + '" cy="' + z[1].toFixed(1) + '" r="6.5" fill="#ff5a4f" stroke="#fff" stroke-width="2.5"/></svg>';
+  }
+  function elevSvg(m) {
+    if (!m.hasEle) return '<div class="ch-empty">이 코스에는 고도 정보가 없어요.</div>';
+    var W = 320, H = 120, L = 34, R = 8, T = 10, B = 20, sr = m.series, tot = sr[sr.length - 1][0] || 1;
+    var lo = m.min, hi = Math.max(m.max, m.min + 10), pw = W - L - R, ph = H - T - B;
+    var pt = sr.map(function (q) { return [(L + q[0] / tot * pw).toFixed(1), (T + (1 - (q[1] - lo) / (hi - lo)) * ph).toFixed(1)]; });
+    var line = 'M' + pt.map(function (q) { return q[0] + ' ' + q[1]; }).join('L');
+    var area = line + 'L' + (L + pw) + ' ' + (T + ph) + 'L' + L + ' ' + (T + ph) + 'Z';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ch-cd__svg" role="img" aria-label="고도표">' +
+      '<defs><linearGradient id="chEg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6bff" stop-opacity=".35"/><stop offset="1" stop-color="#2f6bff" stop-opacity=".04"/></linearGradient></defs>' +
+      '<path d="' + area + '" fill="url(#chEg)"/><path d="' + line + '" fill="none" stroke="#2f6bff" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<g font-size="10" fill="#667589" font-family="Noto Sans KR, sans-serif"><text x="' + (L - 4) + '" y="' + (T + 4) + '" text-anchor="end">' + Math.round(hi) + 'm</text>' +
+      '<text x="' + (L - 4) + '" y="' + (T + ph) + '" text-anchor="end">' + Math.round(lo) + 'm</text>' +
+      '<text x="' + L + '" y="' + (H - 5) + '">0</text><text x="' + (L + pw) + '" y="' + (H - 5) + '" text-anchor="end">' + m.km.toFixed(1) + 'km</text></g></svg>';
+  }
+
+  function detailHtml(c) {
+    var st = state.cache.cdet[c.gpx_url];
+    if (!st || st.status === 'loading') return '<div class="ch-cd"><div class="ch-empty">코스를 불러오는 중…</div></div>';
+    if (st.status === 'err') return '<div class="ch-cd"><div class="ch-empty">' + esc(st.msg || '코스를 불러오지 못했어요.') + '</div></div>';
+    var m = st.model;
+    return '<div class="ch-cd"><div class="ch-cd__stats"><div><b>' + m.km.toFixed(1) + '<small>km</small></b><i>거리</i></div>' +
+      '<div><b>' + (m.hasEle ? m.gain.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>획득고도</i></div>' +
+      '<div><b>' + (m.hasEle ? m.max.toLocaleString('ko-KR') : '-') + '<small>m</small></b><i>최고점</i></div></div>' +
+      '<div class="ch-cd__label">코스맵</div>' + mapSvg(m) + '<div class="ch-cd__label">고도표</div>' + elevSvg(m) +
+      '<button type="button" class="ch-btn ch-btn--block" data-act="csave" data-id="' + c.id + '">저장하기</button></div>';
   }
 
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
-    if (!list.length) return '<div class="ch-empty">아직 공개된 코스가 없어요. 루트맵에서 첫 코스를 공유해 보세요.</div>';
-    return list.slice(0, 5).map(function (c) {
-      var km = (Number(c.distance_m) || 0) / 1000;
-      return '<button type="button" class="ch-course" data-act="route"><span class="ch-course__ico"><i></i></span>' +
+    if (!list.length) return '<div class="ch-empty">아직 공개된 코스가 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
+    var max = state.tab === 'route' ? 12 : 5;
+    return list.slice(0, max).map(function (c) {
+      var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
+      return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
+        '<span class="ch-course__ico"><i></i></span>' +
         '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small>' + esc(maskName(c.owner_name)) + '님이 공유</small></span>' +
-        '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>';
+        '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
   }
+
+  function findCourse(id) {
+    var l = state.cache.courses || [];
+    for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return l[i];
+    return null;
+  }
+  function openCourse(id) {
+    if (String(state.openCourse) === String(id)) { state.openCourse = null; renderBody(); return; }
+    var c = findCourse(id); if (!c) return;
+    state.openCourse = id;
+    var st = state.cache.cdet[c.gpx_url];
+    if (!st || st.status === 'err') {
+      state.cache.cdet[c.gpx_url] = { status: 'loading' };
+      fetch(c.gpx_url, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error('코스 파일을 불러오지 못했어요.'); return r.text(); })
+        .then(function (t) { state.cache.cdet[c.gpx_url] = { status: 'ok', model: courseModel(parseGpx(t)) }; })
+        .catch(function (e) { state.cache.cdet[c.gpx_url] = { status: 'err', msg: e && e.message }; })
+        .then(function () { renderBody(); });
+    }
+    renderBody();
+  }
+
+  // 코스 지도 + 고도표를 한 장의 JPEG 로 만들어 기기에 저장(앱/모바일/PC 공통 저장 모듈 사용)
+  function saveCourseImage(c) {
+    var st = state.cache.cdet[c.gpx_url];
+    if (!st || st.status !== 'ok') { toast('코스를 먼저 불러와 주세요.'); return; }
+    var m = st.model, W = 1080, mapH = 640, eH = m.hasEle ? 340 : 0, headH = 250, footH = 90, H = headH + mapH + eH + footH;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d'), F = '"Noto Sans KR", sans-serif';
+    g.fillStyle = '#f5f8fc'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0f1b2d'; g.font = '800 54px ' + F; g.textBaseline = 'alphabetic';
+    var title = c.title || '코스'; while (g.measureText(title).width > W - 100 && title.length > 4) title = title.slice(0, -2);
+    g.fillText(title === (c.title || '코스') ? title : title + '…', 50, 90);
+    var stats = [[m.km.toFixed(1), 'km', '거리'], [m.hasEle ? m.gain.toLocaleString('ko-KR') : '-', 'm', '획득고도'], [m.hasEle ? m.max.toLocaleString('ko-KR') : '-', 'm', '최고점']];
+    stats.forEach(function (q, i) {
+      var x = 50 + i * 340; g.fillStyle = '#0f1b2d'; g.font = '800 64px ' + F; g.fillText(q[0], x, 190);
+      var w = g.measureText(q[0]).width; g.font = '700 28px ' + F; g.fillStyle = '#667589'; g.fillText(q[1], x + w + 6, 190);
+      g.font = '500 26px ' + F; g.fillText(q[2], x, 230);
+    });
+    // 지도
+    var mx = 40, my = headH, mw = W - 80;
+    var gr = g.createLinearGradient(0, my, 0, my + mapH); gr.addColorStop(0, '#e6f1ea'); gr.addColorStop(1, '#dbe9f5');
+    g.fillStyle = gr; rr(g, mx, my, mw, mapH - 20, 28); g.fill();
+    var xy = projectPts(m.pts, mw, mapH - 20, 70).map(function (q) { return [q[0] + mx, q[1] + my]; });
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); xy.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = '#fff'; g.lineWidth = 22; g.stroke();
+    g.strokeStyle = '#2f6bff'; g.lineWidth = 12; g.stroke();
+    [[xy[0], '#16b079'], [xy[xy.length - 1], '#ff5a4f']].forEach(function (d) { g.beginPath(); g.arc(d[0][0], d[0][1], 17, 0, 6.3); g.fillStyle = d[1]; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); });
+    // 고도표
+    if (m.hasEle) {
+      var ey = my + mapH, ex = mx, ew = mw, eh = eH - 40, L = 100, T = 20, B = 50, pw = ew - L - 20, ph = eh - T - B;
+      g.fillStyle = '#0f1b2d'; g.font = '700 30px ' + F; g.fillText('고도표', ex, ey + 10);
+      var lo = m.min, hi = Math.max(m.max, m.min + 10), tot = m.series[m.series.length - 1][0] || 1, oy = ey + 30;
+      var P = m.series.map(function (q) { return [ex + L + q[0] / tot * pw, oy + T + (1 - (q[1] - lo) / (hi - lo)) * ph]; });
+      var ag = g.createLinearGradient(0, oy + T, 0, oy + T + ph); ag.addColorStop(0, 'rgba(47,107,255,.38)'); ag.addColorStop(1, 'rgba(47,107,255,.04)');
+      g.beginPath(); P.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.lineTo(ex + L + pw, oy + T + ph); g.lineTo(ex + L, oy + T + ph); g.closePath(); g.fillStyle = ag; g.fill();
+      g.beginPath(); P.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = '#2f6bff'; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#667589'; g.font = '500 24px ' + F; g.textAlign = 'right';
+      g.fillText(Math.round(hi) + 'm', ex + L - 12, oy + T + 8); g.fillText(Math.round(lo) + 'm', ex + L - 12, oy + T + ph);
+      g.textAlign = 'left'; g.fillText('0', ex + L, oy + T + ph + 36); g.textAlign = 'right'; g.fillText(m.km.toFixed(1) + 'km', ex + L + pw, oy + T + ph + 36); g.textAlign = 'left';
+    }
+    g.fillStyle = '#667589'; g.font = '700 28px ' + F; g.fillText('STELVIO · ' + maskName(c.owner_name) + '님이 공유한 코스', 50, H - 36);
+    cv.toBlob(function (blob) {
+      if (!blob) { toast('이미지를 만들지 못했어요.'); return; }
+      var name = 'STELVIO_course_' + String(c.title || 'course').replace(/[^\w가-힣]+/g, '_').slice(0, 30) + '.jpg';
+      var jts = window.journalTransparentShare;
+      var done = function () { toast('코스 이미지를 저장했어요'); };
+      if (jts && typeof jts.savePngBlob === 'function') {
+        jts.savePngBlob(blob, name).then(done).catch(function (e) { toast((e && e.message) || '저장하지 못했어요.'); });
+      } else {
+        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 4000); done();
+      }
+    }, 'image/jpeg', 0.92);
+  }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
   function itemsHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
@@ -580,14 +753,18 @@
     var items = state.cache.items[cat];
     var showFeed = tab === 'all' || tab === 'cycle' || tab === 'run';
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
-    var showTop = tab !== 'market';
-    $('chBody').innerHTML =
-      (showTop ? statsHtml() + pollHtml() : '') +
-      (showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '') +
-      (showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2><button type="button" data-act="route">루트맵에서 보기</button></div>' + coursesHtml(state.cache.courses) + '</section>' : '') +
-      '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>' +
-      (showFeed || tab === 'route' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
-        '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')], state.cache.more[tkey('talk')]) + '</section>' : '');
+    var showTop = tab !== 'market' && tab !== 'route';
+    var drawBtn = '<button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
+      '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>';
+    var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
+    var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
+    var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>';
+    var secTalk = showFeed || tab === 'route' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
+      '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')], state.cache.more[tkey('talk')]) + '</section>' : '';
+    // 루트맵 탭: 코스 목록을 맨 위에, 나머지는 그 아래
+    $('chBody').innerHTML = tab === 'route'
+      ? secCourse + secTalk + secItems
+      : (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secItems + secTalk;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
   }

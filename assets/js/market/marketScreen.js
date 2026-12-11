@@ -5552,7 +5552,8 @@
 
   window.marketNavGoHome = function () {
     syncMarketBottomNav(null);
-    if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen');
+    if (typeof window.openCommunityHub === 'function') window.openCommunityHub();
+    else if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen');
   };
   window.marketNavGoList = function () {
     window.navigateToMarketLand();
