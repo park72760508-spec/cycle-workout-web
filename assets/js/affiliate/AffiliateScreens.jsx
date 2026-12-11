@@ -1977,6 +1977,23 @@ function AffiliateApp(props) {
   var _editId = useState(null);
   var editId = _editId[0]; var setEditId = _editId[1];
 
+  /* 이미 마운트돼 있을 때(화면은 숨겨질 뿐 언마운트되지 않음) 커뮤니티가 보내는 이동 요청 처리 */
+  useEffect(function () {
+    function onNav(e) {
+      var id = e && e.detail && e.detail.id;
+      window.__affiliateOpenDetailId = null;
+      setEditId(null);
+      if (id && (affiliateShouldSkipStravaCheck() || affiliateIsStravaConnected() || affiliateIsAdminGrade())) {
+        window.__affiliateDirectDetail = true; setDetailId(id); setView('detail');
+      } else {
+        window.__affiliateDirectDetail = false; setDetailId(null); setView('list');
+        if (id && typeof window.showAffiliateConnectAlert === 'function') window.showAffiliateConnectAlert();
+      }
+    }
+    window.addEventListener('stelvio-affiliate-nav', onNav);
+    return function () { window.removeEventListener('stelvio-affiliate-nav', onNav); };
+  }, []);
+
   var headerTitle = view === 'create' ? '제휴사 등록'
     : view === 'edit' ? '제휴사 수정'
     : view === 'detail' ? '제휴사 할인 내용'

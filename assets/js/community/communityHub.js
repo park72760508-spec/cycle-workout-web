@@ -548,10 +548,12 @@
         window.__affiliateFromHub = true; window.__affiliateOpenDetailId = a.dataset.id;
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
+        window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: a.dataset.id } }));
       } else if (a.dataset.act === 'affl') {
         window.__affiliateFromHub = true; window.__affiliateOpenDetailId = null;
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
+        window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: null } }));
       } else if (a.dataset.act === 'comp') {
         var fn = a.dataset.sport === 'RUN' ? window.openCompetitionFromRunBasecamp : window.openCompetitionFromCycleBasecamp;
         if (typeof fn === 'function') fn(); else if (typeof window.showScreen === 'function') window.showScreen('competitionScreen');
