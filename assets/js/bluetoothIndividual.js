@@ -178,6 +178,7 @@ function safePostToNative(messageObj) {
 /** 심박계 + (파워미터 또는 스마트로라) 연결 = 기본 연결 상태 — 이때는 '연결 중...' 배지를 띄우지 않는다(2026-12-10) */
 function __indivCoreConnected() {
     var c = window.connectedDevices || {};
+    if (typeof window.stelvioHasDroppedDevices === 'function' && window.stelvioHasDroppedDevices()) return false; // 연결됐다가 끊긴 저장 기기 재연결 중에는 표시
     return !!(c.heartRate && (c.powerMeter || c.trainer));
 }
 function setBluetoothIndividualConnectButtonLabel(connecting) {

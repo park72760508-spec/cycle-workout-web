@@ -411,6 +411,13 @@
 
   /** 연결 버튼 왼쪽에 '연결 중...' + 로딩 인디케이터 표시 (O 연결중,, [연결 버튼] 형태) */
   /** 2026-12-11 심박계 + (파워미터 | 스마트로라) 연결 중에는 '연결 중...'·대기 배지를 모두 숨김(끊긴 부가 기기 재연결·세션 상태와 무관) */
+  /** 이번 훈련 화면 진입 이후 연결됐다가 끊긴(재연결 대상) 저장 기기가 있는지 — 있으면 핵심 기기가 연결돼 있어도 재연결 중 배지를 보여준다 */
+  function hasDroppedDevices() {
+    var s = _acSession, c = global.connectedDevices || {};
+    if (!s || !s.drop) return false;
+    return Object.keys(s.drop).some(function (t) { return !c[AUTO_CONNECT_TYPE_KEY[t]]; });
+  }
+  global.stelvioHasDroppedDevices = hasDroppedDevices;
   function hideAllConnectBadges() {
     var list = document.querySelectorAll('.stelvio-auto-connect-status-wrap');
     for (var i = 0; i < list.length; i++) {
@@ -424,7 +431,7 @@
     }
   }
   function setAutoConnectStatusNextToButton(buttonEl, show, text) {
-    if (show && isCoreConnected()) { show = false; hideAllConnectBadges(); }
+    if (show && isCoreConnected() && !hasDroppedDevices()) { show = false; hideAllConnectBadges(); }
     if (!buttonEl || !buttonEl.parentNode) return;
     var statusId = buttonEl.id ? 'stelvio-auto-connect-wrap-' + buttonEl.id : null;
     var wrapEl = statusId ? document.getElementById(statusId) : buttonEl.parentNode.querySelector('.stelvio-auto-connect-status-wrap');
@@ -727,7 +734,7 @@
   }
   /** '연결 중...' 배지를 숨겨야 하는 상태: 핵심 기기 연결 완료(끊김 없음) 또는 10분 연결 대기 종료(끊긴 기기 없음) */
   function shouldHideConnectingBadge() {
-    if (isCoreConnected()) return true;
+    if (isCoreConnected() && !hasDroppedDevices()) return true;
     var s = _acSession;
     if (s && Object.keys(s.drop || {}).length) return false; // 끊긴 기기 재연결 중에는 표시
     if (isCoreConnected()) return !(s && s.windowMs && Date.now() - s.start < s.windowMs); // 연결 버튼으로 연 2분 세션은 예외
@@ -735,7 +742,7 @@
   }
   /** 배지가 켜진 채 남은 경우(앱 idle 신호 유실 등) 강제로 정리 */
   function clearStuckConnectingBadge() {
-    if (isCoreConnected()) { hideAllConnectBadges(); if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress(); return; }
+    if (isCoreConnected() && !hasDroppedDevices()) { hideAllConnectBadges(); if (global[AUTO_CONNECT_IN_PROGRESS_KEY]) clearAutoConnectInProgress(); return; }
     if (global[AUTO_CONNECT_IN_PROGRESS_KEY] && shouldHideConnectingBadge()) clearAutoConnectInProgress();
   }
   function pendingAutoConnectTypes(sess, inWindow) {
