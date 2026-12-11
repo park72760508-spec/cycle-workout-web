@@ -82,7 +82,45 @@
   }
   function num(v, f) { v = Number(v); return v > 0 ? v.toFixed(f) : '-'; }
 
+  function hms(sec) {
+    sec = Math.round(Number(sec) || 0); if (sec <= 0) return '-';
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+    return h + ':' + ('0' + m).slice(-2);
+  }
+  // 워크아웃 그래프: [[초, FTP%], ...] → 구간 막대(강도별 색)
+  function graphSvg(g) {
+    if (!Array.isArray(g) || !g.length) return '<div class="ch-rec__nomap ch-rec__nomap--cycle"></div>';
+    var tot = g.reduce(function (a, q) { return a + (Number(q[0]) || 0); }, 0) || 1;
+    var W = 268, H = 150, top = 24, base = H - 8, x = 6, bw = W - 12, out = '';
+    g.forEach(function (q) {
+      var w = (Number(q[0]) || 0) / tot * bw, pct = Math.max(0, Number(q[1]) || 0);
+      var h = Math.min(pct, 150) / 150 * (base - top);
+      var c = pct < 56 ? '#9db8d8' : pct < 76 ? '#3f86ff' : pct < 91 ? '#16b079' : pct < 106 ? '#f2b21b' : pct < 121 ? '#ff8a3d' : '#ff4f5e';
+      out += '<rect x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(w - .6, .6).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + c + '"/>';
+      x += w;
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>';
+  }
+  // 인도어 구간 정의 → [[초, FTP%]]. 못 구하면 null(그래프 없이 올라감)
+  function workoutGraph(wid) {
+    var u = window.journalWorkoutGraphUtils;
+    if (!wid || !u || !u.loadWorkoutSegmentsForJournal) return Promise.resolve(null);
+    return Promise.race([u.loadWorkoutSegmentsForJournal(wid), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).then(function (res) {
+      var segs = (res && res.segments) || [], g = [];
+      segs.forEach(function (sg) {
+        var d = Number(sg.duration_sec != null ? sg.duration_sec : sg.duration) || 0;
+        var pct = typeof window.getSegmentFtpPercent === 'function' ? window.getSegmentFtpPercent(sg) : Number(sg.target_value) || 0;
+        var to = Number(sg.ramp_to_value);
+        if (sg.ramp && sg.ramp !== 'none' && to > 0) pct = (pct + to) / 2; // shortcut: 램프는 평균 높이로 표시, 필요하면 사다리꼴로
+        if (d > 0) g.push([Math.round(d), Math.round(pct)]);
+      });
+      return g.length && g.length <= 120 ? g : null;
+    }).catch(function () { return null; });
+  }
+
   function recStats(r) {
+    if (r.indoor) return [[hms(r.duration_sec), '', '훈련시간'], [r.avg_watts > 0 ? r.avg_watts : '-', 'W', '평균파워'], [r.avg_hr > 0 ? r.avg_hr : '-', '', '평균심박'],
+      [r.tss > 0 ? Math.round(r.tss) : '-', '', 'TSS'], [r.intensity_factor > 0 ? Number(r.intensity_factor).toFixed(2) : '-', '', 'IF']];
     return r.sport === 'run'
       ? [[num(r.distance_km, 1), 'km', '거리'], [paceText(r.avg_speed_kmh), '', '페이스 /km'], [r.elevation_gain_m > 0 ? Math.round(r.elevation_gain_m) : '-', 'm', '고도']]
       : [[num(r.distance_km, 1), 'km', '거리'], [r.elevation_gain_m > 0 ? Number(Math.round(r.elevation_gain_m)).toLocaleString('ko-KR') : '-', 'm', '획득고도'], [num(r.avg_speed_kmh, 1), '', '평속 km/h']];
@@ -97,12 +135,12 @@
     return '<div class="ch-rail">' + list.map(function (r, i) {
       var st = recStats(r);
       return '<article class="ch-rec">' +
-        '<div class="ch-rec__map ch-rec__map--' + r.sport + '">' + routeSvg(r.polyline, r.sport) +
-          '<span class="ch-rec__sport">' + (r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
+        '<div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) +
+          '<span class="ch-rec__sport">' + (r.indoor ? 'INDOOR' : r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
           (i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') + '</div>' +
         '<div class="ch-rec__body"><div class="ch-rec__who">' + esc(r.owner_name) + '님 · ' + dayText(r.activity_date) + '</div>' +
           '<strong class="ch-rec__title">' + esc(r.title) + '</strong>' +
-          '<div class="ch-rec__stats">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
+          '<div class="ch-rec__stats' + (r.indoor ? ' ch-rec__stats--5' : '') + '">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
           (r.comment ? '<p class="ch-rec__cmt">' + esc(r.comment) + '</p>' : '') +
           '<div class="ch-rec__foot"><button type="button" class="ch-clap" data-act="clap" data-id="' + r.id + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (r.clap_count || 0) + '</span></button>' +
           (r.is_mine ? '<button type="button" class="ch-link" data-act="unpost" data-id="' + r.id + '">내리기</button>' : '<button type="button" class="ch-link" data-act="report-rec" data-id="' + r.id + '">신고</button>') + '</div></div></article>';
@@ -184,8 +222,9 @@
       var b = e.target.closest('[data-pick]');
       if (!b || b.disabled) return;
       b.disabled = true; b.textContent = '올리는 중…';
-      rpc('fn_community_post_record', { p_ref_table: b.dataset.t, p_ref_id: Number(b.dataset.pick), p_comment: ($('chComment').value || '').trim() })
-        .then(function (r) {
+      (b.dataset.wid ? workoutGraph(b.dataset.wid) : Promise.resolve(null)).then(function (g) {
+        return rpc('fn_community_post_record', { p_ref_table: b.dataset.t, p_ref_id: Number(b.dataset.pick), p_comment: ($('chComment').value || '').trim(), p_graph: g });
+      }).then(function (r) {
           if (!r || !r.success) { b.disabled = false; b.textContent = '올리기'; toast((r && r.error) || '올리지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
           toast('자랑 카드를 올렸어요');
           state.cache.feed = {}; state.cache.stats = undefined;
@@ -198,10 +237,11 @@
       if (!box) return;
       if (!list.length) { box.innerHTML = '<div class="ch-empty">최근 30일 안에 저장된 1km 이상의 기록이 없어요. 주행을 저장하면 여기에 나타나요.</div>'; return; }
       box.innerHTML = list.map(function (x) {
-        return '<div class="ch-pick"><span class="ch-pick__sport ch-pick__sport--' + x.sport + '">' + (x.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
-          '<span class="ch-pick__txt"><strong>' + esc(x.title) + '</strong><small>' + dayText(x.activity_date) + ' · ' + num(x.distance_km, 1) + 'km' +
-          (x.elevation_gain_m > 0 ? ' · ' + Math.round(x.elevation_gain_m) + 'm' : '') + '</small></span>' +
-          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-pick="' + x.ref_id + '">올리기</button>') + '</div>';
+        return '<div class="ch-pick"><span class="ch-pick__sport ch-pick__sport--' + (x.indoor ? 'indoor' : x.sport) + '">' + (x.indoor ? 'INDOOR' : x.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
+          '<span class="ch-pick__txt"><strong>' + esc(x.title) + '</strong><small>' + dayText(x.activity_date) + (x.indoor
+            ? ' · ' + hms(x.duration_sec) + (x.avg_watts > 0 ? ' · ' + x.avg_watts + 'W' : '') + (x.tss > 0 ? ' · TSS ' + Math.round(x.tss) : '')
+            : ' · ' + num(x.distance_km, 1) + 'km' + (x.elevation_gain_m > 0 ? ' · ' + Math.round(x.elevation_gain_m) + 'm' : '')) + '</small></span>' +
+          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-pick="' + x.ref_id + '"' + (x.workout_id ? ' data-wid="' + esc(x.workout_id) + '"' : '') + '>올리기</button>') + '</div>';
       }).join('');
     }).catch(function () { var box = $('chRecList'); if (box) box.innerHTML = '<div class="ch-empty">기록을 불러오지 못했어요.</div>'; });
   }

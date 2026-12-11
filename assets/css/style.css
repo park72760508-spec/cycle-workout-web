@@ -36834,8 +36834,8 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #outdoorRideScreen .outd-subln .outd-subln__xfer u.is-tap { position: relative; cursor: pointer; overflow: visible; }
 #outdoorRideScreen .outd-subln .outd-subln__xfer u.is-tap::after { content: ''; position: absolute; left: -2px; right: -2px; top: -10px; bottom: -10px; }
 #outdoorRideScreen .outd-subln .outd-subln__xfer u.is-tap:active { filter: brightness(0.85); }
-/* 카테고리 타일 레이블: 굵지 않은 보통 */
-#sportCategoryScreen .sport-category-grid .sport-category-tile .sport-category-tile__label { font-weight: 500; }
+/* 카테고리 타일 레이블: 커뮤니티 허브 타일(.ch-tile b)과 같은 글꼴 */
+#sportCategoryScreen .sport-category-grid .sport-category-tile .sport-category-tile__label { font-family: 'Noto Sans KR','Pretendard',system-ui,sans-serif; font-weight: 800; letter-spacing: -.03em; }
 /* 2026-11-03 환승 표시: '수도권광역철도A'처럼 긴 이름도 배지 상자 안에 다 들어가게(최대 폭 해제), 칸이 모자라면 배지 줄바꿈 */
 #outdoorRideScreen .outd-subln .outd-busrt__list .outd-subln__xfer { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
 #outdoorRideScreen .outd-subln .outd-subln__xfer u.is-tap { max-width: none; text-overflow: clip; }
