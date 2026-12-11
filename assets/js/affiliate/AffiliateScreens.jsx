@@ -1974,8 +1974,9 @@ function AffiliateApp(props) {
     if (view === 'detail') { setDetailId(null); setView('list'); }
     else if (view === 'create' || view === 'edit') { setEditId(null); setView(detailId ? 'detail' : 'list'); }
     else {
-      // 목록에서 뒤로: 프로필 화면으로 복귀
-      if (typeof window.showScreen === 'function') window.showScreen('profileScreen');
+      // 목록에서 뒤로: 커뮤니티에서 들어왔으면 커뮤니티로, 아니면 프로필 화면으로 복귀
+      if (window.__affiliateFromHub && typeof window.openCommunityHub === 'function') window.openCommunityHub();
+      else if (typeof window.showScreen === 'function') window.showScreen('profileScreen');
     }
   }
 
@@ -1986,7 +1987,7 @@ function AffiliateApp(props) {
       <header className="open-riding-inner-header">
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center w-full min-w-0 flex-1 gap-x-1">
           {/* 좌: 목록에서는 뒤로가기 숨김, 상세/폼에서는 표시 */}
-          {view !== 'list' ? (
+          {(view !== 'list' || window.__affiliateFromHub) ? (
             <button type="button"
               className="shrink-0 inline-flex items-center justify-center w-[2.5em] h-[2.5em] rounded-lg text-slate-600 hover:bg-slate-100"
               aria-label="뒤로가기"

@@ -4236,7 +4236,7 @@
 
   <!-- 외부 스타일 -->
   <link rel="stylesheet" href="assets/css/style.css?v=20261211comm2" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261211comm17" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261211comm18" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -44107,6 +44107,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
         }
         /* 제휴사 화면 진입 시 React 마운트, 이탈 시 언마운트 */
         if (prevScreen && prevScreen.id === 'affiliateScreen' && screenId !== 'affiliateScreen') {
+          window.__affiliateFromHub = false;
           if (typeof window.destroyAffiliateReact === 'function') {
             try { window.destroyAffiliateReact(); } catch (eD) {}
           }
@@ -44870,7 +44871,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   </script>
 
   <!-- ═══ 제휴사 화면 React 스크립트 ═══ -->
-  <script src="assets/js/affiliate/AffiliateScreens.jsx?v=20261207fsrecover" type="text/babel" data-presets="stelvio-react-classic"></script>
+  <script src="assets/js/affiliate/AffiliateScreens.jsx?v=20261211hubback" type="text/babel" data-presets="stelvio-react-classic"></script>
   <script>
     (function () {
       var affiliateReactRoot = null;
@@ -46273,8 +46274,8 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=header-create-btn-20261007"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261211comm17"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261211comm17"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261211comm18"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261211comm18"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {
