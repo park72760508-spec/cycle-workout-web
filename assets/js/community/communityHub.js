@@ -899,7 +899,12 @@
   function affsHtml(list, max) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
     if (!list.length) return '<div class="ch-empty">진행 중인 제휴할인이 없습니다.</div>';
-    return list.slice(0, max).map(function (a) {
+    // 커뮤니티를 열 때마다 무작위 순서(열려 있는 동안은 유지)
+    if (!state.cache.affShuf || state.cache.affShuf.length !== list.length) {
+      state.cache.affShuf = list.slice();
+      for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = state.cache.affShuf[i]; state.cache.affShuf[i] = state.cache.affShuf[j]; state.cache.affShuf[j] = t; }
+    }
+    return state.cache.affShuf.slice(0, max).map(function (a) {
       var d = parseInt(a.discount, 10), reg = (a.regions || []).slice(0, 2).join(' · ');
       return '<button type="button" class="ch-course ch-aff" data-act="affd" data-id="' + esc(a.id) + '">' +
         '<span class="ch-course__ico ch-aff__logo">' + (a.photoUrl ? '<img src="' + esc(a.photoUrl) + '" alt="" loading="lazy" decoding="async" />' : esc(String(a.name || '?').charAt(0))) + '</span>' +
@@ -998,7 +1003,7 @@
 
   window.openCommunityHub = function () {
     shell();
-    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; // 열 때마다 최신 내용을 다시 받는다
+    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
     if (typeof window.showScreen === 'function') window.showScreen('communityHubScreen');
