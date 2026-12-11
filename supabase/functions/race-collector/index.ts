@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
       let text = pasted ? pasted : pageText(await r.text(), s.url);
       if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요");
       if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
-      items = await extract(client, s, text);
+      items = (await extract(client, s, text)).map((i) => ({ ...i, url: i.url || s.url })); // 대회별 링크가 없으면 수집 페이지로 연결
     } catch (e) {
       note = (e as Error).message || String(e);
     }
