@@ -8,7 +8,7 @@
   font-family: "Noto Sans KR", "Pretendard", -apple-system, sans-serif;
 }
 #communityHubScreen .ch-wrap { max-width: 520px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
-#communityHubScreen button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:where(#communityHubScreen) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 #communityHubScreen :focus-visible { outline: 3px solid var(--ch-brand); outline-offset: 2px; border-radius: 10px; }
 
 .ch-top { display: flex; align-items: center; gap: 6px; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 4px; }
