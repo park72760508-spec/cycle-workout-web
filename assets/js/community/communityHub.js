@@ -554,6 +554,12 @@
         if (typeof window.onAffiliateButtonClick === 'function') window.onAffiliateButtonClick();
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
         window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: null } }));
+      } else if (a.dataset.act === 'deal-sport') {
+        state.dealSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; renderBody();
+      } else if (a.dataset.act === 'deal-open') {
+        openUrl(a.dataset.url);
+      } else if (a.dataset.act === 'deal-admin') {
+        openDealAdmin();
       } else if (a.dataset.act === 'race-sport') {
         state.raceSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.openMonth = null; renderBody();
       } else if (a.dataset.act === 'race-month') {
@@ -956,6 +962,93 @@
   }
 
   // 관리자: 수집 사이트·검토 대기
+  /* ---- 할인 정보: 수집된 할인 품목(기준 % 이상) — 좌우 스크롤, 누르면 판매처 상품 페이지 ---- */
+  function loadDeals() {
+    if (state.cache.deals !== undefined) return;
+    state.cache.deals = null;
+    rpc('fn_deal_list', {}).then(function (r) { state.cache.deals = (r && r.success && r.items) || []; })
+      .catch(function () { state.cache.deals = []; }).then(function () { renderBody(); });
+  }
+  function dealsHtml(sport) {
+    if (!state.cache.deals) return '<div class="ch-empty">불러오는 중…</div>';
+    var list = state.cache.deals.filter(function (d) { return d.sport === sport.toLowerCase(); });
+    if (!list.length) return '<div class="ch-empty">지금 진행 중인 ' + sport + ' 할인 정보가 없어요.</div>';
+    return '<div class="ch-rail">' + list.map(function (d) {
+      return '<button type="button" class="ch-item ch-deal" data-act="deal-open" data-url="' + esc(d.url) + '">' +
+        '<span class="ch-deal__pic"><img class="ch-item__img" src="' + esc(d.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'" />' +
+        '<i class="ch-deal__pct">' + d.discount_pct + '%</i></span>' +
+        '<span class="ch-item__body">' + (d.brand ? '<small class="ch-deal__brand">' + esc(d.brand) + '</small>' : '') + '<strong>' + esc(d.title) + '</strong>' +
+        '<span class="ch-item__price">' + (d.price ? won(d.price) : '') + '</span>' +
+        (d.orig_price ? '<s class="ch-deal__orig">' + won(d.orig_price) + '</s>' : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function openDealAdmin() {
+    var el = $('communityHubScreen'); if (!el) return;
+    var old = $('chPage'); if (old) old.remove();
+    var pg = document.createElement('div');
+    pg.id = 'chPage'; pg.className = 'ch-page';
+    pg.innerHTML = '<div class="ch-page__bar"><button type="button" class="ch-back" data-da="close" aria-label="닫기">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>' +
+      '<div class="ch-page__body"><h2 class="ch-th__title">할인 수집 관리</h2><p class="ch-th__meta">매일 오전 6시 30분에 아래 쇼핑 페이지에서 할인 품목을 모아요. 할인율이 기준 이상이면 바로 게시돼요.</p>' +
+      '<div id="chDaBody"><div class="ch-empty">불러오는 중…</div></div></div>';
+    el.appendChild(pg);
+    var SP = { cycle: 'CYCLE', run: 'RUN', all: '전체' };
+    function sel(name, v, opts) { return '<select class="ch-input ch-ra__in" data-f="' + name + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === v ? ' selected' : '') + '>' + SP[o] + '</option>'; }).join('') + '</select>'; }
+    function inp(name, v, ph, type) { return '<input class="ch-input ch-ra__in" data-f="' + name + '" type="' + (type || 'text') + '" value="' + esc(v || '') + '" placeholder="' + ph + '" />'; }
+    function load() {
+      rpc('fn_deal_sources_list', {}).then(function (src) {
+        var box = $('chDaBody'); if (!box) return;
+        if (!src || !src.success) { box.innerHTML = '<div class="ch-empty">' + esc((src && src.error) || '불러오지 못했어요.') + '</div>'; return; }
+        box.innerHTML =
+          '<div class="ch-ra__key' + (src.claude_key ? ' is-ok' : '') + '">' + (src.claude_key ? 'Claude 키 저장됨' : 'Claude 키가 없어요 — 루트맵 메뉴 \'API 인증키\'에서 Anthropic Claude 키를 저장해 주세요') + '</div>' +
+          '<div class="ch-modrow"><b>게시 기준 할인율</b><div class="ch-ra__grid"><input class="ch-input ch-ra__in" id="chDaMin" type="number" min="1" max="90" value="' + src.min_pct + '" /></div>' +
+          '<small class="ch-ra__src">이 % 이상 할인된 품목만 커뮤니티에 보여요. 지금 게시 중 ' + (src.shown || 0) + '개</small>' +
+          '<button type="button" class="ch-btn ch-btn--sm" data-da="min">기준 저장</button></div>' +
+          '<button type="button" class="ch-btn ch-btn--block" data-da="run">지금 수집하기</button>' +
+          '<h3 class="ch-ra__h">수집 사이트</h3>' +
+          ((src.items || []).map(function (s) {
+            return '<div class="ch-modrow ch-ra__src-row"><div><b>' + esc(s.name) + '</b> <span class="ch-tag">' + SP[s.sport] + '</span>' + (s.enabled ? '' : ' <span class="ch-badge">꺼짐</span>') +
+              '<small class="ch-ra__src">' + esc(s.url) + '</small><small class="ch-ra__src">' +
+              (s.last_run_at ? '마지막 수집 ' + new Date(s.last_run_at).toLocaleString('ko-KR') + ' · 기준 이상 ' + (s.last_found || 0) + '개' : '아직 수집 전') +
+              (s.last_error ? ' · ⚠ ' + esc(s.last_error) : '') + '</small></div>' +
+              '<div class="ch-th__acts"><button type="button" class="ch-link" data-da="src-run" data-sid="' + s.id + '">이 사이트만 수집</button>' +
+              '<button type="button" class="ch-link" data-da="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
+              '<button type="button" class="ch-link ch-link--danger" data-da="src-del" data-sid="' + s.id + '">삭제</button></div></div>';
+          }).join('') || '<div class="ch-empty">등록된 사이트가 없어요. 아래에서 할인 목록 페이지 주소를 추가해 주세요.</div>') +
+          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: ○○몰 자전거 세일)') + inp('url', '', '할인 목록 페이지 주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + '</div>' +
+          '<button type="button" class="ch-btn ch-btn--sm" data-da="src-add">추가</button></div>';
+      }).catch(function () { var box = $('chDaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
+    }
+    function runCollect(btn, sid) {
+      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (1~2분)';
+      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('deal-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
+        if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
+        var n = (r.results || []).reduce(function (a, x) { return a + (x.published || 0); }, 0);
+        toast('기준 이상 할인 품목 ' + n + '개를 게시했어요');
+        load();
+      }).catch(function (e) { toast((e && e.message) || '수집하지 못했어요.'); })
+        .then(function () { btn.disabled = false; btn.textContent = t; });
+    }
+    pg.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-da]'); if (!a) return;
+      var act = a.dataset.da, sid = Number(a.dataset.sid);
+      if (act === 'close') { pg.remove(); state.cache.deals = undefined; renderBody(); return; }
+      if (act === 'run') return runCollect(a);
+      if (act === 'src-run') return runCollect(a, sid);
+      var call;
+      if (act === 'min') call = rpc('fn_deal_set_min', { p_min: Number($('chDaMin').value) });
+      else if (act === 'toggle') call = rpc('fn_deal_source_save', { p: { id: sid, enabled: a.dataset.on !== 'true' } });
+      else if (act === 'src-del') { if (!confirm('이 수집 사이트를 삭제할까요?')) return; call = rpc('fn_deal_source_delete', { p_id: sid }); }
+      else if (act === 'src-add') {
+        var box = a.closest('.ch-ra__add'), o = {}; box.querySelectorAll('[data-f]').forEach(function (i) { o[i.dataset.f] = i.value.trim(); });
+        call = rpc('fn_deal_source_save', { p: o });
+      }
+      if (!call) return;
+      call.then(function (r) { if (r && r.success) { toast('저장했어요'); load(); } else toast((r && r.error) || '저장하지 못했어요.'); }).catch(function () { toast('저장하지 못했어요.'); });
+    });
+    load();
+  }
+
   function openRaceAdmin() {
     var el = $('communityHubScreen');
     var old = $('chPage'); if (old) old.remove();
@@ -1116,13 +1209,17 @@
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
     var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" data-act="affl">제휴할인 전체</button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
+    var dsp = state.dealSport || (tab === 'run' ? 'RUN' : 'CYCLE');
+    var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
+      ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="deal-sport" data-sport="' + sp + '" aria-selected="' + (dsp === sp) + '">' + sp + '</button>'; }).join('') + '</span>' +
+      (isAdm ? '<button type="button" data-act="deal-admin">수집 관리</button>' : '') + '</div>' + dealsHtml(dsp) + '</section>';
     var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>';
     var secTalk = showFeed || tab === 'route' || tab === 'affiliate' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
       '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')], state.cache.more[tkey('talk')]) + '</section>' : '';
     // 루트맵 탭: 코스 목록을 맨 위에, 나머지는 그 아래
     $('chBody').innerHTML = tab === 'route'
       ? secCourse + secTalk + secItems
-      : dueHtml() + (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secAff + secTalk;
+      : dueHtml() + (showTop ? statsHtml() + pollHtml() : '') + secFeed + secCourse + secComp + secItems + secAff + secDeal + secTalk;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
     drawKakaoMap();
@@ -1130,7 +1227,7 @@
 
   function loadData(cat) {
     var tabAtCall = state.tab;
-    if (tabAtCall !== 'route') { loadComps(); loadRaces(); loadAffs(); }
+    if (tabAtCall !== 'route') { loadComps(); loadRaces(); loadAffs(); loadDeals(); }
     if (state.tab !== 'market' && state.cache.courses === null) {
       state.cache.courses = false; // 요청 중 표시(재요청 방지)
       rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
@@ -1178,7 +1275,7 @@
 
   window.openCommunityHub = function () {
     shell();
-    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; state.cache.races = undefined; // 열 때마다 최신 내용을 다시 받는다
+    state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; state.cache.races = undefined; state.cache.deals = undefined; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
     if (typeof window.showScreen === 'function') window.showScreen('communityHubScreen');
