@@ -12,7 +12,7 @@
     { id: 'route', cls: 'route', label: '루트맵', sub: '코스·내비', mask: true },
     { id: 'comp', cls: 'comp', label: '대회 신청', sub: '다가오는 대회', mask: true },
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true },
-    { id: 'affiliate', cls: 'affiliate', label: '제휴 및 할인정보', sub: '제휴사 혜택', mask: true }
+    { id: 'affiliate', cls: 'affiliate', label: '제휴 및 할인', sub: '제휴사 혜택', mask: true }
   ];
   var state = { tab: 'all', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
 
@@ -579,11 +579,6 @@
     $('chLounge').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]');
       if (!b) return;
-      if (b.dataset.tab === 'market') { // 중고랜드는 기존 화면 그대로 연다
-        if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
-        else if (typeof window.showScreen === 'function') window.showScreen('marketHomeScreen');
-        return;
-      }
       state.tab = state.tab === b.dataset.tab ? 'all' : b.dataset.tab; // 선택된 타일을 다시 누르면 전체
       state.sub = ''; state.openCourse = null;
       renderLounge();
