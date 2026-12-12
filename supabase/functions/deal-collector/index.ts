@@ -62,15 +62,15 @@ function pageText(html: string, base: string): string {
   return t.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 
-async function extract(client: Anthropic, src: { name: string; url: string; sport: string }, text: string) {
+async function extract(client: Anthropic, src: { name: string; url: string; sport: string }, text: string, cheap = false) {
   const sportRule = src.sport === "cycle" ? "Only cycling products (bikes, components, helmets, apparel, accessories)."
     : src.sport === "run" ? "Only running products (shoes, apparel, watches, accessories)."
     : "Cycling and running products; set sport accordingly and skip anything else.";
+  // 전체 상품 탐색은 페이지가 많아 값싼 모델(Haiku 5.5)로, 단일 할인 페이지는 Opus 5.5 로 — Haiku 는 서버 폴백 미지원
   const res = await client.beta.messages.stream({
-    model: "claude-opus-5-5",
-    max_tokens: 64000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    model: cheap ? "claude-haiku-5-5" : "claude-opus-5-5",
+    max_tokens: cheap ? 32000 : 64000,
+    ...(cheap ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     system:
       "You extract discounted products from a Korean shopping or deal page's text. " +
@@ -91,6 +91,37 @@ async function extract(client: Anthropic, src: { name: string; url: string; spor
   return (JSON.parse(block.text).deals || []) as Record<string, string | number>[];
 }
 
+const HDRS = (u: string) => ({
+  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+  "Referer": new URL(u).origin + "/",
+});
+async function getHtml(u: string): Promise<string> {
+  const r = await fetch(u, { headers: HDRS(u), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("페이지를 열지 못했어요(HTTP " + r.status + ")");
+  return await r.text();
+}
+
+// 전체 상품 탐색: 같은 사이트의 상품 목록(카테고리·브랜드·목록·다음 쪽) 주소만 모음. 상품 상세·장바구니·게시판 등은 제외
+const LIST_RE = /(category|list|cate|brand|shop|goods|product|item|collection|catalog|[?&](page|p|pg)=)/i;
+const SKIP_RE = /(detail|details|view|cart|login|join|member|board|notice|qna|order|mypage|search|event_view|\.(png|jpe?g|gif|webp|svg|css|js|pdf)(\?|$))/i;
+function listLinks(html: string, base: string): string[] {
+  const host = new URL(base).hostname.replace(/^www\./, "");
+  const out: string[] = [];
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["']/gi)) {
+    try {
+      const u = new URL(m[1].replace(/&amp;/g, "&"), base);
+      if (!/^https?:$/.test(u.protocol) || u.hostname.replace(/^www\./, "") !== host) continue;
+      const s = u.pathname + u.search;
+      if (s === "/" || SKIP_RE.test(s) || !LIST_RE.test(s)) continue;
+      out.push(u.href);
+    } catch { /* 잘못된 주소 */ }
+  }
+  return out;
+}
+const hasSale = (html: string) => /<(del|strike|s)\b|line-through|\d{1,2}\s*%|sale|할인|세일/i.test(html);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ success: false, error: "POST only" }, 405);
@@ -110,14 +141,14 @@ Deno.serve(async (req) => {
   }
   if (!ok) return json({ success: false, error: "관리자만 실행할 수 있어요." }, 403);
 
-  let body: { source_id?: number } = {};
+  let body: { source_id?: number; crawl_pages?: number } = {};
   try { body = await req.json(); } catch { /* cron 은 {} */ }
 
   const { data: key } = await admin.rpc("fn_service_get_api_key", { p_name: "anthropic" });
   if (!key) return json({ success: false, error: "Claude 키가 없어요. 루트맵 'API 인증키'에서 Anthropic Claude 키를 저장해 주세요." });
   const client = new Anthropic({ apiKey: String(key) });
 
-  let q = admin.from("deal_sources").select("id,name,url,sport").eq("enabled", true);
+  let q = admin.from("deal_sources").select("*").eq("enabled", true);
   if (body.source_id) q = q.eq("id", body.source_id);
   const { data: sources, error } = await q;
   if (error) return json({ success: false, error: error.message }, 500);
@@ -126,20 +157,41 @@ Deno.serve(async (req) => {
     let note: string | null = null;
     let items: Record<string, string | number>[] = [];
     try {
-      const r = await fetch(s.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
-          "Referer": new URL(s.url).origin + "/",
-        },
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!r.ok) throw new Error("페이지를 열지 못했어요(HTTP " + r.status + ")");
-      let text = pageText(await r.text(), s.url);
-      if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(자바스크립트로 그려지는 페이지일 수 있어요)");
-      if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
-      items = await extract(client, s, text);
+      const maxPages = Math.min(Math.max(Number(body.crawl_pages ?? s.crawl_pages) || 1, 1), 40);
+      const first = await getHtml(s.url);
+      if (maxPages <= 1) {
+        let text = pageText(first, s.url);
+        if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(자바스크립트로 그려지는 페이지일 수 있어요)");
+        if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
+        items = await extract(client, s, text);
+      } else {
+        // 전체 상품 탐색: 시작 페이지 → 목록 링크 → (각 페이지의 다음 쪽 링크 이어서) 최대 maxPages 쪽, 4개씩 동시에
+        const seen = new Set<string>([s.url]);
+        const queue: string[] = [];
+        const push = (links: string[]) => { for (const l of links) if (!seen.has(l)) { seen.add(l); queue.push(l); } };
+        push(listLinks(first, s.url));
+        const pages: { html: string; url: string }[] = [{ html: first, url: s.url }];
+        let tried = 1;
+        while (queue.length && tried < maxPages) {
+          const batch = queue.splice(0, Math.min(4, maxPages - tried));
+          tried += batch.length;
+          const got = await Promise.all(batch.map(async (u) => { try { return { html: await getHtml(u), url: u }; } catch { return null; } }));
+          for (const g of got) if (g) { pages.push(g); push(listLinks(g.html, g.url).filter((l) => /[?&](page|p|pg)=/i.test(l))); }
+        }
+        let skipped = 0, failed = 0;
+        const withSale = pages.filter((p) => hasSale(p.html));
+        skipped = pages.length - withSale.length;
+        for (let i = 0; i < withSale.length; i += 4) {
+          const res = await Promise.all(withSale.slice(i, i + 4).map(async (p) => {
+            try {
+              const t = pageText(p.html, p.url).slice(0, MAX_CHARS);
+              return t.length < 200 ? [] : await extract(client, s, t, true);
+            } catch { failed++; return []; }
+          }));
+          for (const r of res) items = items.concat(r);
+        }
+        note = "탐색 " + pages.length + "쪽 · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "");
+      }
     } catch (e) {
       note = (e as Error).message || String(e);
     }

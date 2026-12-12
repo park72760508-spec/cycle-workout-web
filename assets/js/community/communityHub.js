@@ -1006,6 +1006,8 @@
     var SP = { cycle: 'CYCLE', run: 'RUN', all: '전체' };
     function sel(name, v, opts) { return '<select class="ch-input ch-ra__in" data-f="' + name + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === v ? ' selected' : '') + '>' + SP[o] + '</option>'; }).join('') + '</select>'; }
     function inp(name, v, ph, type) { return '<input class="ch-input ch-ra__in" data-f="' + name + '" type="' + (type || 'text') + '" value="' + esc(v || '') + '" placeholder="' + ph + '" />'; }
+    var CRAWL = [[1, '이 페이지만'], [10, '전체 상품 탐색 (10쪽)'], [20, '전체 상품 탐색 (20쪽)'], [40, '전체 상품 탐색 (40쪽)']];
+    function crawlSel(v, attr) { return '<select class="ch-input ch-ra__in" ' + attr + '>' + CRAWL.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (v || 1) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     function load() {
       rpc('fn_deal_sources_list', {}).then(function (src) {
         var box = $('chDaBody'); if (!box) return;
@@ -1019,19 +1021,20 @@
           '<h3 class="ch-ra__h">수집 사이트</h3>' +
           ((src.items || []).map(function (s) {
             return '<div class="ch-modrow ch-ra__src-row"><div><b>' + esc(s.name) + '</b> <span class="ch-tag">' + SP[s.sport] + '</span>' + (s.enabled ? '' : ' <span class="ch-badge">꺼짐</span>') +
-              '<small class="ch-ra__src">' + esc(s.url) + '</small><small class="ch-ra__src">' +
+              '<small class="ch-ra__src">' + esc(s.url) + '</small><div class="ch-da__scope">' + crawlSel(s.crawl_pages, 'data-da-crawl="' + s.id + '"') + '</div><small class="ch-ra__src">' +
               (s.last_run_at ? '마지막 수집 ' + new Date(s.last_run_at).toLocaleString('ko-KR') + ' · 기준 이상 ' + (s.last_found || 0) + '개' : '아직 수집 전') +
               (s.last_error ? ' · ⚠ ' + esc(s.last_error) : '') + '</small></div>' +
               '<div class="ch-th__acts"><button type="button" class="ch-link" data-da="src-run" data-sid="' + s.id + '">이 사이트만 수집</button>' +
               '<button type="button" class="ch-link" data-da="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
               '<button type="button" class="ch-link ch-link--danger" data-da="src-del" data-sid="' + s.id + '">삭제</button></div></div>';
           }).join('') || '<div class="ch-empty">등록된 사이트가 없어요. 아래에서 할인 목록 페이지 주소를 추가해 주세요.</div>') +
-          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: ○○몰 자전거 세일)') + inp('url', '', '할인 목록 페이지 주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + '</div>' +
+          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: ○○몰 자전거 세일)') + inp('url', '', '할인 목록 페이지 주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + crawlSel(1, 'data-f="crawl_pages"') + '</div>' +
+          '<small class="ch-ra__src">할인 품목이 상점 전체에 섞여 있는 사이트는 \'전체 상품 탐색\'을 고르세요. 사이트의 카테고리·목록 페이지를 따라가며 할인 표시가 있는 상품을 찾아요(가벼운 Claude 모델 사용).</small>' +
           '<button type="button" class="ch-btn ch-btn--sm" data-da="src-add">추가</button></div>';
       }).catch(function () { var box = $('chDaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
     }
     function runCollect(btn, sid) {
-      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (1~2분)';
+      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (최대 3분)';
       import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('deal-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
         if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
         var n = (r.results || []).reduce(function (a, x) { return a + (x.published || 0); }, 0);
@@ -1040,6 +1043,11 @@
       }).catch(function (e) { toast((e && e.message) || '수집하지 못했어요.'); })
         .then(function () { btn.disabled = false; btn.textContent = t; });
     }
+    pg.addEventListener('change', function (e) {
+      var c = e.target.closest('[data-da-crawl]'); if (!c) return;
+      rpc('fn_deal_source_save', { p: { id: Number(c.dataset.daCrawl), crawl_pages: Number(c.value) } })
+        .then(function (r) { toast(r && r.success ? '수집 범위를 바꿨어요' : ((r && r.error) || '저장하지 못했어요.')); }).catch(function () { toast('저장하지 못했어요.'); });
+    });
     pg.addEventListener('click', function (e) {
       var a = e.target.closest('[data-da]'); if (!a) return;
       var act = a.dataset.da, sid = Number(a.dataset.sid);

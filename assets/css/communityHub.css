@@ -328,3 +328,5 @@
 .ch-dcats { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 10px; padding: 0 16px 2px; scrollbar-width: none; }
 .ch-dcats::-webkit-scrollbar { display: none; }
 .ch-dcats .ch-chip { flex: none; white-space: nowrap; font-size: 12.5px; padding: 5px 11px; }
+.ch-da__scope { margin-top: 6px; }
+.ch-da__scope select { font-size: 12.5px; padding: 6px 8px; }
