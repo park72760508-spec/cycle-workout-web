@@ -41379,3 +41379,11 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #bluetoothTrainingCoachScreen .coach-split-btn { flex-direction: column; gap: 1px; color: #94a3b8; }
 #bluetoothTrainingCoachScreen .coach-split-btn__st { font-size: 10px; font-weight: 900; letter-spacing: .04em; line-height: 1; }
 #bluetoothTrainingCoachScreen .coach-split-btn.is-on { color: #22d3ee; border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34, 211, 238, .25), 0 4px 12px rgba(0, 0, 0, .4); }
+
+/* 화면 상단 '<' 뒤로 가기(screenBack.js) — 기존 헤더의 왼쪽 빈 칸(2.5em)과 같은 크기 */
+.screen-back-btn { width: 2.5em; height: 2.5em; flex-shrink: 0; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.screen-back-btn:active { background: rgba(15, 23, 42, .1); }
+#workoutScreen .screen-back-btn { position: absolute; left: 8px; width: 40px; height: 40px; color: var(--text-primary); }
+#workoutScreenBackBtn:not([style*="display: none"]) + .screen-back-btn { display: none; }
+/* 대시보드 헤더: 뒤로 버튼 자리를 위해 레벨바(엠블럼·사다리)를 줄여서 배치 */
+#dashboard-root header .wkg-level, #run-dashboard-root header .wkg-level { zoom: 0.82; gap: 8px; }

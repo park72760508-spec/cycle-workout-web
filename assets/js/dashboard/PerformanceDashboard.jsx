@@ -338,6 +338,17 @@
         {/* Header */}
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3">
           <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={function() { if (typeof window.stelvioScreenBack === 'function') window.stelvioScreenBack(); }}
+              className="p-2 rounded-lg hover:bg-gray-100 active:opacity-80 transition-all shrink-0"
+              aria-label="뒤로 가기"
+              title="뒤로 가기"
+            >
+              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
             <div className="flex flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: window.stelvioLevel
               ? window.stelvioLevel.html(window.stelvioLevel.cycle(levelWkg, levelBasis), { name: userProfile.name || '사용자', role: getGradeBadge(userProfile.grade) })
               : '' }} />
