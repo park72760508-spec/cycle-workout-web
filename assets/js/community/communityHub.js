@@ -136,18 +136,20 @@
     }
     return '<div class="ch-rail">' + list.map(function (r, i) {
       var st = recStats(r), imgs = (r.images || []).slice(0, 4);
-      return '<article class="ch-rec">' +
-        '<div class="ch-rec__media"><div class="ch-rec__slides"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) + '</div>' +
-          imgs.map(function (u) { return '<div class="ch-rec__img"><img src="' + esc(u) + '" alt="" loading="lazy" /></div>'; }).join('') + '</div>' +
+      return '<article class="ch-rec' + (imgs.length ? ' ch-rec--sl' : '') + '">' +
+        (imgs.length ? '<div class="ch-rec__slides"><div class="ch-rec__s1">' : '') +
+        '<div class="ch-rec__media"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) + '</div>' +
           '<span class="ch-rec__sport">' + (r.indoor ? 'INDOOR' : r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
           (i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
-          (imgs.length ? '<span class="ch-dots">' + [0].concat(imgs).map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</span>' : '') + '</div>' +
+          '</div>' +
         '<div class="ch-rec__body"><div class="ch-rec__who">' + esc(r.owner_name) + '님 · ' + dayText(r.activity_date) + '</div>' +
           '<strong class="ch-rec__title">' + esc(r.title) + '</strong>' +
           '<div class="ch-rec__stats' + (r.indoor ? ' ch-rec__stats--5' : '') + '">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
           (r.comment ? '<p class="ch-rec__cmt">' + esc(r.comment) + '</p>' : '') +
           '<div class="ch-rec__foot"><button type="button" class="ch-clap" data-act="clap" data-id="' + r.id + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (r.clap_count || 0) + '</span></button>' +
-          (r.is_mine ? '<button type="button" class="ch-link" data-act="unpost" data-id="' + r.id + '">내리기</button>' : '<button type="button" class="ch-link" data-act="report-rec" data-id="' + r.id + '">신고</button>') + '</div></div></article>';
+          (r.is_mine ? '<button type="button" class="ch-link" data-act="unpost" data-id="' + r.id + '">내리기</button>' : '<button type="button" class="ch-link" data-act="report-rec" data-id="' + r.id + '">신고</button>') + '</div></div>' +
+        (imgs.length ? '</div>' + imgs.map(function (u) { return '<div class="ch-rec__img"><img src="' + esc(u) + '" alt="" loading="lazy" /></div>'; }).join('') + '</div>' +
+          '<span class="ch-dots">' + [0].concat(imgs).map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</span>' : '') + '</article>';
     }).join('') + '</div>';
   }
 
