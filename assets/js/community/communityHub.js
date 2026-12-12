@@ -550,7 +550,20 @@
   }
 
   // GPX 글자 + 제목 → 경로 계산 → 스토리지 저장 → 공개 코스 등록 (직접 올리기·수집 공통)
-  function publishCourse(txt, title) {
+  // 수집한 GPX 파일명: 올리는 날짜(한국) + 순번 001~999 (예: 20261213001.gpx). 같은 날 이미 있는 번호는 건너뛴다
+  function nextGpxName(dir) {
+    var st = window.firebaseStorageV9, fns = window._firebaseStorageFns || {};
+    var d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
+    var lk = 'ch_gpxseq_' + d, n = Number(localStorage.getItem(lk) || 0);
+    function probe() {
+      n++;
+      if (n > 999) return Promise.reject(new Error('오늘 GPX 번호(001~999)를 모두 사용했어요.'));
+      var name = d + String(n).padStart(3, '0');
+      return fns.getDownloadURL(fns.ref(st, dir + name + '.gpx')).then(probe, function () { try { localStorage.setItem(lk, String(n)); } catch (e) {} return name; });
+    }
+    return probe();
+  }
+  function publishCourse(txt, title, renamed) {
     var api = window.stelvioRouteApi || {}, st = window.firebaseStorageV9, fns = window._firebaseStorageFns || {};
     var u = window.authV9 && window.authV9.currentUser ? window.authV9.currentUser.uid : '';
     if (!u || !st || !fns.ref || !fns.uploadBytes || !fns.getDownloadURL || !api.crsSig) return Promise.reject(new Error('올리기 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'));
@@ -564,9 +577,12 @@
     if (ll.length < 2) return Promise.reject(new Error('코스 포인트가 없는 GPX 예요.'));
     var sg = api.crsSig(ll);
     if (!(sg.distance_m > 0)) return Promise.reject(new Error('코스 거리를 계산하지 못했어요.'));
-    var r = fns.ref(st, 'open_riding_gpx/drawn_' + u + '/' + Date.now() + '.gpx');
-    return fns.uploadBytes(r, new Blob([txt], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
-      .then(function () { return fns.getDownloadURL(r); })
+    var dir = 'open_riding_gpx/drawn_' + u + '/';
+    return (renamed ? nextGpxName(dir) : Promise.resolve(String(Date.now()))).then(function (base) {
+      var r = fns.ref(st, dir + base + '.gpx');
+      return fns.uploadBytes(r, new Blob([txt], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
+        .then(function () { return { url: null, r: r, base: base }; });
+    }).then(function (o) { return fns.getDownloadURL(o.r).then(function (u2) { publishCourse.last = o.base + '.gpx'; return u2; }); })
       .then(function (url) { return rpc('fn_route_course_save', { p: { gpx_url: url, ride_id: '', title: title, description: null, is_public: true, sig: sg.sig, distance_m: sg.distance_m } }); })
       .then(function (res) {
         if (!res || !res.success) throw new Error((res && res.error) || '올리지 못했어요.');
@@ -639,8 +655,8 @@
           var x = todo[i++]; x.state = ''; x.msg = '올리는 중…'; draw();
           call({ action: 'gpx', url: x.gpx }).then(function (r) {
             if (!r || !r.success) throw new Error((r && r.error) || 'GPX 를 받지 못했어요.');
-            return publishCourse(r.gpx, (x.title || x.name).trim().slice(0, 40) || x.name.slice(0, 40));
-          }).then(function () { x.state = 'ok'; x.sel = false; x.msg = '올림'; okN++; })
+            return publishCourse(r.gpx, (x.title || x.name).trim().slice(0, 40) || x.name.slice(0, 40), true);
+          }).then(function () { x.state = 'ok'; x.sel = false; x.msg = '올림 · ' + publishCourse.last; okN++; })
             .catch(function (err) { x.state = 'err'; x.msg = (err && err.message) || '실패'; })
             .then(next);
         })();
