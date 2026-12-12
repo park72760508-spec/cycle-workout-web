@@ -169,6 +169,7 @@ Deno.serve(async (req) => {
         const seen = new Set<string>([s.url]);
         const queue: string[] = [];
         const push = (links: string[]) => { for (const l of links) if (!seen.has(l)) { seen.add(l); queue.push(l); } };
+        if (pageText(first, s.url).length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(네이버 스마트스토어처럼 자바스크립트로 그려지거나 서버 접속을 막는 사이트일 수 있어요)");
         push(listLinks(first, s.url));
         const pages: { html: string; url: string }[] = [{ html: first, url: s.url }];
         let tried = 1;
