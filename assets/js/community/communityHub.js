@@ -14,7 +14,7 @@
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true },
     { id: 'affiliate', cls: 'affiliate', label: '제휴 및 할인', sub: '제휴사 혜택', mask: true }
   ];
-  var state = { tab: 'all', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
+  var state = { tab: 'cycle', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -592,7 +592,7 @@
     $('chLounge').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]');
       if (!b) return;
-      state.tab = state.tab === b.dataset.tab ? 'all' : b.dataset.tab; // 선택된 타일을 다시 누르면 전체
+      state.tab = b.dataset.tab; // 메뉴는 항상 하나가 선택된 상태(다시 눌러도 해제되지 않음)
       state.sub = ''; state.openCourse = null;
       renderLounge();
       renderBody();
@@ -1376,12 +1376,13 @@
       var b = e.target.closest('[data-tab]');
       if (!b) return;
       state.tab = b.dataset.tab; state.sub = ''; state.openCourse = null;
-      window.openCommunityHub();
+      window.openCommunityHub(b.dataset.tab);
     });
   })();
 
-  window.openCommunityHub = function () {
+  window.openCommunityHub = function (tab) {
     shell();
+    state.tab = typeof tab === 'string' ? tab : 'cycle'; state.sub = ''; state.openCourse = null; // 처음 열면 CYCLE 이 기본 선택
     state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; state.cache.races = undefined; state.cache.deals = undefined; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();
