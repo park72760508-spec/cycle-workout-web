@@ -339,6 +339,6 @@
 .ch-rec__slides > * { flex: 0 0 100%; scroll-snap-align: start; position: relative; min-width: 0; }
 .ch-rec--sl .ch-rec__body { padding-bottom: 26px; }
 .ch-rec__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.ch-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
-.ch-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(120, 130, 150, .45); box-shadow: 0 0 2px rgba(255, 255, 255, .8); }
+.ch-dots { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; display: flex; gap: 5px; padding: 4px 7px; border-radius: 999px; background: rgba(255, 255, 255, .8); pointer-events: none; }
+.ch-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(120, 130, 150, .5); }
 .ch-dots i.on { background: var(--ch-ink); transform: scale(1.25); }
