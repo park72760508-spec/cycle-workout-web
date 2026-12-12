@@ -750,6 +750,11 @@
       renderLounge();
       renderBody();
     });
+    $('chBody').addEventListener('change', function (e) {
+      var f = e.target.dataset && e.target.dataset.cf; if (!f) return;
+      if (f === 'sido') { state.cSido = e.target.value; state.cGu = ''; } else state.cGu = e.target.value;
+      state.openCourse = null; renderBody();
+    });
     $('chBody').addEventListener('click', function (e) {
       var a = e.target.closest('[data-act]');
       if (!a) return;
@@ -1132,14 +1137,30 @@
     var sp = courseSport();
     list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
     if (!list.length) return '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
-    var max = state.tab === 'route' ? 12 : 5;
-    return list.slice(0, max).map(function (c) {
+    var route = state.tab === 'route', filt = '';
+    if (route) {
+      // 시도·구군 필터(출발지 기준). 옵션은 종목별 코스에서 확인된 지역만
+      var tree = {};
+      list.forEach(function (c) {
+        var pn = placeName(c, 's').split(' '); if (!pn[0]) return;
+        (tree[pn[0]] = tree[pn[0]] || {})[pn.slice(1).join(' ')] = 1;
+      });
+      var sd = tree[state.cSido] ? state.cSido : '', gu = sd && tree[sd][state.cGu] ? state.cGu : '';
+      function opts(keys, cur, all) { return '<option value="">' + all + '</option>' + keys.sort().filter(Boolean).map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join(''); }
+      filt = '<div class="ch-cfilter"><select data-cf="sido" aria-label="시도">' + opts(Object.keys(tree), sd, '시도 전체') + '</select>' +
+        '<select data-cf="gu" aria-label="구군"' + (sd ? '' : ' disabled') + '>' + opts(sd ? Object.keys(tree[sd]) : [], gu, '구군 전체') + '</select></div>';
+      if (sd) list = list.filter(function (c) { var pn = placeName(c, 's').split(' '); return pn[0] === sd && (!gu || pn.slice(1).join(' ') === gu); });
+      if (!list.length) return filt + '<div class="ch-empty">해당 지역의 코스가 없어요.</div>';
+    }
+    var max = route ? 300 : 5;
+    var rows = list.slice(0, max).map(function (c) {
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
         '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
         '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
+    return route ? filt + '<div class="ch-clist">' + rows + '</div>' : rows;
   }
 
   function findCourse(id) {
@@ -1582,9 +1603,11 @@
       cycle: secFeed + secTalk, run: secFeed + secTalk, route: secCourse + secTalk,
       comp: secComp, market: secItems, affiliate: secAff + secDeal
     }[tab];
+    var cl = document.querySelector('#chBody .ch-clist'), cst = cl ? cl.scrollTop : 0;
     $('chBody').innerHTML = body === undefined
       ? dueHtml() + top + secFeed + secCourse + secComp + secItems + secAff + secDeal + secTalk
       : (tab === 'comp' ? dueHtml() : '') + top + body;
+    cl = document.querySelector('#chBody .ch-clist'); if (cl && cst) cl.scrollTop = cst;
     var ab = $('chAdmin'); if (ab) ab.hidden = !(state.cache.poll && state.cache.poll.is_admin);
     loadData(cat);
     drawKakaoMap();
