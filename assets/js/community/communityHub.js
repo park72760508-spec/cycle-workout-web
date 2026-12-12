@@ -562,6 +562,8 @@
         openUrl(a.dataset.url);
       } else if (a.dataset.act === 'deal-admin') {
         openDealAdmin();
+      } else if (a.dataset.act === 'course-sport') {
+        state.courseSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'race-sport') {
         state.raceSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.openMonth = null; renderBody();
       } else if (a.dataset.act === 'race-month') {
@@ -793,9 +795,13 @@
       '<button type="button" class="ch-btn ch-btn--ghost" data-act="cgarmin" data-id="' + c.id + '"><img class="ch-gicon" src="assets/img/garmin-connect-tile.png" alt="" width="20" height="20" />가민으로 내보내기</button></div></div>';
   }
 
+  function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
-    if (!list.length) return '<div class="ch-empty">아직 공개된 코스가 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
+    // 43km 이하 = RUN, 초과 = CYCLE
+    var sp = courseSport();
+    list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
+    if (!list.length) return '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
     var max = state.tab === 'route' ? 12 : 5;
     return list.slice(0, max).map(function (c) {
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
@@ -1224,7 +1230,8 @@
       racesHtml(rsp) + '</section>';
     var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
       '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
-    var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>지금 뜨는 코스</h2>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
+    var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>코스</h2><span class="ch-seg" role="tablist" aria-label="코스 종목">' +
+      ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="course-sport" data-sport="' + sp + '" aria-selected="' + (courseSport() === sp) + '">' + sp + '</button>'; }).join('') + '</span>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
     var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" data-act="affl">제휴할인 전체</button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
