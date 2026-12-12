@@ -739,3 +739,7 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-sec__head .ch-ico .ch-tile__mask { position: static; width: 22px; height: 22px; opacity: 1; display: block; }
 .ch-course__loc { display: inline-flex; align-items: center; gap: 3px; }
 .ch-course__loc .ch-pin { flex-shrink: 0; color: var(--ch-brand, #2f6bff); }
+.ch-up { background: #e3edff; color: #2f6bff; width: 42px; height: 42px; }
+.ch-file { display: flex; align-items: center; gap: 10px; padding: 14px; margin-bottom: 10px; border-radius: 14px; border: 1.5px dashed #b9c9ea; background: #f3f7ff; color: #2f6bff; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.ch-file span { color: var(--ch-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-cu__note { font-size: 12.5px; color: var(--ch-sub); margin: 0 2px 12px; }

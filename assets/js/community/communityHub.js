@@ -549,6 +549,64 @@
     });
   }
 
+  // 코스 올리기: 제목 + GPX 파일 → Firebase 스토리지에 저장 → 공개 코스로 등록(코스 리스트에 바로 표시)
+  function openCourseUpload() {
+    var el = $('communityHubScreen');
+    var old = $('chSheet'); if (old) old.remove();
+    var sh = document.createElement('div');
+    sh.id = 'chSheet'; sh.className = 'ch-sheet';
+    sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="코스 올리기">' +
+      '<div class="ch-sheet__head"><h3>코스 올리기</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+      '<input id="chCuTitle" class="ch-input" maxlength="40" placeholder="코스 제목 (예: 북한강 자전거길 왕복)" />' +
+      '<label class="ch-file" for="chCuFile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><span id="chCuName">GPX 파일 선택</span></label>' +
+      '<input id="chCuFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden />' +
+      '<p class="ch-cu__note">올린 코스는 모두에게 공개되고 코스 리스트에 표시돼요. 같은 경로가 이미 있으면 올릴 수 없어요.</p>' +
+      '<button type="button" class="ch-btn ch-btn--block" id="chCuGo">올리기</button></div>';
+    el.appendChild(sh);
+    var file = null;
+    $('chCuFile').addEventListener('change', function (e) {
+      file = e.target.files && e.target.files[0] || null;
+      $('chCuName').textContent = file ? file.name : 'GPX 파일 선택';
+      if (file && !$('chCuTitle').value.trim()) $('chCuTitle').value = file.name.replace(/\.gpx$/i, '').slice(0, 40);
+    });
+    sh.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sheet="close"]')) { sh.remove(); return; }
+      if (e.target.id !== 'chCuGo') return;
+      var btn = e.target, title = $('chCuTitle').value.trim();
+      if (!title) { toast('코스 제목을 입력해 주세요.'); return; }
+      if (!file) { toast('GPX 파일을 선택해 주세요.'); return; }
+      if (file.size > 8 * 1024 * 1024) { toast('GPX 파일은 8MB 이하만 올릴 수 있어요.'); return; }
+      var api = window.stelvioRouteApi || {}, st = window.firebaseStorageV9, fns = window._firebaseStorageFns || {};
+      var u = window.authV9 && window.authV9.currentUser ? window.authV9.currentUser.uid : '';
+      if (!u || !st || !fns.ref || !fns.uploadBytes || !fns.getDownloadURL || !api.crsSig) { toast('올리기 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
+      btn.disabled = true; btn.textContent = '올리는 중…';
+      file.text().then(function (txt) {
+        var doc = new DOMParser().parseFromString(txt, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) throw new Error('GPX 형식이 올바르지 않아요.');
+        var ll = [];
+        doc.querySelectorAll('trkpt, rtept').forEach(function (n) {
+          var la = parseFloat(n.getAttribute('lat')), lo = parseFloat(n.getAttribute('lon'));
+          if (!isNaN(la) && !isNaN(lo)) ll.push([la, lo]);
+        });
+        if (ll.length < 2) throw new Error('코스 포인트가 없는 GPX 예요.');
+        var sg = api.crsSig(ll);
+        if (!(sg.distance_m > 0)) throw new Error('코스 거리를 계산하지 못했어요.');
+        var r = fns.ref(st, 'open_riding_gpx/drawn_' + u + '/' + Date.now() + '.gpx');
+        return fns.uploadBytes(r, new Blob([txt], { type: 'application/gpx+xml' }), { contentType: 'application/gpx+xml' })
+          .then(function () { return fns.getDownloadURL(r); })
+          .then(function (url) { return rpc('fn_route_course_save', { p: { gpx_url: url, ride_id: '', title: title, description: null, is_public: true, sig: sg.sig, distance_m: sg.distance_m } }); });
+      }).then(function (res) {
+        if (!res || !res.success) throw new Error((res && res.error) || '올리지 못했어요.');
+        toast('코스를 올렸어요');
+        if (api.reloadCourses) api.reloadCourses();
+        state.cache.courses = null; sh.remove(); renderBody();
+      }).catch(function (err) {
+        toast((err && err.message) || '올리지 못했어요.');
+        btn.disabled = false; btn.textContent = '올리기';
+      });
+    });
+  }
+
   function tileHtml(t) {
     var art = t.img
       ? '<img class="ch-tile__img" src="' + t.img + '" alt="" loading="lazy" decoding="async" />'
@@ -650,6 +708,8 @@
         var cg = findCourse(a.dataset.id); if (cg) sendCourseToGarmin(cg);
       } else if (a.dataset.act === 'csave') {
         var cc = findCourse(a.dataset.id); if (cc) saveCourseGpx(cc);
+      } else if (a.dataset.act === 'course-up') {
+        openCourseUpload();
       } else if (a.dataset.act === 'draw') {
         if (typeof window.openCourseBuilder === 'function') window.openCourseBuilder(); else toast('코스맵 그리기를 불러오지 못했어요. 새로고침해 주세요.');
       } else if (a.dataset.act === 'route') {
@@ -1330,8 +1390,9 @@
       (isAdm ? '<button type="button" data-act="race-admin">수집 관리</button>' : '') +
       '<button type="button" class="ch-ico" data-act="comp" data-sport="' + rsp + '" aria-label="STELVIO 대회 접수" title="STELVIO 대회 접수">' + ICO_TROPHY + '</button></span></div>' +
       racesHtml(rsp) + '</section>';
-    var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
-      '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
+    var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
+      '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>' +
+      '<button type="button" class="ch-ico ch-up" data-act="course-up" aria-label="코스 GPX 올리기" title="코스 GPX 올리기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>코스</h2><span class="ch-seg" role="tablist" aria-label="코스 종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="course-sport" data-sport="' + sp + '" aria-selected="' + (courseSport() === sp) + '">' + sp + '</button>'; }).join('') + '</span>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>기록 뽐내기</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
