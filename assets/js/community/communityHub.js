@@ -855,6 +855,45 @@
       '<button type="button" class="ch-btn ch-btn--ghost" data-act="cgarmin" data-id="' + c.id + '"><img class="ch-gicon" src="assets/img/garmin-connect-tile.png" alt="" width="20" height="20" />가민으로 내보내기</button></div></div>';
   }
 
+  // ---- 코스 출발지 › 도착지 (시/구/군): 출발은 저장된 지역, 없으면 좌표를 카카오로 변환. 변환값은 기기에 저장 ----
+  var ICO_PIN = '<svg class="ch-pin" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  var rgCache = (function () { try { return JSON.parse(localStorage.getItem('ch_rg1') || '{}'); } catch (e) { return {}; } })();
+  var rgBusy = {}, kakaoP = null;
+  function rgKey(la, ln) { return Number(la).toFixed(3) + ',' + Number(ln).toFixed(3); }
+  function loadKakao() {
+    if (window.kakao && window.kakao.maps && window.kakao.maps.services) return Promise.resolve(window.kakao);
+    if (kakaoP) return kakaoP;
+    var key = window.STELVIO_KAKAO_JS_KEY;
+    if (!key) return Promise.reject(new Error('no key'));
+    kakaoP = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(key) + '&libraries=services&autoload=false';
+      sc.onload = function () { try { window.kakao.maps.load(function () { res(window.kakao); }); } catch (e) { rej(e); } };
+      sc.onerror = function () { kakaoP = null; rej(new Error('kakao')); };
+      document.head.appendChild(sc);
+    });
+    return kakaoP;
+  }
+  function placeName(c, w) {
+    if (w === 's' && (c.start_sigungu || c.start_sido)) return c.start_sigungu || c.start_sido;
+    var la = c[w === 's' ? 'start_lat' : 'end_lat'], ln = c[w === 's' ? 'start_lng' : 'end_lng'];
+    if (la == null || ln == null) return '';
+    var k = rgKey(la, ln);
+    if (rgCache[k] !== undefined) return rgCache[k];
+    if (!rgBusy[k]) {
+      rgBusy[k] = 1;
+      loadKakao().then(function (kk) {
+        new kk.maps.services.Geocoder().coord2RegionCode(Number(ln), Number(la), function (r, st) {
+          var b = st === kk.maps.services.Status.OK && r && r.length ? (r.filter(function (x) { return x.region_type === 'B'; })[0] || r[0]) : null;
+          rgCache[k] = b ? (b.region_2depth_name || b.region_1depth_name || '') : '';
+          try { localStorage.setItem('ch_rg1', JSON.stringify(rgCache)); } catch (e) {}
+          clearTimeout(placeName.t); placeName.t = setTimeout(function () { if (state.tab === 'route' || state.tab === 'all') renderBody(); }, 300);
+        });
+      }).catch(function () { rgCache[k] = ''; });
+    }
+    return '';
+  }
+
   function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
@@ -867,7 +906,7 @@
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
         '<span class="ch-course__ico"><i></i></span>' +
-        '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small>' + esc(maskName(c.owner_name)) + '님이 공유</small></span>' +
+        '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ' › ' + esc(placeName(c, 'e')) : '') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
   }

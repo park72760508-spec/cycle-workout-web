@@ -737,3 +737,5 @@ html.global-hub-glass-nav-ios-phone .ch-fab { bottom: calc(76px + env(safe-area-
 html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 #affiliateScreen .affiliate-react-root { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .ch-sec__head .ch-ico .ch-tile__mask { position: static; width: 22px; height: 22px; opacity: 1; display: block; }
+.ch-course__loc { display: inline-flex; align-items: center; gap: 3px; }
+.ch-course__loc .ch-pin { flex-shrink: 0; color: var(--ch-brand, #2f6bff); }
