@@ -917,7 +917,8 @@
 
   // ---- 코스 출발지 › 도착지 (시/구/군): 출발은 저장된 지역, 없으면 좌표를 카카오로 변환. 변환값은 기기에 저장 ----
   var ICO_PIN = '<svg class="ch-pin" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  var rgCache = (function () { try { return JSON.parse(localStorage.getItem('ch_rg1') || '{}'); } catch (e) { return {}; } })();
+  var ARROW = '<svg class="ch-arr" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var rgCache = (function () { try { return JSON.parse(localStorage.getItem('ch_rg2') || '{}'); } catch (e) { return {}; } })();
   var rgBusy = {}, kakaoP = null;
   function rgKey(la, ln) { return Number(la).toFixed(3) + ',' + Number(ln).toFixed(3); }
   function loadKakao() {
@@ -968,8 +969,13 @@
     if (!epSeen[c.gpx_url]) { epSeen[c.gpx_url] = 1; epQ.push(c.gpx_url); epPump(); }
     return null;
   }
+  // '서울특별시' + '강동구' → '서울시 강동구'
+  function fmtPlace(sido, sgg) {
+    var d = String(sido || '').replace(/(특별자치시|특별시|광역시)$/, '시').replace(/특별자치도$/, '도');
+    return [d, sgg].filter(Boolean).join(' ');
+  }
   function placeName(c, w) {
-    if (w === 's' && (c.start_sigungu || c.start_sido)) return c.start_sigungu || c.start_sido;
+    if (w === 's' && (c.start_sigungu || c.start_sido)) return fmtPlace(c.start_sido, c.start_sigungu);
     var xy = coordOf(c, w);
     if (!xy) return '';
     var k = rgKey(xy[0], xy[1]);
@@ -979,8 +985,8 @@
       loadKakao().then(function (kk) {
         new kk.maps.services.Geocoder().coord2RegionCode(xy[1], xy[0], function (r, st) {
           var b = st === kk.maps.services.Status.OK && r && r.length ? (r.filter(function (x) { return x.region_type === 'B'; })[0] || r[0]) : null;
-          rgCache[k] = b ? (b.region_2depth_name || b.region_1depth_name || '') : '';
-          try { localStorage.setItem('ch_rg1', JSON.stringify(rgCache)); } catch (e) {}
+          rgCache[k] = b ? fmtPlace(b.region_1depth_name, b.region_2depth_name) : '';
+          try { localStorage.setItem('ch_rg2', JSON.stringify(rgCache)); } catch (e) {}
           clearTimeout(placeName.t); placeName.t = setTimeout(function () { if (state.tab === 'route') renderBody(); }, 300);
         });
       }).catch(function () { rgCache[k] = ''; });
@@ -1000,7 +1006,7 @@
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
         '<span class="ch-course__ico"><i></i></span>' +
-        '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ' › ' + esc(placeName(c, 'e')) : '') + '</small></span>' +
+        '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
   }
