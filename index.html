@@ -8038,7 +8038,7 @@
           <div class="connection-header training-ready-header-row">
             <div class="training-ready-header-top">
               <div class="training-ready-back-wrap">
-                <button type="button" class="training-ready-back-btn" onclick="if (typeof showScreen === 'function') { showScreen('basecampScreen'); }" aria-label="뒤로 가기">
+                <button type="button" class="training-ready-back-btn" onclick="if (typeof stelvioScreenBack === 'function') stelvioScreenBack(); else if (typeof showScreen === 'function') showScreen('basecampScreen');" aria-label="뒤로 가기">
                   <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
                 </button>
               </div>
@@ -8094,7 +8094,7 @@
 
           <!-- Select Dashboard 섹션 (스크롤 없음): 그래프 하단 ↔ 본 문구 간격 = 노트북/모바일 버튼 gap(10px) -->
           <div class="connection-device-section training-ready-select-dashboard">
-            <h3 class="training-ready-h3">Select Dashboard</h3>
+            <h3 class="training-ready-h3">훈련화면 선택</h3>
             <div class="grid-2 training-ready-dashboard-grid">
               <!-- 좌측: 개인 훈련 화면 (워크아웃 선택 시 활성화) -->
               <button class="btn btn-device" id="btnStartTraining" onclick="openDashboardFromTrainingReady('tablet')">
