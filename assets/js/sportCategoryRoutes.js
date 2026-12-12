@@ -39,6 +39,7 @@
   }
 
   function enterCycleBasecamp() {
+    window.__compFromHub = false;
     setActiveSport('cycle');
     if (typeof showScreen === 'function') showScreen('basecampScreen');
   }
@@ -62,6 +63,7 @@
   }
 
   function enterRunBasecamp() {
+    window.__compFromHub = false;
     setActiveSport('run');
     try {
       // RUN 주간 TOP10은 독립 플래그(__runWeeklyTop10AutoShownSession)로 표시된다.

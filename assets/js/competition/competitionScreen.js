@@ -773,7 +773,25 @@
    *  나중 호출의 결과를 덮어쓰지 않도록 하는 세대 토큰. */
   var renderCompetitionListGen = 0;
 
+  function syncSportTabs() {
+    var cur = getActiveCompetitionCategory() === 'RUN' ? 'run' : 'cycle';
+    document.querySelectorAll('#competitionScreen [data-comp-sport]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.compSport === cur)); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#competitionScreen [data-comp-sport], #competitionBackBtn');
+    if (!t) return;
+    if (t.id === 'competitionBackBtn') {
+      if (window.__compFromHub && typeof window.openCommunityHub === 'function') { window.__compFromHub = false; window.openCommunityHub(); return; }
+      if (getActiveCompetitionCategory() === 'RUN' && typeof window.enterRunBasecamp === 'function') window.enterRunBasecamp();
+      else if (typeof window.enterCycleBasecamp === 'function') window.enterCycleBasecamp();
+      return;
+    }
+    var fn = t.dataset.compSport === 'run' ? window.openCompetitionFromRunBasecamp : window.openCompetitionFromCycleBasecamp;
+    if (typeof fn === 'function') fn();
+  });
+
   async function renderCompetitionList() {
+    syncSportTabs();
     var container = document.getElementById('competitionListContainer');
     if (!container) return;
     renderSkeleton(container);

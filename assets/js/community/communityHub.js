@@ -557,6 +557,16 @@
       '" aria-pressed="' + (t.id === state.tab) + '">' + art + '<b>' + t.label + '</b><small>' + t.sub + '</small></button>';
   }
 
+  var NAV_LABEL = { affiliate: '제휴/할인' };
+  function navHtml(t) {
+    var art = t.img
+      ? '<img class="open-riding-bottom-glass-nav__friend-img block object-contain" src="' + t.img + '" alt="" width="22" height="22" decoding="async" />'
+      : '<i class="ch-tile__mask ch-navico" aria-hidden="true"></i>';
+    return '<div class="open-riding-bottom-glass-nav__slot"><button type="button" class="open-riding-bottom-glass-nav__btn ch-tile--' + t.cls +
+      (t.id === state.tab ? ' open-riding-bottom-glass-nav__btn--active' : '') + '" data-tab="' + t.id + '" aria-pressed="' + (t.id === state.tab) +
+      '" aria-label="' + t.label + '">' + art + '<span class="open-riding-bottom-glass-nav__label">' + (NAV_LABEL[t.id] || t.label) + '</span></button></div>';
+  }
+
   function shell() {
     var el = $('communityHubScreen');
     if (!el || el.__chReady) return el;
@@ -567,9 +577,11 @@
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
           '<h1 class="ch-title">커뮤니티</h1><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
         '<p class="ch-lede">라이더와 러너가 코스와 장비 이야기를 나누는 곳</p>' +
-        '<div class="ch-lounge" id="chLounge"></div>' +
         '<div id="chBody"></div>' +
       '</div>' +
+      '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="커뮤니티 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
+        '<div class="open-riding-bottom-glass-nav__pill-bg" aria-hidden="true"></div>' +
+        '<div class="open-riding-bottom-glass-nav__pill-surface"><div class="open-riding-bottom-glass-nav__inner" id="chLounge"></div></div></div></nav>' +
       '<button type="button" class="ch-fab" id="chFab">＋ 글쓰기</button>';
     $('chFab').addEventListener('click', openFabMenu);
     $('chAdmin').addEventListener('click', openModeration);
@@ -630,6 +642,7 @@
       } else if (a.dataset.act === 'race-admin') {
         openRaceAdmin();
       } else if (a.dataset.act === 'comp') {
+        window.__compFromHub = true;
         var fn = a.dataset.sport === 'RUN' ? window.openCompetitionFromRunBasecamp : window.openCompetitionFromCycleBasecamp;
         if (typeof fn === 'function') fn(); else if (typeof window.showScreen === 'function') window.showScreen('competitionScreen');
       } else if (a.dataset.act === 'cgarmin') {
@@ -685,8 +698,7 @@
   }
 
   function renderLounge() {
-    $('chLounge').innerHTML = TABS.map(tileHtml).join('');
-    $('chLounge').classList.toggle('has-sel', state.tab !== 'all');
+    $('chLounge').innerHTML = TABS.map(navHtml).join('');
   }
 
   // ---- 코스: 목록(펼치기) · 지도 · 고도표 · 이미지 저장 ----
