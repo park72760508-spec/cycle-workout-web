@@ -1033,13 +1033,26 @@
     return kakaoP;
   }
   // GPX 파일의 첫·마지막 경로점을 찾아 둔다(서버에 좌표가 없는 코스용). 한 번 찾은 값은 기기에 저장
-  var epCache = (function () { try { return JSON.parse(localStorage.getItem('ch_ep1') || '{}'); } catch (e) { return {}; } })();
+  var epCache = (function () { try { return JSON.parse(localStorage.getItem('ch_ep2') || '{}'); } catch (e) { return {}; } })();
   var epQ = [], epRun = 0, epSeen = {}; // epSeen: 이번 접속에서 이미 요청한 주소(실패해도 다시 요청하지 않음)
+  // GPX 글자에서 첫·마지막 경로점과 획득고도(m)를 뽑는다. 고도(<ele>)는 5점 이동평균으로 잡음을 줄인 뒤 오르막만 더한다
   function pts(txt) {
-    var re = /<(?:trkpt|rtept)\b[^>]*>/g, m, f = null, l = null;
+    var re = /<(?:trkpt|rtept)\b[^>]*>(?:\s*<ele>\s*([-\d.]+)\s*<\/ele>)?/g, m, f = null, l = null, el = [];
     function ll(tag) { var la = /\blat=["']([-\d.]+)["']/.exec(tag), lo = /\blon=["']([-\d.]+)["']/.exec(tag); return la && lo ? [parseFloat(la[1]), parseFloat(lo[1])] : null; }
-    while ((m = re.exec(txt))) { var p = ll(m[0]); if (!p) continue; if (!f) f = p; l = p; }
-    return f && l ? { s: f, e: l } : null;
+    while ((m = re.exec(txt))) {
+      var p = ll(m[0]); if (!p) continue;
+      if (!f) f = p; l = p;
+      if (m[1] != null) el.push(parseFloat(m[1]));
+    }
+    if (!f) return null;
+    var gain = null;
+    if (el.length >= 10) {
+      var sm = el.map(function (_, i) { var a = Math.max(0, i - 2), b = Math.min(el.length, i + 3), t = 0; for (var k = a; k < b; k++) t += el[k]; return t / (b - a); });
+      gain = 0;
+      for (var i = 1; i < sm.length; i++) if (sm[i] > sm[i - 1]) gain += sm[i] - sm[i - 1];
+      gain = Math.round(gain);
+    }
+    return { s: f, e: l, a: gain };
   }
   function epPump() {
     while (epRun < 3 && epQ.length) {
@@ -1050,21 +1063,42 @@
           .catch(function () {})
           .then(function () {
             epRun--;
-            try { localStorage.setItem('ch_ep1', JSON.stringify(epCache)); } catch (e) {}
+            try { localStorage.setItem('ch_ep2', JSON.stringify(epCache)); } catch (e) {}
             clearTimeout(epPump.t); epPump.t = setTimeout(function () { if (state.tab === 'route') renderBody(); }, 250);
             epPump();
           });
       })(epQ.shift());
     }
   }
-  function coordOf(c, w) {
-    var la = c[w === 's' ? 'start_lat' : 'end_lat'], ln = c[w === 's' ? 'start_lng' : 'end_lng'];
-    if (la != null && ln != null) return [Number(la), Number(ln)];
+  function epOf(c) { // GPX 분석값(좌표·획득고도) — 없으면 받아 오도록 요청
     if (!c.gpx_url) return null;
     var ep = epCache[c.gpx_url];
-    if (ep) return ep[w];
+    if (ep) return ep;
     if (!epSeen[c.gpx_url]) { epSeen[c.gpx_url] = 1; epQ.push(c.gpx_url); epPump(); }
     return null;
+  }
+  function coordOf(c, w) {
+    var ep = epOf(c), la = c[w === 's' ? 'start_lat' : 'end_lat'], ln = c[w === 's' ? 'start_lng' : 'end_lng'];
+    if (la != null && ln != null) return [Number(la), Number(ln)];
+    return ep ? ep[w] : null;
+  }
+  // 난이도 별 1~5: 동호인 기준 거리 점수(0~50) + 획득고도 점수(0~50). CYCLE 150km·1,000m, RUN(43km 이하 탭) 42km·800m 에서 만점
+  function diffOf(c, run) {
+    var ep = epOf(c), km = (Number(c.distance_m) || 0) / 1000;
+    if (!ep || !km) return null;
+    var ds = Math.min(50, km * (run ? 50 / 42 : 50 / 150));
+    var as = ep.a == null ? ds : Math.min(50, ep.a / (run ? 16 : 20)); // 고도 자료가 없으면 거리 점수만 두 배로
+    var t = ds + as;
+    return { n: t < 20 ? 1 : t < 40 ? 2 : t < 60 ? 3 : t < 80 ? 4 : 5, gain: ep.a };
+  }
+  var STAR_COL = ['#34b27b', '#6cbf43', '#f2b01e', '#f27a1a', '#e5484d'];
+  function starsHtml(c, run) {
+    var d = diffOf(c, run), n = d ? d.n : 0, col = d ? STAR_COL[n - 1] : '#c9d3e0', out = '';
+    for (var i = 0; i < 5; i++) {
+      out += '<svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8L8 13.6l-4.3-4 5.8-.7z" fill="' + (i < n ? col : 'none') + '" stroke="' + (i < n ? col : '#b6c2d2') + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    }
+    var tip = d ? '난이도 ' + n + '/5 · 거리 ' + (Number(c.distance_m) / 1000).toFixed(1) + 'km' + (d.gain != null ? ' · 획득고도 ' + d.gain + 'm' : '') : '난이도 계산 중';
+    return '<span class="ch-stars" title="' + tip + '" aria-label="' + tip + '">' + out + '</span>';
   }
   // '서울특별시' + '강동구' → '서울시 강동구'
   function fmtPlace(sido, sgg) {
@@ -1102,7 +1136,7 @@
     return list.slice(0, max).map(function (c) {
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
-        '<span class="ch-course__ico"><i></i></span>' +
+        '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
         '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
