@@ -699,7 +699,7 @@
   }
 
   function renderLounge() {
-    $('chLounge').innerHTML = TABS.map(navHtml).join('');
+    $('chLounge').innerHTML = TABS.map(function (t) { return navHtml(t); }).join('');
   }
 
   // ---- 코스: 목록(펼치기) · 지도 · 고도표 · 이미지 저장 ----
