@@ -364,6 +364,7 @@ export async function listMarketItems(opts) {
       .eq('hidden', false)
       .order('bumped_at', { ascending: false })
       .range(offset, offset + limit - 1);
+    if (opts.status) q = q.eq('status', opts.status);
     if (opts.category) q = q.eq('category', opts.category);
     if (opts.subCategory) q = q.eq('sub_category', opts.subCategory);
     const kw = sanitizeMarketSearchKeyword(opts.keyword);

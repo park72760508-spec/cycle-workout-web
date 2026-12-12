@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var SERVICE_URL = '../market/marketService.js?v=20261023thumb'; // marketScreen.js와 같은 모듈(캐시 공유)
+  var SERVICE_URL = '../market/marketService.js?v=20261212status'; // marketScreen.js와 같은 모듈(캐시 공유)
   var TABS = [
     { id: 'cycle', cls: 'cycle', label: 'CYCLE', sub: '라이딩·장비', img: 'assets/img/cycling.png' },
     { id: 'run', cls: 'run', label: 'RUN', sub: '러닝·신발', img: 'assets/img/running.png' },
@@ -1277,7 +1277,7 @@
     }
     if (state.cache.items[cat] === undefined) {
       state.cache.items[cat] = null;
-      loadSvc().then(function (s) { return s.listMarketItems({ category: cat || undefined, limit: 8 }); })
+      loadSvc().then(function (s) { return s.listMarketItems({ category: cat || undefined, status: 'ON_SALE', limit: 200 }); })
         .then(function (rows) { state.cache.items[cat] = rows || []; })
         .catch(function () { state.cache.items[cat] = []; })
         .then(function () { if (state.cache.items[cat] && state.tab === tabAtCall) renderBody(); });

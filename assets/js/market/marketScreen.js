@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var MARKET_SERVICE_URL = './marketService.js?v=20261023thumb';
+  var MARKET_SERVICE_URL = './marketService.js?v=20261212status';
   var svc = null;
 
   function loadMarketService() {
