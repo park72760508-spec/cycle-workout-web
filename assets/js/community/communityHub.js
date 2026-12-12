@@ -967,8 +967,6 @@
       var d = new Date(x.ms), key = d.getFullYear() + '-' + (d.getMonth() + 1);
       if (by[key]) by[key].push(x);
     });
-    months = months.filter(function (k) { return by[k].length; });
-    if (!months.length) return '<div class="ch-empty">개최 대회가 없습니다.</div>';
     return '<div class="ch-mons">' + months.map(function (key) {
       var list = by[key], open = state.openMonth === key && list.length > 0, ym = key.split('-');
       var nc = list.filter(function (x) { return x.sport === 'CYCLE'; }).length, nr = list.length - nc;
