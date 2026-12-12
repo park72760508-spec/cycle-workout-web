@@ -28,11 +28,12 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "brand", "sport", "price", "orig_price", "discount_pct", "image_url", "url"],
+        required: ["title", "brand", "sport", "category", "price", "orig_price", "discount_pct", "image_url", "url"],
         properties: {
           title: { type: "string" },
           brand: { type: "string" },
           sport: { type: "string", enum: ["cycle", "run"] },
+          category: { type: "string", enum: ["bike", "helmet", "eyewear", "apparel", "shoes", "wheels", "parts", "tools", "accessory", "electronics", "other"], description: "bike=complete bike or frameset, helmet, eyewear=sunglasses/goggles, apparel, shoes, wheels=wheels/tires, parts=drivetrain/brakes/cockpit/saddle etc, tools=repair tools/pumps, accessory=lights/bottles/bags/locks, electronics=computers/power meters/trainers" },
           price: { type: "integer", description: "sale price in KRW, 0 if unknown" },
           orig_price: { type: "integer", description: "original price in KRW, 0 if unknown" },
           discount_pct: { type: "integer", description: "discount percent as shown or computed, 0 if unknown" },

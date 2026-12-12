@@ -555,7 +555,9 @@
         else if (typeof window.showScreen === 'function') window.showScreen('affiliateScreen');
         window.dispatchEvent(new CustomEvent('stelvio-affiliate-nav', { detail: { id: null } }));
       } else if (a.dataset.act === 'deal-sport') {
-        state.dealSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; renderBody();
+        state.dealSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.dealCat = ''; renderBody();
+      } else if (a.dataset.act === 'deal-cat') {
+        state.dealCat = a.dataset.cat || ''; renderBody();
       } else if (a.dataset.act === 'deal-open') {
         openUrl(a.dataset.url);
       } else if (a.dataset.act === 'deal-admin') {
@@ -969,11 +971,20 @@
     rpc('fn_deal_list', {}).then(function (r) { state.cache.deals = (r && r.success && r.items) || []; })
       .catch(function () { state.cache.deals = []; }).then(function () { renderBody(); });
   }
+  var DEAL_CATS = { bike: '자전거', helmet: '헬멧', eyewear: '고글·선글라스', apparel: '의류', shoes: '신발', wheels: '휠·타이어', parts: '부품', tools: '공구·정비', accessory: '용품', electronics: '전자기기', other: '기타' };
   function dealsHtml(sport) {
     if (!state.cache.deals) return '<div class="ch-empty">불러오는 중…</div>';
     var list = state.cache.deals.filter(function (d) { return d.sport === sport.toLowerCase(); });
     if (!list.length) return '<div class="ch-empty">지금 진행 중인 ' + sport + ' 할인 정보가 없어요.</div>';
-    return '<div class="ch-rail">' + list.map(function (d) {
+    // 품목 필터: 이 종목에 실제로 있는 품목만 칩으로(2개 이상일 때)
+    var cnt = {}; list.forEach(function (d) { var k = DEAL_CATS[d.category] ? d.category : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
+    var keys = Object.keys(DEAL_CATS).filter(function (k) { return cnt[k]; });
+    var cat = cnt[state.dealCat] ? state.dealCat : '';
+    var chips = keys.length < 2 ? '' : '<div class="ch-dcats" role="group" aria-label="품목">' +
+      '<button type="button" class="ch-chip" data-act="deal-cat" data-cat="" aria-pressed="' + (cat === '') + '">전체 ' + list.length + '</button>' +
+      keys.map(function (k) { return '<button type="button" class="ch-chip" data-act="deal-cat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + DEAL_CATS[k] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
+    if (cat) list = list.filter(function (d) { return (DEAL_CATS[d.category] ? d.category : 'other') === cat; });
+    return chips + '<div class="ch-rail">' + list.map(function (d) {
       return '<button type="button" class="ch-item ch-deal" data-act="deal-open" data-url="' + esc(d.url) + '">' +
         '<span class="ch-deal__pic"><img class="ch-item__img" src="' + esc(d.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'" />' +
         '<i class="ch-deal__pct">' + d.discount_pct + '%</i></span>' +
