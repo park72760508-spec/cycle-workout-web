@@ -934,20 +934,54 @@
     });
     return kakaoP;
   }
+  // GPX 파일의 첫·마지막 경로점을 찾아 둔다(서버에 좌표가 없는 코스용). 한 번 찾은 값은 기기에 저장
+  var epCache = (function () { try { return JSON.parse(localStorage.getItem('ch_ep1') || '{}'); } catch (e) { return {}; } })();
+  var epQ = [], epRun = 0, epSeen = {}; // epSeen: 이번 접속에서 이미 요청한 주소(실패해도 다시 요청하지 않음)
+  function pts(txt) {
+    var re = /<(?:trkpt|rtept)\b[^>]*>/g, m, f = null, l = null;
+    function ll(tag) { var la = /\blat=["']([-\d.]+)["']/.exec(tag), lo = /\blon=["']([-\d.]+)["']/.exec(tag); return la && lo ? [parseFloat(la[1]), parseFloat(lo[1])] : null; }
+    while ((m = re.exec(txt))) { var p = ll(m[0]); if (!p) continue; if (!f) f = p; l = p; }
+    return f && l ? { s: f, e: l } : null;
+  }
+  function epPump() {
+    while (epRun < 3 && epQ.length) {
+      epRun++;
+      (function (url) {
+        fetch(url, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+          .then(function (t) { var p = pts(t); if (p) epCache[url] = p; })
+          .catch(function () {})
+          .then(function () {
+            epRun--;
+            try { localStorage.setItem('ch_ep1', JSON.stringify(epCache)); } catch (e) {}
+            clearTimeout(epPump.t); epPump.t = setTimeout(function () { if (state.tab === 'route') renderBody(); }, 250);
+            epPump();
+          });
+      })(epQ.shift());
+    }
+  }
+  function coordOf(c, w) {
+    var la = c[w === 's' ? 'start_lat' : 'end_lat'], ln = c[w === 's' ? 'start_lng' : 'end_lng'];
+    if (la != null && ln != null) return [Number(la), Number(ln)];
+    if (!c.gpx_url) return null;
+    var ep = epCache[c.gpx_url];
+    if (ep) return ep[w];
+    if (!epSeen[c.gpx_url]) { epSeen[c.gpx_url] = 1; epQ.push(c.gpx_url); epPump(); }
+    return null;
+  }
   function placeName(c, w) {
     if (w === 's' && (c.start_sigungu || c.start_sido)) return c.start_sigungu || c.start_sido;
-    var la = c[w === 's' ? 'start_lat' : 'end_lat'], ln = c[w === 's' ? 'start_lng' : 'end_lng'];
-    if (la == null || ln == null) return '';
-    var k = rgKey(la, ln);
+    var xy = coordOf(c, w);
+    if (!xy) return '';
+    var k = rgKey(xy[0], xy[1]);
     if (rgCache[k] !== undefined) return rgCache[k];
     if (!rgBusy[k]) {
       rgBusy[k] = 1;
       loadKakao().then(function (kk) {
-        new kk.maps.services.Geocoder().coord2RegionCode(Number(ln), Number(la), function (r, st) {
+        new kk.maps.services.Geocoder().coord2RegionCode(xy[1], xy[0], function (r, st) {
           var b = st === kk.maps.services.Status.OK && r && r.length ? (r.filter(function (x) { return x.region_type === 'B'; })[0] || r[0]) : null;
           rgCache[k] = b ? (b.region_2depth_name || b.region_1depth_name || '') : '';
           try { localStorage.setItem('ch_rg1', JSON.stringify(rgCache)); } catch (e) {}
-          clearTimeout(placeName.t); placeName.t = setTimeout(function () { if (state.tab === 'route' || state.tab === 'all') renderBody(); }, 300);
+          clearTimeout(placeName.t); placeName.t = setTimeout(function () { if (state.tab === 'route') renderBody(); }, 300);
         });
       }).catch(function () { rgCache[k] = ''; });
     }
