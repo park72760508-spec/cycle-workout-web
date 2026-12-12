@@ -1288,7 +1288,7 @@
       '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>코스</h2><span class="ch-seg" role="tablist" aria-label="코스 종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="course-sport" data-sport="' + sp + '" aria-selected="' + (courseSport() === sp) + '">' + sp + '</button>'; }).join('') + '</span>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
-    var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>이번 주 자랑</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
+    var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>기록 뽐내기</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
     var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" data-act="affl">제휴할인 전체</button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
     var dsp = state.dealSport || (tab === 'run' ? 'RUN' : 'CYCLE');
