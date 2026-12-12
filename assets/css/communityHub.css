@@ -762,7 +762,7 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-cc__go:disabled { opacity: .5; }
 .ch-stars { display: inline-flex; gap: 1px; line-height: 0; }
 /* 루트맵 코스 리스트: 10개 높이까지 보이고 나머지는 스크롤, 시도·구군 필터 */
-.ch-clist { max-height: 960px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ch-clist { max-height: 480px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .ch-cfilter { display: flex; gap: 8px; margin: 0 0 10px; }
 .ch-cfilter select { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--ch-line); border-radius: 12px; background: #fff; color: var(--ch-ink); font-size: 14px; font-weight: 600; }
 .ch-cfilter select:disabled { opacity: .5; }
