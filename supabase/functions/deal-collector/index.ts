@@ -17,6 +17,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const MAX_CHARS = 80000;
+// 함수 실행 제한(약 150초) 안에서 끝내기 위한 시간 예산: 탐색 55초, 전체 125초
+const CRAWL_MS = 55000, TOTAL_MS = 125000;
 
 const SCHEMA = {
   type: "object",
@@ -153,11 +155,12 @@ Deno.serve(async (req) => {
   const { data: sources, error } = await q;
   if (error) return json({ success: false, error: error.message }, 500);
 
+  const T0 = Date.now();
   const results = await Promise.all((sources || []).map(async (s) => {
     let note: string | null = null;
     let items: Record<string, string | number>[] = [];
     try {
-      const maxPages = Math.min(Math.max(Number(body.crawl_pages ?? s.crawl_pages) || 1, 1), 40);
+      const maxPages = Math.min(Math.max(Number(body.crawl_pages ?? s.crawl_pages) || 1, 1), 200);
       const first = await getHtml(s.url);
       if (maxPages <= 1) {
         let text = pageText(first, s.url);
@@ -171,28 +174,30 @@ Deno.serve(async (req) => {
         const push = (links: string[]) => { for (const l of links) if (!seen.has(l)) { seen.add(l); queue.push(l); } };
         if (pageText(first, s.url).length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(네이버 스마트스토어처럼 자바스크립트로 그려지거나 서버 접속을 막는 사이트일 수 있어요)");
         push(listLinks(first, s.url));
-        const pages: { html: string; url: string }[] = [{ html: first, url: s.url }];
-        let tried = 1;
+        // 메모리·시간 때문에 HTML 은 바로 글로 줄여 보관. 함수 제한시간(약 150초) 안에 끝내려고 단계별 시간 예산을 둔다
+        const pages: { text: string; url: string; sale: boolean }[] = [];
+        const keep = (html: string, u: string) => pages.push({ text: pageText(html, u).slice(0, MAX_CHARS), url: u, sale: hasSale(html) });
+        keep(first, s.url);
+        let tried = 1, cut = false;
         while (queue.length && tried < maxPages) {
-          const batch = queue.splice(0, Math.min(4, maxPages - tried));
+          if (Date.now() - T0 > CRAWL_MS) { cut = true; break; }
+          const batch = queue.splice(0, Math.min(8, maxPages - tried));
           tried += batch.length;
           const got = await Promise.all(batch.map(async (u) => { try { return { html: await getHtml(u), url: u }; } catch { return null; } }));
-          for (const g of got) if (g) { pages.push(g); push(listLinks(g.html, g.url).filter((l) => /[?&](page|p|pg)=/i.test(l))); }
+          for (const g of got) if (g) { keep(g.html, g.url); push(listLinks(g.html, g.url).filter((l) => /[?&](page|p|pg)=/i.test(l))); }
         }
-        let skipped = 0, failed = 0;
-        const withSale = pages.filter((p) => hasSale(p.html));
+        let skipped = 0, failed = 0, left = 0;
+        const withSale = pages.filter((p) => p.sale);
         skipped = pages.length - withSale.length;
-        for (let i = 0; i < withSale.length; i += 4) {
-          const res = await Promise.all(withSale.slice(i, i + 4).map(async (p) => {
-            try {
-              const t = pageText(p.html, p.url).slice(0, MAX_CHARS);
-              return t.length < 200 ? [] : await extract(client, s, t, true);
-            } catch { failed++; return []; }
+        for (let i = 0; i < withSale.length; i += 8) {
+          if (Date.now() - T0 > TOTAL_MS) { left = withSale.length - i; break; }
+          const res = await Promise.all(withSale.slice(i, i + 8).map(async (p) => {
+            try { return p.text.length < 200 ? [] : await extract(client, s, p.text, true); } catch { failed++; return []; }
           }));
           for (const r of res) items = items.concat(r);
         }
         if (pages.length === 1 && !items.length) throw new Error("상품 목록을 읽지 못했어요(네이버 스마트스토어 등 자바스크립트로 그려지거나 서버 접속을 막는 사이트는 수집할 수 없어요)");
-        note = "탐색 " + pages.length + "쪽 · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "");
+        note = "탐색 " + pages.length + "쪽 · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "") + (cut ? " · 시간 제한으로 탐색 중단" : "") + (left ? " · 시간 제한으로 " + left + "쪽 미처리" : "");
       }
     } catch (e) {
       note = (e as Error).message || String(e);

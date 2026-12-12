@@ -1057,7 +1057,7 @@
     var SP = { cycle: 'CYCLE', run: 'RUN', all: '전체' };
     function sel(name, v, opts) { return '<select class="ch-input ch-ra__in" data-f="' + name + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === v ? ' selected' : '') + '>' + SP[o] + '</option>'; }).join('') + '</select>'; }
     function inp(name, v, ph, type) { return '<input class="ch-input ch-ra__in" data-f="' + name + '" type="' + (type || 'text') + '" value="' + esc(v || '') + '" placeholder="' + ph + '" />'; }
-    var CRAWL = [[1, '이 페이지만'], [10, '전체 상품 탐색 (10쪽)'], [20, '전체 상품 탐색 (20쪽)'], [40, '전체 상품 탐색 (40쪽)']];
+    var CRAWL = [[1, '이 페이지만'], [10, '전체 상품 탐색 (10쪽)'], [20, '전체 상품 탐색 (20쪽)'], [40, '전체 상품 탐색 (40쪽)'], [100, '전체 상품 탐색 (100쪽)'], [200, '전체 상품 탐색 (200쪽)']];
     function crawlSel(v, attr) { return '<select class="ch-input ch-ra__in" ' + attr + '>' + CRAWL.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (v || 1) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     function load() {
       rpc('fn_deal_sources_list', {}).then(function (src) {
@@ -1085,7 +1085,7 @@
       }).catch(function () { var box = $('chDaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
     }
     function runCollect(btn, sid) {
-      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (최대 3분)';
+      btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (최대 2~3분)';
       import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('deal-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
         if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
         var n = (r.results || []).reduce(function (a, x) { return a + (x.published || 0); }, 0);
