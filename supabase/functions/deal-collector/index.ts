@@ -191,6 +191,7 @@ Deno.serve(async (req) => {
           }));
           for (const r of res) items = items.concat(r);
         }
+        if (pages.length === 1 && !items.length) throw new Error("상품 목록을 읽지 못했어요(네이버 스마트스토어 등 자바스크립트로 그려지거나 서버 접속을 막는 사이트는 수집할 수 없어요)");
         note = "탐색 " + pages.length + "쪽 · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "");
       }
     } catch (e) {
