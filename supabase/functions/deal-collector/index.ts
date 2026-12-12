@@ -1,6 +1,6 @@
 // 커뮤니티 > 제휴할인 > 할인 정보: 쇼핑 페이지에서 할인 품목 자동 수집(2026-12-12)
 //
-// pg_cron(매일 06:30 KST, x-cron-secret) 또는 관리자('할인 수집 관리' > 지금 수집, 로그인 토큰)가 호출
+// pg_cron(매일 06:30 KST 에 깨워 사이트별 주기(매일/월요일/1일)에 맞는 것만 + 10분마다 진행 중 탐색 이어서, x-cron-secret) 또는 관리자('할인 수집 관리' > 지금 수집, 로그인 토큰)가 호출
 //  → 켜져 있는 수집 사이트(deal_sources) 본문을 받아 Claude 로 할인 품목(상품명·브랜드·가격·할인율·사진·상품 링크) 추출
 //  → fn_deal_ingest 가 저장, 게시 기준(deal_settings.min_pct) 이상만 커뮤니티에 노출
 // Claude 키는 대회 수집과 같은 Vault apikey_anthropic. verify_jwt: false — 인증은 아래에서 직접.
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
   }
   if (!ok) return json({ success: false, error: "관리자만 실행할 수 있어요." }, 403);
 
-  let body: { source_id?: number; crawl_pages?: number } = {};
+  let body: { source_id?: number; crawl_pages?: number; continue?: boolean; scheduled?: boolean } = {};
   try { body = await req.json(); } catch { /* cron 은 {} */ }
 
   const { data: key } = await admin.rpc("fn_service_get_api_key", { p_name: "anthropic" });
@@ -152,36 +152,52 @@ Deno.serve(async (req) => {
 
   let q = admin.from("deal_sources").select("*").eq("enabled", true);
   if (body.source_id) q = q.eq("id", body.source_id);
-  const { data: sources, error } = await q;
+  else if (body.continue) q = q.gt("crawl_done", 0); // 10분 주기: 진행 중인 탐색만 이어서
+  const { data: all, error } = await q;
   if (error) return json({ success: false, error: error.message }, 500);
+  // 매일 06:30 깨우기(scheduled): 진행 중이 아니고 오늘 수집할 차례(매일 / 월요일 / 1일, 한국 날짜)인 사이트만
+  const kst = new Date(Date.now() + 9 * 3600e3);
+  const due = (f: string) => f === "daily" || (f === "weekly" && kst.getUTCDay() === 1) || (f === "monthly" && kst.getUTCDate() === 1);
+  const sources = body.scheduled ? (all || []).filter((s) => !s.crawl_done && due(s.frequency)) : all;
 
   const T0 = Date.now();
   const results = await Promise.all((sources || []).map(async (s) => {
-    let note: string | null = null;
+    let note: string | null = null, moreLeft = false;
     let items: Record<string, string | number>[] = [];
     try {
       const maxPages = Math.min(Math.max(Number(body.crawl_pages ?? s.crawl_pages) || 1, 1), 200);
-      const first = await getHtml(s.url);
+      const resuming = !!body.continue && s.crawl_done > 0;
+      const first = resuming ? "" : await getHtml(s.url);
       if (maxPages <= 1) {
         let text = pageText(first, s.url);
         if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(자바스크립트로 그려지는 페이지일 수 있어요)");
         if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
         items = await extract(client, s, text);
       } else {
-        // 전체 상품 탐색: 시작 페이지 → 목록 링크 → (각 페이지의 다음 쪽 링크 이어서) 최대 maxPages 쪽, 4개씩 동시에
-        const seen = new Set<string>([s.url]);
-        const queue: string[] = [];
+        // 전체 상품 탐색: 시작 페이지 → 목록 링크 → (각 페이지의 다음 쪽 링크 이어서) 최대 maxPages 쪽, 8개씩 동시에.
+        // 한 번에 시간 예산(약 125초)만큼만 읽고, 남으면 이어받기 상태(deal_crawl_state)를 저장해 10분 주기 작업이 이어서 처리
+        let st: { seen: string[]; queue: string[]; done: number } = { seen: [s.url], queue: [], done: 0 };
+        if (body.continue && s.crawl_done > 0) {
+          const { data: r } = await admin.from("deal_crawl_state").select("state").eq("source_id", s.id).maybeSingle();
+          if (r?.state) st = r.state as typeof st;
+        }
+        const resume = st.done > 0;
+        const seen = new Set<string>(st.seen);
+        const queue = st.queue;
         const push = (links: string[]) => { for (const l of links) if (!seen.has(l)) { seen.add(l); queue.push(l); } };
-        if (pageText(first, s.url).length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(네이버 스마트스토어처럼 자바스크립트로 그려지거나 서버 접속을 막는 사이트일 수 있어요)");
-        push(listLinks(first, s.url));
-        // 메모리·시간 때문에 HTML 은 바로 글로 줄여 보관. 함수 제한시간(약 150초) 안에 끝내려고 단계별 시간 예산을 둔다
+        // 메모리·시간 때문에 HTML 은 바로 글로 줄여 보관
         const pages: { text: string; url: string; sale: boolean }[] = [];
         const keep = (html: string, u: string) => pages.push({ text: pageText(html, u).slice(0, MAX_CHARS), url: u, sale: hasSale(html) });
-        keep(first, s.url);
-        let tried = 1, cut = false;
-        while (queue.length && tried < maxPages) {
-          if (Date.now() - T0 > CRAWL_MS) { cut = true; break; }
-          const batch = queue.splice(0, Math.min(8, maxPages - tried));
+        let tried = 0;
+        if (!resume) {
+          if (pageText(first, s.url).length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(네이버 스마트스토어처럼 자바스크립트로 그려지거나 서버 접속을 막는 사이트일 수 있어요)");
+          push(listLinks(first, s.url));
+          keep(first, s.url);
+          tried = 1;
+        }
+        while (queue.length && st.done + tried < maxPages) {
+          if (Date.now() - T0 > CRAWL_MS) break;
+          const batch = queue.splice(0, Math.min(8, maxPages - st.done - tried));
           tried += batch.length;
           const got = await Promise.all(batch.map(async (u) => { try { return { html: await getHtml(u), url: u }; } catch { return null; } }));
           for (const g of got) if (g) { keep(g.html, g.url); push(listLinks(g.html, g.url).filter((l) => /[?&](page|p|pg)=/i.test(l))); }
@@ -190,20 +206,33 @@ Deno.serve(async (req) => {
         const withSale = pages.filter((p) => p.sale);
         skipped = pages.length - withSale.length;
         for (let i = 0; i < withSale.length; i += 8) {
-          if (Date.now() - T0 > TOTAL_MS) { left = withSale.length - i; break; }
+          if (Date.now() - T0 > TOTAL_MS) { // 시간이 모자라 못 읽은 쪽은 다음 차례로 돌려놓음
+            const rest = withSale.slice(i); left = rest.length; tried -= left; queue.unshift(...rest.map((p) => p.url)); break;
+          }
           const res = await Promise.all(withSale.slice(i, i + 8).map(async (p) => {
             try { return p.text.length < 200 ? [] : await extract(client, s, p.text, true); } catch { failed++; return []; }
           }));
           for (const r of res) items = items.concat(r);
         }
-        if (pages.length === 1 && !items.length) throw new Error("상품 목록을 읽지 못했어요(네이버 스마트스토어 등 자바스크립트로 그려지거나 서버 접속을 막는 사이트는 수집할 수 없어요)");
-        note = "탐색 " + pages.length + "쪽 · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "") + (cut ? " · 시간 제한으로 탐색 중단" : "") + (left ? " · 시간 제한으로 " + left + "쪽 미처리" : "");
+        const done = st.done + tried, more = queue.length > 0 && done < maxPages;
+        if (more) {
+          await admin.from("deal_crawl_state").upsert({ source_id: s.id, state: { seen: [...seen], queue, done }, updated: new Date().toISOString() });
+          await admin.from("deal_sources").update({ crawl_done: done }).eq("id", s.id);
+        } else {
+          await admin.from("deal_crawl_state").delete().eq("source_id", s.id);
+          await admin.from("deal_sources").update({ crawl_done: 0 }).eq("id", s.id);
+        }
+        moreLeft = more;
+        if (!resume && pages.length === 1 && !items.length && !more) throw new Error("상품 목록을 읽지 못했어요(네이버 스마트스토어 등 자바스크립트로 그려지거나 서버 접속을 막는 사이트는 수집할 수 없어요)");
+        note = "탐색 " + pages.length + "쪽(누적 " + done + "/" + maxPages + ") · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "") + (more ? " · 남은 쪽은 10분 간격으로 자동 이어서 수집" : "");
       }
     } catch (e) {
       note = (e as Error).message || String(e);
+      await admin.from("deal_crawl_state").delete().eq("source_id", s.id); // 오류 나면 이어받기 상태를 비워 다음 차례에 처음부터
+      await admin.from("deal_sources").update({ crawl_done: 0 }).eq("id", s.id);
     }
     const { data } = await admin.rpc("fn_deal_ingest", { p_source_id: s.id, p_items: items, p_error: note });
-    return { id: s.id, name: s.name, found: items.length, published: (data as { published?: number })?.published ?? 0, error: note };
+    return { id: s.id, name: s.name, found: items.length, published: (data as { published?: number })?.published ?? 0, more: moreLeft, error: note };
   }));
   return json({ success: true, results });
 });

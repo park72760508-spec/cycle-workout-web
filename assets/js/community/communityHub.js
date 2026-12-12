@@ -1059,6 +1059,8 @@
     function inp(name, v, ph, type) { return '<input class="ch-input ch-ra__in" data-f="' + name + '" type="' + (type || 'text') + '" value="' + esc(v || '') + '" placeholder="' + ph + '" />'; }
     var CRAWL = [[1, '이 페이지만'], [10, '전체 상품 탐색 (10쪽)'], [20, '전체 상품 탐색 (20쪽)'], [40, '전체 상품 탐색 (40쪽)'], [100, '전체 상품 탐색 (100쪽)'], [200, '전체 상품 탐색 (200쪽)']];
     function crawlSel(v, attr) { return '<select class="ch-input ch-ra__in" ' + attr + '>' + CRAWL.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (v || 1) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    var FREQ = [['daily', '매일 수집'], ['weekly', '매주 월요일 수집'], ['monthly', '매월 1일 수집']];
+    function freqSel(v, attr) { return '<select class="ch-input ch-ra__in" ' + attr + '>' + FREQ.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (v || 'weekly') ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     function load() {
       rpc('fn_deal_sources_list', {}).then(function (src) {
         var box = $('chDaBody'); if (!box) return;
@@ -1072,39 +1074,41 @@
           '<h3 class="ch-ra__h">수집 사이트</h3>' +
           ((src.items || []).map(function (s) {
             return '<div class="ch-modrow ch-ra__src-row"><div><b>' + esc(s.name) + '</b> <span class="ch-tag">' + SP[s.sport] + '</span>' + (s.enabled ? '' : ' <span class="ch-badge">꺼짐</span>') +
-              '<small class="ch-ra__src">' + esc(s.url) + '</small><div class="ch-da__scope">' + crawlSel(s.crawl_pages, 'data-da-crawl="' + s.id + '"') + '</div><small class="ch-ra__src">' +
+              '<small class="ch-ra__src">' + esc(s.url) + '</small><div class="ch-da__scope">' + crawlSel(s.crawl_pages, 'data-da-crawl="' + s.id + '"') + freqSel(s.frequency, 'data-da-freq="' + s.id + '"') + '</div><small class="ch-ra__src">' +
+              (s.crawl_done > 0 ? '탐색 진행 중 ' + s.crawl_done + '/' + s.crawl_pages + '쪽 — 10분 간격으로 자동 이어서 수집 · ' : '') +
               (s.last_run_at ? '마지막 수집 ' + new Date(s.last_run_at).toLocaleString('ko-KR') + ' · 기준 이상 ' + (s.last_found || 0) + '개' : '아직 수집 전') +
               (s.last_error ? ' · ⚠ ' + esc(s.last_error) : '') + '</small></div>' +
-              '<div class="ch-th__acts"><button type="button" class="ch-link" data-da="src-run" data-sid="' + s.id + '">이 사이트만 수집</button>' +
+              '<div class="ch-th__acts"><button type="button" class="ch-link" data-da="src-run" data-sid="' + s.id + '"' + (s.crawl_done > 0 ? ' data-cont="1"' : '') + '>' + (s.crawl_done > 0 ? '이어서 수집' : '이 사이트만 수집') + '</button>' +
               '<button type="button" class="ch-link" data-da="toggle" data-sid="' + s.id + '" data-on="' + s.enabled + '">' + (s.enabled ? '끄기' : '켜기') + '</button>' +
               '<button type="button" class="ch-link ch-link--danger" data-da="src-del" data-sid="' + s.id + '">삭제</button></div></div>';
           }).join('') || '<div class="ch-empty">등록된 사이트가 없어요. 아래에서 할인 목록 페이지 주소를 추가해 주세요.</div>') +
-          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: ○○몰 자전거 세일)') + inp('url', '', '할인 목록 페이지 주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + crawlSel(1, 'data-f="crawl_pages"') + '</div>' +
+          '<div class="ch-modrow ch-ra__add"><b>사이트 추가</b><div class="ch-ra__grid">' + inp('name', '', '이름 (예: ○○몰 자전거 세일)') + inp('url', '', '할인 목록 페이지 주소 https://') + sel('sport', 'all', ['all', 'cycle', 'run']) + crawlSel(1, 'data-f="crawl_pages"') + freqSel('weekly', 'data-f="frequency"') + '</div>' +
           '<small class="ch-ra__src">할인 품목이 상점 전체에 섞여 있는 사이트는 \'전체 상품 탐색\'을 고르세요. 사이트의 카테고리·목록 페이지를 따라가며 할인 표시가 있는 상품을 찾아요(가벼운 Claude 모델 사용).</small>' +
           '<button type="button" class="ch-btn ch-btn--sm" data-da="src-add">추가</button></div>';
       }).catch(function () { var box = $('chDaBody'); if (box) box.innerHTML = '<div class="ch-empty">불러오지 못했어요.</div>'; });
     }
-    function runCollect(btn, sid) {
+    function runCollect(btn, sid, cont) {
       btn.disabled = true; var t = btn.textContent; btn.textContent = '수집 중… (최대 2~3분)';
-      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('deal-collector', sid ? { source_id: sid } : {}); }).then(function (r) {
+      import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseEdgeAsUser('deal-collector', sid ? { source_id: sid, continue: !!cont } : {}); }).then(function (r) {
         if (!r || !r.success) { toast((r && r.error) || '수집하지 못했어요.'); return; }
         var n = (r.results || []).reduce(function (a, x) { return a + (x.published || 0); }, 0);
-        toast('기준 이상 할인 품목 ' + n + '개를 게시했어요');
+        toast('기준 이상 할인 품목 ' + n + '개를 게시했어요' + ((r.results || []).some(function (x) { return x.more; }) ? ' · 남은 쪽은 10분 간격으로 자동 이어서 수집해요' : ''));
         load();
       }).catch(function (e) { toast((e && e.message) || '수집하지 못했어요.'); })
         .then(function () { btn.disabled = false; btn.textContent = t; });
     }
     pg.addEventListener('change', function (e) {
-      var c = e.target.closest('[data-da-crawl]'); if (!c) return;
-      rpc('fn_deal_source_save', { p: { id: Number(c.dataset.daCrawl), crawl_pages: Number(c.value) } })
-        .then(function (r) { toast(r && r.success ? '수집 범위를 바꿨어요' : ((r && r.error) || '저장하지 못했어요.')); }).catch(function () { toast('저장하지 못했어요.'); });
+      var c = e.target.closest('[data-da-crawl],[data-da-freq]'); if (!c) return;
+      var fq = c.hasAttribute('data-da-freq');
+      rpc('fn_deal_source_save', { p: fq ? { id: Number(c.dataset.daFreq), frequency: c.value } : { id: Number(c.dataset.daCrawl), crawl_pages: Number(c.value) } })
+        .then(function (r) { toast(r && r.success ? (fq ? '수집 주기를 바꿨어요' : '수집 범위를 바꿨어요') : ((r && r.error) || '저장하지 못했어요.')); }).catch(function () { toast('저장하지 못했어요.'); });
     });
     pg.addEventListener('click', function (e) {
       var a = e.target.closest('[data-da]'); if (!a) return;
       var act = a.dataset.da, sid = Number(a.dataset.sid);
       if (act === 'close') { pg.remove(); state.cache.deals = undefined; renderBody(); return; }
       if (act === 'run') return runCollect(a);
-      if (act === 'src-run') return runCollect(a, sid);
+      if (act === 'src-run') return runCollect(a, sid, !!a.dataset.cont);
       var call;
       if (act === 'min') call = rpc('fn_deal_set_min', { p_min: Number($('chDaMin').value) });
       else if (act === 'toggle') call = rpc('fn_deal_source_save', { p: { id: sid, enabled: a.dataset.on !== 'true' } });
