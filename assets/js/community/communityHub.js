@@ -1302,7 +1302,7 @@
     var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="deal-sport" data-sport="' + sp + '" aria-selected="' + (dsp === sp) + '">' + sp + '</button>'; }).join('') + '</span>' +
       (isAdm ? '<button type="button" data-act="deal-admin">수집 관리</button>' : '') + '</div>' + dealsHtml(dsp) + '</section>';
-    var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" data-act="market">중고랜드 전체</button></div>' + itemsHtml(items) + '</section>';
+    var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" class="ch-ico ch-tile--market" data-act="market" aria-label="중고랜드 전체" title="중고랜드 전체"><i class="ch-tile__mask" aria-hidden="true"></i></button></div>' + itemsHtml(items) + '</section>';
     var secTalk = tab === 'all' || tab === 'cycle' || tab === 'run' || tab === 'route' ? '<section class="ch-sec"><div class="ch-sec__head"><h2>물어보기</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' +
       '<section class="ch-sec"><div class="ch-sec__head"><h2>이야기</h2><button type="button" data-act="write" data-type="talk">이야기 쓰기</button></div>' + threadsHtml('talk', state.cache.threads[tkey('talk')], state.cache.more[tkey('talk')]) + '</section>' : '';
     // 버튼별 화면: 점수표시·오늘의 질문은 모든 탭 공통
