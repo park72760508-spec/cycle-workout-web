@@ -3598,10 +3598,10 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   background-repeat: no-repeat !important;
 }
 
-/* 베이스캠프: CYCLE 3행 2열 — 분석(DASHBOARD.png) */
+/* 베이스캠프: CYCLE 3행 2열 — 분석(analysis-btn.svg, 클럽 하우스 톤) */
 #basecampScreen .btn-device.basecamp-btn-cycle-competition,
 #basecampScreen .basecamp-btn-cycle-competition {
-  background-image: url('../img/DASHBOARD.png') !important;
+  background-image: url('../img/analysis-btn.svg') !important;
   background-color: rgba(255, 255, 255, 0.1) !important;
   background-size: 90% !important;
   background-position: center center !important;
