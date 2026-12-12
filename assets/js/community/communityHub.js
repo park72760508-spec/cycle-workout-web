@@ -135,11 +135,13 @@
         '<p>저장한 주행 기록이 지도와 숫자가 담긴 카드로 만들어져요.</p><button type="button" class="ch-btn" data-act="post">기록 자랑하기</button></div>';
     }
     return '<div class="ch-rail">' + list.map(function (r, i) {
-      var st = recStats(r);
+      var st = recStats(r), imgs = (r.images || []).slice(0, 4);
       return '<article class="ch-rec">' +
-        '<div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) +
+        '<div class="ch-rec__media"><div class="ch-rec__slides"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) + '</div>' +
+          imgs.map(function (u) { return '<div class="ch-rec__img"><img src="' + esc(u) + '" alt="" loading="lazy" /></div>'; }).join('') + '</div>' +
           '<span class="ch-rec__sport">' + (r.indoor ? 'INDOOR' : r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
-          (i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') + '</div>' +
+          (i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
+          (imgs.length ? '<span class="ch-dots">' + [0].concat(imgs).map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</span>' : '') + '</div>' +
         '<div class="ch-rec__body"><div class="ch-rec__who">' + esc(r.owner_name) + '님 · ' + dayText(r.activity_date) + '</div>' +
           '<strong class="ch-rec__title">' + esc(r.title) + '</strong>' +
           '<div class="ch-rec__stats' + (r.indoor ? ' ch-rec__stats--5' : '') + '">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
@@ -214,28 +216,71 @@
     var old = $('chSheet'); if (old) old.remove();
     var sh = document.createElement('div');
     sh.id = 'chSheet'; sh.className = 'ch-sheet';
-    sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="기록 자랑하기">' +
-      '<div class="ch-sheet__head"><h3>어떤 기록을 자랑할까요?</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
-      '<input id="chComment" class="ch-input" maxlength="140" placeholder="한마디 남기기 (선택)" />' +
-      '<div id="chRecList" class="ch-sheet__list"><div class="ch-empty">기록을 불러오는 중…</div></div></div>';
+    sh.__f = []; sh.__u = []; sh.__name = null;
+    function listView() {
+      sh.__pick = null;
+      sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="기록 자랑하기">' +
+        '<div class="ch-sheet__head"><h3>어떤 기록을 자랑할까요?</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+        '<div id="chRecList" class="ch-sheet__list">' + (sh.__list ? '' : '<div class="ch-empty">기록을 불러오는 중…</div>') + '</div></div>';
+      if (sh.__list) fillList(sh.__list);
+    }
+    function composeView() {
+      var pk = sh.__pick;
+      sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="기록 자랑 올리기">' +
+        '<div class="ch-sheet__head"><h3>' + esc(pk.title) + '</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+        '<input id="chNick" class="ch-input" maxlength="20" placeholder="표시할 이름" value="' + esc(sh.__name || '') + '" />' +
+        '<textarea id="chBody2" class="ch-input ch-textarea" maxlength="300" placeholder="자랑하고 싶은 이야기를 적어 주세요 (선택)">' + esc(sh.__b || '') + '</textarea>' +
+        '<div class="ch-photos">' + sh.__f.map(function (f, i) {
+          return '<span class="ch-photo"><img src="' + esc(sh.__u[i]) + '" alt="" /><button type="button" data-rmf="' + i + '" aria-label="사진 빼기">×</button></span>';
+        }).join('') + (sh.__f.length < 4 ? '<button type="button" class="ch-photo ch-photo--add" data-addf="1" aria-label="사진 추가">＋<small>사진</small></button>' : '') +
+        '<input type="file" id="chFile" accept="image/*" multiple hidden /></div>' +
+        '<button type="button" class="ch-btn ch-btn--block" id="chSubmit">자랑 올리기</button>' +
+        '<button type="button" class="ch-link" data-sheet="back" style="margin-top:8px">다른 기록 고르기</button></div>';
+    }
+    function keep() { sh.__name = ($('chNick') || {}).value; sh.__b = ($('chBody2') || {}).value; }
+    function free() { sh.__u.forEach(function (u) { URL.revokeObjectURL(u); }); }
     el.appendChild(sh);
-    sh.addEventListener('click', function (e) {
-      if (e.target.closest('[data-sheet="close"]')) { sh.remove(); return; }
-      var b = e.target.closest('[data-pick]');
-      if (!b || b.disabled) return;
-      b.disabled = true; b.textContent = '올리는 중…';
-      (b.dataset.wid ? workoutGraph(b.dataset.wid) : Promise.resolve(null)).then(function (g) {
-        return rpc('fn_community_post_record', { p_ref_table: b.dataset.t, p_ref_id: Number(b.dataset.pick), p_comment: ($('chComment').value || '').trim(), p_graph: g });
-      }).then(function (r) {
-          if (!r || !r.success) { b.disabled = false; b.textContent = '올리기'; toast((r && r.error) || '올리지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
-          toast('자랑 카드를 올렸어요');
-          state.cache.feed = {}; state.cache.stats = undefined;
-          sh.remove();
-          renderBody();
-        }).catch(function () { b.disabled = false; b.textContent = '올리기'; toast('올리지 못했어요. 잠시 후 다시 시도해 주세요.'); });
+    listView();
+    sh.addEventListener('change', function (e) {
+      if (e.target.id !== 'chFile') return;
+      keep();
+      Array.prototype.slice.call(e.target.files || []).forEach(function (f) {
+        if (sh.__f.length < 4 && /^image\//.test(f.type)) { sh.__f.push(f); sh.__u.push(URL.createObjectURL(f)); }
+      });
+      composeView();
     });
-    rpc('fn_community_my_records', { p_limit: 20 }).then(function (r) {
-      var list = (r && r.items) || [], box = $('chRecList');
+    sh.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sheet="close"]')) { free(); sh.remove(); return; }
+      if (e.target.closest('[data-sheet="back"]')) { keep(); listView(); return; }
+      if (e.target.closest('[data-addf]')) { $('chFile').click(); return; }
+      var rm = e.target.closest('[data-rmf]');
+      if (rm) { keep(); var k = Number(rm.dataset.rmf); URL.revokeObjectURL(sh.__u[k]); sh.__f.splice(k, 1); sh.__u.splice(k, 1); composeView(); return; }
+      var b = e.target.closest('[data-pick]');
+      if (b && !b.disabled) {
+        sh.__pick = { t: b.dataset.t, id: Number(b.dataset.pick), wid: b.dataset.wid || '', title: b.dataset.title || '기록' };
+        composeView();
+        if (sh.__name == null) { // 기본값은 실명. 가져오는 동안 비어 있어도 직접 입력할 수 있다
+          sh.__name = '';
+          rpc('fn_community_my_name', {}).then(function (n) { var i = $('chNick'); if (typeof n === 'string' && i && !i.value) { i.value = n; sh.__name = n; } }).catch(function () {});
+        }
+        return;
+      }
+      if (e.target.id !== 'chSubmit') return;
+      var btn = e.target, pk = sh.__pick; keep();
+      btn.disabled = true; btn.textContent = '올리는 중…';
+      var fail = function (m) { btn.disabled = false; btn.textContent = '자랑 올리기'; toast(m || '올리지 못했어요. 잠시 후 다시 시도해 주세요.'); };
+      Promise.all([pk.wid ? workoutGraph(pk.wid) : Promise.resolve(null),
+        uploadPhotos(sh.__f, function (n, tot) { btn.textContent = '사진 올리는 중… ' + n + '/' + tot; })]).then(function (x) {
+        return rpc('fn_community_post_record', { p_ref_table: pk.t, p_ref_id: pk.id, p_comment: (sh.__b || '').trim(), p_graph: x[0], p_images: x[1], p_name: (sh.__name || '').trim() || null });
+      }).then(function (r) {
+        if (!r || !r.success) { fail(r && r.error); return; }
+        toast('자랑 카드를 올렸어요');
+        state.cache.feed = {}; state.cache.stats = undefined;
+        free(); sh.remove(); renderBody();
+      }).catch(function () { fail(); });
+    });
+    function fillList(list) {
+      var box = $('chRecList');
       if (!box) return;
       if (!list.length) { box.innerHTML = '<div class="ch-empty">최근 30일 안에 저장된 1km 이상의 기록이 없어요. 주행을 저장하면 여기에 나타나요.</div>'; return; }
       box.innerHTML = list.map(function (x) {
@@ -243,8 +288,12 @@
           '<span class="ch-pick__txt"><strong>' + esc(x.title) + '</strong><small>' + dayText(x.activity_date) + (x.indoor
             ? ' · ' + hms(x.duration_sec) + (x.avg_watts > 0 ? ' · ' + x.avg_watts + 'W' : '') + (x.tss > 0 ? ' · TSS ' + Math.round(x.tss) : '')
             : ' · ' + num(x.distance_km, 1) + 'km' + (x.elevation_gain_m > 0 ? ' · ' + Math.round(x.elevation_gain_m) + 'm' : '')) + '</small></span>' +
-          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-pick="' + x.ref_id + '"' + (x.workout_id ? ' data-wid="' + esc(x.workout_id) + '"' : '') + '>올리기</button>') + '</div>';
+          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-title="' + esc(x.title) + '" data-pick="' + x.ref_id + '"' + (x.workout_id ? ' data-wid="' + esc(x.workout_id) + '"' : '') + '>올리기</button>') + '</div>';
       }).join('');
+    }
+    rpc('fn_community_my_records', { p_limit: 20 }).then(function (r) {
+      sh.__list = (r && r.items) || [];
+      fillList(sh.__list);
     }).catch(function () { var box = $('chRecList'); if (box) box.innerHTML = '<div class="ch-empty">기록을 불러오지 못했어요.</div>'; });
   }
 
@@ -537,6 +586,11 @@
       renderLounge();
       renderBody();
     });
+    $('chBody').addEventListener('scroll', function (e) {
+      var t = e.target; if (!t.classList || !t.classList.contains('ch-rec__slides')) return;
+      var k = Math.round(t.scrollLeft / (t.clientWidth || 1)), d = t.parentNode.querySelectorAll('.ch-dots i');
+      for (var i = 0; i < d.length; i++) d[i].classList.toggle('on', i === k);
+    }, true);
     $('chBody').addEventListener('click', function (e) {
       var a = e.target.closest('[data-act]');
       if (!a) return;

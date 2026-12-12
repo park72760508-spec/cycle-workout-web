@@ -330,3 +330,13 @@
 .ch-dcats .ch-chip { flex: none; white-space: nowrap; font-size: 12.5px; padding: 5px 11px; }
 .ch-da__scope { margin-top: 6px; }
 .ch-da__scope select { font-size: 12.5px; padding: 6px 8px; }
+
+/* 이번 주 자랑: 지도 + 첨부 사진 슬라이드 */
+.ch-rec__media { position: relative; }
+.ch-rec__slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+.ch-rec__slides::-webkit-scrollbar { display: none; }
+.ch-rec__slides > * { flex: 0 0 100%; scroll-snap-align: start; height: 150px; position: relative; }
+.ch-rec__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ch-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.ch-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .6); box-shadow: 0 0 2px rgba(0, 0, 0, .35); }
+.ch-dots i.on { background: #fff; transform: scale(1.25); }
