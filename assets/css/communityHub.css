@@ -348,8 +348,8 @@
 .ch-sec__head .ch-ico img { width: 22px; height: 22px; object-fit: contain; display: block; }
 
 /* ── 커뮤니티 하단 네비: 제휴사 화면의 글래스 네비(#globalHubBottomGlassNavRoot) 규칙 사본 + 6메뉴 ── */
-#chNavRoot,
-#chNavRoot {
+:is(#chNavRoot, #chNavRootAff),
+:is(#chNavRoot, #chNavRootAff) {
   /* #openRidingRoomScreen 밖에 있어 동일 토큰을 여기서도 정의(높이·iOS 오프셋 계산용) */
   --open-riding-glass-nav-inner-pad-y: calc(14px * 1.2 * 0.5 * 0.6);
   --open-riding-glass-nav-row-min: calc(66px * 1.2 * 0.6);
@@ -379,33 +379,33 @@
 }
 
 /* 허브 하단 네비(통합 메뉴): 라이딩 모임 4슬롯보다 가로 확장 */
-#chNavRoot {
+:is(#chNavRoot, #chNavRootAff) {
   width: calc(100% - 20px);
   max-width: min(720px, 100% - 16px);
 }
-#chNavRoot .open-riding-bottom-glass-nav__inner {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__inner {
   padding-left: 4px;
   padding-right: 4px;
 }
 
 /* 라이딩 모임 하단 네비(6슬롯): 랭킹 허브와 동일 가로 스크롤·좌우 스크롤 힌트 */
-#chNavRoot.open-riding-moim-glass-nav--scroll {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll {
   width: calc(100% - 20px);
   max-width: min(720px, 100% - 16px);
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .open-riding-bottom-glass-nav__inner {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .open-riding-bottom-glass-nav__inner {
   padding-left: 4px;
   padding-right: 4px;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll-wrap {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll-wrap {
   position: relative;
   width: 100%;
   pointer-events: none;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll-wrap .global-hub-glass-nav-scroll {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll-wrap .global-hub-glass-nav-scroll {
   pointer-events: auto !important;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -421,19 +421,19 @@
     opacity 0.22s ease,
     visibility 0.22s ease;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--left {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--left {
   left: 1px;
   padding-left: 1px;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--right {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--right {
   right: 1px;
   padding-right: 1px;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible {
   opacity: 1;
   visibility: visible;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge__blob {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge__blob {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -447,23 +447,23 @@
     0 0 0 1px rgba(109, 40, 217, 0.12);
   transform: translateZ(0);
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge__svg {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge__svg {
   flex-shrink: 0;
   display: block;
   opacity: 0.92;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible.global-hub-glass-nav-edge--left .global-hub-glass-nav-edge__blob {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible.global-hub-glass-nav-edge--left .global-hub-glass-nav-edge__blob {
   animation: global-hub-edge-nudge-l 1.35s ease-in-out infinite;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible.global-hub-glass-nav-edge--right .global-hub-glass-nav-edge__blob {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible.global-hub-glass-nav-edge--right .global-hub-glass-nav-edge__blob {
   animation: global-hub-edge-nudge-r 1.35s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  #chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible .global-hub-glass-nav-edge__blob {
+  :is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-edge--visible .global-hub-glass-nav-edge__blob {
     animation: none !important;
   }
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll {
   container-type: inline-size;
   container-name: open-riding-moim-glass-nav;
   width: 100%;
@@ -476,24 +476,24 @@
   touch-action: pan-x;
   overscroll-behavior-x: contain;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll::-webkit-scrollbar {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-scroll::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-inner--scroll {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-inner--scroll {
   width: max-content !important;
   max-width: none !important;
 }
-#chNavRoot.open-riding-moim-glass-nav--scroll .global-hub-glass-nav-inner--scroll > .open-riding-bottom-glass-nav__slot {
+:is(#chNavRoot, #chNavRootAff).open-riding-moim-glass-nav--scroll .global-hub-glass-nav-inner--scroll > .open-riding-bottom-glass-nav__slot {
   flex: 0 0 calc((100vw - 48px) / 5);
   flex: 0 0 calc(100cqw / 5);
   min-width: 0;
 }
 
 /* Pill: 테두리·그림자·클리핑 — 텔레그램형 플로팅 둥근 박스 */
-#chNavRoot .open-riding-bottom-glass-nav__pill,
-#chNavRoot .open-riding-bottom-glass-nav__pill {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill {
   pointer-events: auto;
   width: 100%;
   max-width: none;
@@ -516,8 +516,8 @@
    가장 비싼 부분이라, 라이딩 모임 화면에서 늘 떠 있는 이 네비의 GPU 합성 비용을 줄이는
    데 saturate 제거가 blur 반경을 조금 낮추는 것보다 더 크게 기여한다. 시각적으로는
    거의 동일한 프로스티드 글래스 느낌을 유지한다. */
-#chNavRoot .open-riding-bottom-glass-nav__pill-bg,
-#chNavRoot .open-riding-bottom-glass-nav__pill-bg {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill-bg,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill-bg {
   position: absolute;
   inset: 0;
   z-index: 9998;
@@ -530,12 +530,12 @@
 }
 
 /* 워크아웃(다크 배경) 전환 시에만: 허브 네비 글래스를 밝게(기본 투명도는 다른 화면에서 유지) */
-html.global-hub-glass-nav-workout-contrast #chNavRoot .open-riding-bottom-glass-nav__pill-bg {
+html.global-hub-glass-nav-workout-contrast :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill-bg {
   background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-html.global-hub-glass-nav-workout-contrast #chNavRoot .open-riding-bottom-glass-nav__pill {
+html.global-hub-glass-nav-workout-contrast :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill {
   border-color: rgba(255, 255, 255, 0.98);
   box-shadow:
     0 10px 36px rgba(0, 0, 0, 0.32),
@@ -544,13 +544,13 @@ html.global-hub-glass-nav-workout-contrast #chNavRoot .open-riding-bottom-glass-
 }
 
 /* 정기 구독 안내 오버레이(z-index 999999)보다 위: 하단 허브 네비로 다른 화면 전환 가능 */
-html.global-hub-nav-over-subscribe #chNavRoot {
+html.global-hub-nav-over-subscribe :is(#chNavRoot, #chNavRootAff) {
   z-index: 10000000 !important;
 }
 
 /* 버튼·Inner 전담 터치 레이어 */
-#chNavRoot .open-riding-bottom-glass-nav__pill-surface,
-#chNavRoot .open-riding-bottom-glass-nav__pill-surface {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill-surface,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__pill-surface {
   position: relative;
   z-index: 10001;
   pointer-events: none;
@@ -558,8 +558,8 @@ html.global-hub-nav-over-subscribe #chNavRoot {
 }
 
 /* Inner: 패딩·flex 행 — 높이 고정(콘텐츠 축소와 무관) */
-#chNavRoot .open-riding-bottom-glass-nav__inner,
-#chNavRoot .open-riding-bottom-glass-nav__inner {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__inner,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__inner {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -581,8 +581,8 @@ html.global-hub-nav-over-subscribe #chNavRoot {
 }
 
 /* 4등분 슬롯: 가운데 열 히트 면적 보장 */
-#chNavRoot .open-riding-bottom-glass-nav__slot,
-#chNavRoot .open-riding-bottom-glass-nav__slot {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__slot,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__slot {
   flex: 1 1 0%;
   min-width: 0;
   display: flex;
@@ -593,8 +593,8 @@ html.global-hub-nav-over-subscribe #chNavRoot {
   pointer-events: auto !important;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__slot > .open-riding-bottom-glass-nav__btn,
-#chNavRoot .open-riding-bottom-glass-nav__slot > .open-riding-bottom-glass-nav__btn {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__slot > .open-riding-bottom-glass-nav__btn,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__slot > .open-riding-bottom-glass-nav__btn {
   flex: 1;
   align-self: stretch;
   width: 100%;
@@ -602,8 +602,8 @@ html.global-hub-nav-over-subscribe #chNavRoot {
 }
 
 /* 버튼: 히트박스·OS 간섭 차단 — 다른 레이어보다 터치 우선 */
-#chNavRoot .open-riding-bottom-glass-nav__btn,
-#chNavRoot .open-riding-bottom-glass-nav__btn {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -635,47 +635,47 @@ html.global-hub-nav-over-subscribe #chNavRoot {
     opacity 0.14s ease;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__btn:active:not(:disabled),
-#chNavRoot .open-riding-bottom-glass-nav__btn:active:not(:disabled) {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:active:not(:disabled),
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:active:not(:disabled) {
   transform: scale(0.93);
   background-color: rgba(15, 23, 42, 0.08);
 }
 
 @media (hover: hover) {
-  #chNavRoot .open-riding-bottom-glass-nav__btn:hover:not(:disabled):not(:active),
-  #chNavRoot .open-riding-bottom-glass-nav__btn:hover:not(:disabled):not(:active) {
+  :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:hover:not(:disabled):not(:active),
+  :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:hover:not(:disabled):not(:active) {
     background-color: rgba(15, 23, 42, 0.05);
   }
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__btn:disabled,
-#chNavRoot .open-riding-bottom-glass-nav__btn:disabled {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:disabled,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn:disabled {
   cursor: default;
   pointer-events: none;
   opacity: 0.48;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__btn--active,
-#chNavRoot .open-riding-bottom-glass-nav__btn--active {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active {
   color: #5b21b6;
   background-color: rgba(109, 40, 217, 0.12);
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__icon,
-#chNavRoot .open-riding-bottom-glass-nav__icon {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon {
   width: calc(20px * 1.1);
   height: calc(20px * 1.1);
   flex-shrink: 0;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__icon-wrap,
-#chNavRoot .open-riding-bottom-glass-nav__icon-wrap {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon-wrap,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon-wrap {
   flex-shrink: 0;
   position: relative;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__label,
-#chNavRoot .open-riding-bottom-glass-nav__label {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__label,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__label {
   font-size: calc(9px * 1.1);
   font-weight: 600;
   line-height: 1.1;
@@ -687,19 +687,19 @@ html.global-hub-nav-over-subscribe #chNavRoot {
   text-align: center;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__btn *,
-#chNavRoot .open-riding-bottom-glass-nav__btn * {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn *,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn * {
   pointer-events: none !important;
 }
 
-#chNavRoot .open-riding-bottom-glass-nav__friend-img,
-#chNavRoot .open-riding-bottom-glass-nav__friend-img {
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__friend-img,
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__friend-img {
   width: calc(20px * 1.1);
   height: calc(20px * 1.1);
 }
 
 /* iOS 휴대폰: 네비를 내부 고정 높이의 1/2만큼 화면 아래(홈 인디케이터 쪽)로 — Android는 UA 분기로 클래스 미적용 */
-html.open-riding-glass-nav-ios-phone #chNavRoot {
+html.open-riding-glass-nav-ios-phone :is(#chNavRoot, #chNavRootAff) {
   bottom: calc(
     16px + env(safe-area-inset-bottom, 0px) -
       (var(--open-riding-glass-nav-inner-fixed-height) * 0.5)
@@ -715,7 +715,7 @@ html.open-riding-glass-nav-ios-phone
   );
 }
 
-html.global-hub-glass-nav-ios-phone #chNavRoot {
+html.global-hub-glass-nav-ios-phone :is(#chNavRoot, #chNavRootAff) {
   bottom: calc(
     16px + env(safe-area-inset-bottom, 0px) -
       (var(--open-riding-glass-nav-inner-fixed-height) * 0.5)
@@ -723,15 +723,16 @@ html.global-hub-glass-nav-ios-phone #chNavRoot {
 }
 
 /* 허브 글래스 네비 표시 중: 본문·스크롤 영역 하단 여백 */
-#chNavRoot { z-index: 99990 !important; width: calc(100% - 20px); max-width: min(520px, 100% - 16px); }
-html.global-hub-glass-nav-ios-phone #chNavRoot { z-index: 99990 !important; }
-#chNavRoot .open-riding-bottom-glass-nav__inner { padding-left: 4px; padding-right: 4px; }
-#chNavRoot .ch-navico { position: static; width: calc(20px * 1.1); height: calc(20px * 1.1); flex-shrink: 0; }
-#chNavRoot .open-riding-bottom-glass-nav__btn { color: #64748b; }
-#chNavRoot .open-riding-bottom-glass-nav__btn--active { color: #5b21b6; background-color: rgba(109, 40, 217, 0.12); }
-#chNavRoot .open-riding-bottom-glass-nav__btn--active .ch-navico { background: #5b21b6; }
+:is(#chNavRoot, #chNavRootAff) { z-index: 99990 !important; width: calc(100% - 20px); max-width: min(520px, 100% - 16px); }
+html.global-hub-glass-nav-ios-phone :is(#chNavRoot, #chNavRootAff) { z-index: 99990 !important; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__inner { padding-left: 4px; padding-right: 4px; }
+:is(#chNavRoot, #chNavRootAff) .ch-navico { position: static; width: calc(20px * 1.1); height: calc(20px * 1.1); flex-shrink: 0; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn { color: #64748b; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active { color: #5b21b6; background-color: rgba(109, 40, 217, 0.12); }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active .ch-navico { background: #5b21b6; }
 #communityHubScreen .ch-wrap { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 .ch-fab { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 .ch-fabmenu { bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 html.global-hub-glass-nav-ios-phone .ch-fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+#affiliateScreen .affiliate-react-root { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }

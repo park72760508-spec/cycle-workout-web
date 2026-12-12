@@ -558,12 +558,13 @@
   }
 
   var NAV_LABEL = { affiliate: '제휴/할인' };
-  function navHtml(t) {
+  function navHtml(t, activeId) {
+    var on = t.id === (activeId || state.tab);
     var art = t.img
       ? '<img class="open-riding-bottom-glass-nav__friend-img block object-contain" src="' + t.img + '" alt="" width="22" height="22" decoding="async" />'
       : '<i class="ch-tile__mask ch-navico" aria-hidden="true"></i>';
     return '<div class="open-riding-bottom-glass-nav__slot"><button type="button" class="open-riding-bottom-glass-nav__btn ch-tile--' + t.cls +
-      (t.id === state.tab ? ' open-riding-bottom-glass-nav__btn--active' : '') + '" data-tab="' + t.id + '" aria-pressed="' + (t.id === state.tab) +
+      (on ? ' open-riding-bottom-glass-nav__btn--active' : '') + '" data-tab="' + t.id + '" aria-pressed="' + on +
       '" aria-label="' + t.label + '">' + art + '<span class="open-riding-bottom-glass-nav__label">' + (NAV_LABEL[t.id] || t.label) + '</span></button></div>';
   }
 
@@ -1365,6 +1366,19 @@
         .then(function () { if (state.cache.items[cat] && state.tab === tabAtCall) renderBody(); });
     }
   }
+
+  // 제휴사 화면 하단 네비: 커뮤니티 네비와 같은 6메뉴(제휴/할인 선택 표시), 누르면 해당 탭으로 커뮤니티를 연다
+  (function initAffNav() {
+    var box = $('chLoungeAff');
+    if (!box) return;
+    box.innerHTML = TABS.map(function (t) { return navHtml(t, 'affiliate'); }).join('');
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]');
+      if (!b) return;
+      state.tab = b.dataset.tab; state.sub = ''; state.openCourse = null;
+      window.openCommunityHub();
+    });
+  })();
 
   window.openCommunityHub = function () {
     shell();
