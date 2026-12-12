@@ -1258,6 +1258,7 @@
     }).join('') + '</div>';
   }
 
+  var ICO_TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 3M17 6h3a3 3 0 01-3 3"/></svg>';
   function renderBody() {
     var tab = state.tab;
     var showCourse = tab !== 'market' && tab !== 'comp' && tab !== 'affiliate';
@@ -1271,14 +1272,14 @@
     var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="race-sport" data-sport="' + sp + '" aria-selected="' + (rsp === sp) + '">' + sp + '</button>'; }).join('') + '</span><span class="ch-draw-grp">' +
       (isAdm ? '<button type="button" data-act="race-admin">수집 관리</button>' : '') +
-      '<button type="button" data-act="comp" data-sport="' + rsp + '">STELVIO 접수</button></span></div>' +
+      '<button type="button" class="ch-ico" data-act="comp" data-sport="' + rsp + '" aria-label="STELVIO 대회 접수" title="STELVIO 대회 접수">' + ICO_TROPHY + '</button></span></div>' +
       racesHtml(rsp) + '</section>';
     var drawBtn = '<span class="ch-draw-grp"><button type="button" class="ch-draw-lbl" data-act="draw">루트맵 그리기</button><button type="button" class="ch-draw" data-act="draw" aria-label="코스맵 그리기" title="코스맵 그리기"><i aria-hidden="true"></i>' +
       '<svg class="ch-draw__pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></span>';
     var secCourse = showCourse ? '<section class="ch-sec"><div class="ch-sec__head"><h2>코스</h2><span class="ch-seg" role="tablist" aria-label="코스 종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="course-sport" data-sport="' + sp + '" aria-selected="' + (courseSport() === sp) + '">' + sp + '</button>'; }).join('') + '</span>' + drawBtn + '</div>' + coursesHtml(state.cache.courses) + '</section>' : '';
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>기록 뽐내기</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
-    var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" data-act="affl">제휴할인 전체</button></div>' +
+    var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" class="ch-ico" data-act="affl" aria-label="제휴할인 전체" title="제휴할인 전체"><img src="assets/img/deal.png" alt="" width="22" height="22" /></button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
     var dsp = state.dealSport || (tab === 'run' ? 'RUN' : 'CYCLE');
     var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2><span class="ch-seg" role="tablist" aria-label="종목">' +

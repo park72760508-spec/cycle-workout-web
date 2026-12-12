@@ -342,3 +342,7 @@
 .ch-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .ch-dots i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; background: rgba(110, 120, 140, .75); border: 2px solid #fff; box-shadow: 0 0 2px rgba(0, 0, 0, .3); }
 .ch-dots i.on { background: var(--ch-ink); }
+
+/* 섹션 머리 아이콘 버튼(대회 접수·제휴할인 전체) */
+.ch-sec__head .ch-ico { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; background: #eef2f8; color: var(--ch-ink); }
+.ch-sec__head .ch-ico img { width: 22px; height: 22px; object-fit: contain; display: block; }
