@@ -1209,7 +1209,7 @@
     var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
     return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
       '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
-      '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + '집결장소 : ' + esc(addrName(c) || '-') + '</small></span>' +
+      '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(addrName(c) || '-') + '</small></span>' +
       '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
   }
 
