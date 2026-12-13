@@ -1149,6 +1149,26 @@
     return '';
   }
 
+  // 집결장소(출발지 지번 주소): '서울시 강동구 천호동 21'. 좌표→주소는 카카오, 5자리 좌표 키로 캐시
+  var adCache = (function () { try { return JSON.parse(localStorage.getItem('ch_ad1') || '{}'); } catch (e) { return {}; } })();
+  function addrName(c) {
+    var xy = coordOf(c, 's');
+    if (!xy) return placeName(c, 's');
+    var k = Number(xy[0]).toFixed(5) + ',' + Number(xy[1]).toFixed(5);
+    if (adCache[k] !== undefined) return adCache[k] || placeName(c, 's');
+    if (!rgBusy['a' + k]) {
+      rgBusy['a' + k] = 1;
+      loadKakao().then(function (kk) {
+        new kk.maps.services.Geocoder().coord2Address(xy[1], xy[0], function (r, st) {
+          var d = st === kk.maps.services.Status.OK && r && r[0] && r[0].address;
+          adCache[k] = d ? [fmtPlace(d.region_1depth_name, d.region_2depth_name), d.region_3depth_name, d.main_address_no ? d.main_address_no + (Number(d.sub_address_no) ? '-' + d.sub_address_no : '') : ''].filter(Boolean).join(' ') : '';
+          try { localStorage.setItem('ch_ad1', JSON.stringify(adCache)); } catch (e) {}
+          clearTimeout(addrName.t); addrName.t = setTimeout(function () { if (state.tab === 'route') renderBody(); }, 300);
+        });
+      }).catch(function () { adCache[k] = ''; });
+    }
+    return placeName(c, 's');
+  }
   // 제목 끝의 거리 표기(예: ' 108.3km') 제거
   function cleanTitle(t) { return String(t || '').replace(/[\s·,]*\d+(\.\d+)?\s*km\s*$/i, '').trim(); }
   function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
@@ -1178,7 +1198,7 @@
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
         '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
-        '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
+        '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + '집결장소 : ' + esc(addrName(c) || '-') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
     return route ? filt + '<div class="ch-clist">' + rows + '</div>' : rows;
