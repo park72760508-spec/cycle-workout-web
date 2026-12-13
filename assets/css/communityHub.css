@@ -766,3 +766,9 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-cfilter { display: flex; gap: 8px; margin: 0 0 10px; }
 .ch-cfilter select { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--ch-line); border-radius: 12px; background: #fff; color: var(--ch-ink); font-size: 14px; font-weight: 600; }
 .ch-cfilter select:disabled { opacity: .5; }
+/* 이야기 목록 왼쪽 대표 사진(아바타) + 글쓰기 대표 사진 선택 */
+.ch-row__av { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #e9eef5; }
+.ch-row__av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ch-photo > .ch-photo__cv { position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 18px; border-radius: 0; background: rgba(15, 27, 45, .6); font-size: 11px; font-weight: 700; }
+.ch-photo.is-cover { box-shadow: 0 0 0 2px var(--ch-brand, #2f6bff); }
+.ch-photo.is-cover > .ch-photo__cv { background: var(--ch-brand, #2f6bff); }

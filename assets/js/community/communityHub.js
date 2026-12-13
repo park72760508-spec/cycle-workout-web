@@ -331,6 +331,7 @@
     }
     return '<div class="ch-list">' + list.map(function (t) {
       return '<button type="button" class="ch-row" data-act="thread" data-id="' + t.id + '">' +
+        (type === 'talk' && t.thumb ? '<span class="ch-row__av"><img src="' + esc(t.thumb) + '" alt="" loading="lazy" decoding="async" /></span>' : '') +
         '<span class="ch-row__main"><strong>' + esc(t.title) + '</strong>' +
         '<small>' + (BOARD_LABEL[t.board] || '') + (t.sub ? ' · ' + SUB_LABEL[t.sub] : '') + ' · ' + esc(t.owner_name) + ' · ' + relTime(t.created_at) + (t.image_count > 0 ? ' · 📷' + t.image_count : '') + '</small></span>' +
         (t.accepted ? '<span class="ch-badge ch-badge--ok">채택됨</span>' : '') +
@@ -346,10 +347,10 @@
     }).join('') + '</div>';
   }
 
-  function openWriteSheet(type) {
+  function openWriteSheet(type, edit) {
     var el = $('communityHubScreen');
     var old = $('chSheet'); if (old) old.remove();
-    var board = boardOfTab() || 'cycle', sub = '';
+    var board = edit ? edit.board : (boardOfTab() || 'cycle'), sub = edit ? edit.sub || '' : '';
     var sh = document.createElement('div');
     sh.id = 'chSheet'; sh.className = 'ch-sheet';
     function chipRow(attr, items, cur) {
@@ -359,32 +360,38 @@
     }
     function draw() {
       sh.innerHTML = '<div class="ch-sheet__dim" data-sheet="close"></div><div class="ch-sheet__panel" role="dialog" aria-label="' + (type === 'qna' ? '질문하기' : '이야기 쓰기') + '">' +
-        '<div class="ch-sheet__head"><h3>' + (type === 'qna' ? '무엇이 궁금하세요?' : '어떤 이야기를 나눌까요?') + '</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
-        chipRow('data-board', [['cycle', 'CYCLE'], ['run', 'RUN'], ['route', '루트맵']], board) +
-        (type === 'qna' && board === 'route' ? chipRow('data-wsub', [['', '선택 안 함'], ['course', '코스'], ['navi', '자전거 내비'], ['transit', '대중교통']], sub) : '') +
+        '<div class="ch-sheet__head"><h3>' + (edit ? '글 수정' : type === 'qna' ? '무엇이 궁금하세요?' : '어떤 이야기를 나눌까요?') + '</h3><button type="button" class="ch-link" data-sheet="close">닫기</button></div>' +
+        (edit ? '' : chipRow('data-board', [['cycle', 'CYCLE'], ['run', 'RUN'], ['route', '루트맵']], board)) +
+        (!edit && type === 'qna' && board === 'route' ? chipRow('data-wsub', [['', '선택 안 함'], ['course', '코스'], ['navi', '자전거 내비'], ['transit', '대중교통']], sub) : '') +
         '<input id="chTitle" class="ch-input" maxlength="60" placeholder="제목 (2~60자)" value="' + esc(sh.__t || '') + '" />' +
         '<textarea id="chBody2" class="ch-input ch-textarea" maxlength="2000" placeholder="내용을 적어 주세요">' + esc(sh.__b || '') + '</textarea>' +
-        '<div class="ch-photos">' + (sh.__f || []).map(function (f, i) {
-          return '<span class="ch-photo"><img src="' + esc(sh.__u[i]) + '" alt="" /><button type="button" data-rmf="' + i + '" aria-label="사진 빼기">×</button></span>';
-        }).join('') + ((sh.__f || []).length < 4 ? '<button type="button" class="ch-photo ch-photo--add" data-addf="1" aria-label="사진 추가">＋<small>사진</small></button>' : '') +
+        '<div class="ch-photos">' + sh.__p.map(function (p, i) {
+          return '<span class="ch-photo' + (i === 0 ? ' is-cover' : '') + '"><img src="' + esc(p.url || p.prev) + '" alt="" /><button type="button" data-rmf="' + i + '" aria-label="사진 빼기">×</button>' +
+            '<button type="button" class="ch-photo__cv" data-cover="' + i + '">' + (i === 0 ? '대표' : '대표로') + '</button></span>';
+        }).join('') + (sh.__p.length < 4 ? '<button type="button" class="ch-photo ch-photo--add" data-addf="1" aria-label="사진 추가">＋<small>사진</small></button>' : '') +
         '<input type="file" id="chFile" accept="image/*" multiple hidden /></div>' +
-        '<button type="button" class="ch-btn ch-btn--block" id="chSubmit">' + (type === 'qna' ? '질문 올리기' : '이야기 올리기') + '</button></div>';
+        '<button type="button" class="ch-btn ch-btn--block" id="chSubmit">' + btnLabel + '</button></div>';
     }
-    sh.__f = []; sh.__u = [];
+    var btnLabel = edit ? '수정 저장' : type === 'qna' ? '질문 올리기' : '이야기 올리기';
+    sh.__p = edit ? (edit.images || []).map(function (u) { return { url: u }; }) : [];
+    if (edit) { sh.__t = edit.title; sh.__b = edit.body; }
+    function freeP() { sh.__p.forEach(function (p) { if (p.prev) URL.revokeObjectURL(p.prev); }); }
     draw(); el.appendChild(sh);
     sh.addEventListener('change', function (e) {
       if (e.target.id !== 'chFile') return;
       sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value;
       Array.prototype.slice.call(e.target.files || []).forEach(function (f) {
-        if (sh.__f.length < 4 && /^image\//.test(f.type)) { sh.__f.push(f); sh.__u.push(URL.createObjectURL(f)); }
+        if (sh.__p.length < 4 && /^image\//.test(f.type)) sh.__p.push({ file: f, prev: URL.createObjectURL(f) });
       });
       draw();
     });
     sh.addEventListener('click', function (e) {
-      if (e.target.closest('[data-sheet="close"]')) { sh.__u.forEach(function (u) { URL.revokeObjectURL(u); }); sh.remove(); return; }
+      if (e.target.closest('[data-sheet="close"]')) { freeP(); sh.remove(); return; }
       if (e.target.closest('[data-addf]')) { $('chFile').click(); return; }
+      var cv = e.target.closest('[data-cover]');
+      if (cv) { sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value; sh.__p.unshift(sh.__p.splice(Number(cv.dataset.cover), 1)[0]); draw(); return; }
       var rm = e.target.closest('[data-rmf]');
-      if (rm) { sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value; var k = Number(rm.dataset.rmf); URL.revokeObjectURL(sh.__u[k]); sh.__f.splice(k, 1); sh.__u.splice(k, 1); draw(); return; }
+      if (rm) { sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value; var k = Number(rm.dataset.rmf); if (sh.__p[k].prev) URL.revokeObjectURL(sh.__p[k].prev); sh.__p.splice(k, 1); draw(); return; }
       var b = e.target.closest('[data-board]'), w = e.target.closest('[data-wsub]');
       if (b || w) {
         sh.__t = ($('chTitle') || {}).value; sh.__b = ($('chBody2') || {}).value;
@@ -394,12 +401,18 @@
       if (e.target.id !== 'chSubmit') return;
       var btn = e.target; btn.disabled = true; btn.textContent = '올리는 중…';
       var title = $('chTitle').value, body = $('chBody2').value;
-      uploadPhotos(sh.__f, function (n, tot) { btn.textContent = '사진 올리는 중… ' + n + '/' + tot; })
-        .then(function (urls) { return rpc('fn_community_thread_create', { p_type: type, p_board: board, p_sub: sub || null, p_title: title, p_body: body, p_images: urls }); })
+      var news = sh.__p.filter(function (p) { return p.file; }).map(function (p) { return p.file; });
+      uploadPhotos(news, function (n, tot) { btn.textContent = '사진 올리는 중… ' + n + '/' + tot; })
+        .then(function (up) {
+          var ni = 0, urls = sh.__p.map(function (p) { return p.file ? up[ni++] : p.url; }); // 순서 유지: 첫 장 = 대표
+          return edit ? rpc('fn_community_thread_update', { p_id: edit.id, p_title: title, p_body: body, p_images: urls })
+            : rpc('fn_community_thread_create', { p_type: type, p_board: board, p_sub: sub || null, p_title: title, p_body: body, p_images: urls });
+        })
         .then(function (r) {
-          if (!r || !r.success) { btn.disabled = false; btn.textContent = type === 'qna' ? '질문 올리기' : '이야기 올리기'; toast((r && r.error) || '올리지 못했어요.'); return; }
-          toast(type === 'qna' ? '질문을 올렸어요' : '이야기를 올렸어요');
-          state.cache.threads = {}; state.cache.more = {}; state.cache.stats = undefined; sh.remove(); renderBody();
+          if (!r || !r.success) { btn.disabled = false; btn.textContent = btnLabel; toast((r && r.error) || (edit ? '수정하지 못했어요.' : '올리지 못했어요.')); return; }
+          toast(edit ? '글을 수정했어요' : type === 'qna' ? '질문을 올렸어요' : '이야기를 올렸어요');
+          state.cache.threads = {}; state.cache.more = {}; state.cache.stats = undefined; freeP(); sh.remove(); renderBody();
+          if (edit && edit.after) edit.after();
         }).catch(function () { btn.disabled = false; btn.textContent = '다시 시도'; toast('올리지 못했어요. 잠시 후 다시 시도해 주세요.'); });
     });
   }
@@ -418,13 +431,14 @@
         var box = $('chPageBody'); if (!box) return;
         if (!r || !r.success) { box.innerHTML = '<div class="ch-empty">' + esc((r && r.error) || '글을 불러오지 못했어요.') + '</div>'; return; }
         var t = r.thread, cs = r.comments || [];
+        pg.__t = t;
         box.innerHTML =
           '<div class="ch-tags"><span class="ch-tag">' + (t.type === 'qna' ? '질문' : '이야기') + '</span><span class="ch-tag">' + (BOARD_LABEL[t.board] || '') + (t.sub ? ' · ' + SUB_LABEL[t.sub] : '') + '</span></div>' +
           '<h2 class="ch-th__title">' + esc(t.title) + '</h2>' +
           '<div class="ch-th__meta">' + esc(t.owner_name) + ' · ' + relTime(t.created_at) + '</div>' +
           '<div class="ch-th__body">' + esc(t.body) + '</div>' +
           ((t.images || []).length ? '<div class="ch-th__imgs">' + t.images.map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy" data-pg="zoom" data-src="' + esc(u) + '" />'; }).join('') + '</div>' : '') +
-          '<div class="ch-th__acts">' + (t.is_mine || r.is_admin ? '<button type="button" class="ch-link" data-pg="del-thread">삭제</button>' : '') +
+          '<div class="ch-th__acts">' + (t.is_mine ? '<button type="button" class="ch-link" data-pg="edit-thread">수정</button>' : '') + (t.is_mine || r.is_admin ? '<button type="button" class="ch-link" data-pg="del-thread">삭제</button>' : '') +
             (!t.is_mine ? '<button type="button" class="ch-link" data-pg="rep-thread">신고</button>' : '') + '</div>' +
           '<h3 class="ch-th__ch">' + (t.type === 'qna' ? '답변 ' : '댓글 ') + cs.length + '</h3>' +
           (cs.length ? cs.map(function (c) {
@@ -447,6 +461,11 @@
       if (k === 'zoom') {
         var z = document.createElement('div'); z.className = 'ch-zoom'; z.innerHTML = '<img src="' + esc(a.dataset.src) + '" alt="" />';
         z.addEventListener('click', function () { z.remove(); }); pg.appendChild(z); return;
+      }
+      if (k === 'edit-thread') {
+        var t0 = pg.__t; if (!t0) return;
+        openWriteSheet(t0.type, { id: id, board: t0.board, sub: t0.sub, title: t0.title, body: t0.body, images: t0.images || [], after: function () { done(); load(); } });
+        return;
       }
       if (k === 'send') {
         var v = ($('chCm').value || '').trim(); if (!v) return; a.disabled = true;
