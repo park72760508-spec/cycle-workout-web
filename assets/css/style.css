@@ -41414,3 +41414,5 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #basecampScreen .connection-device-section .grid-2 .basecamp-btn-market { width: 100% !important; height: 100% !important; min-height: 0 !important; max-width: 100% !important; max-height: 100% !important; aspect-ratio: 1 !important; box-sizing: border-box !important; }
 #basecampScreen .btn-device.basecamp-btn-market { background-image: url('../img/market-bc.svg?v=3') !important; background-color: #dbeef9 !important; background-size: 90% !important; background-position: center center !important; background-repeat: no-repeat !important; }
 #basecampScreen .basecamp-btn-market > span { display: none !important; }
+/* CYCLE 베이스캠프 중고랜드 버튼: 잠시 숨김(삭제 아님) — 다시 보이려면 이 규칙만 지우면 된다 */
+#basecampScreen #btnBasecampMarket { display: none !important; }
