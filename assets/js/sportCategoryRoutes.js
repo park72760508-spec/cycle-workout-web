@@ -44,43 +44,6 @@
     if (typeof showScreen === 'function') showScreen('basecampScreen');
   }
 
-  /** 홈 > CYCLE: 베이스캠프를 거치지 않고 '분석 / 인도어 훈련' 2택 오버레이로 바로 연결(베이스캠프 화면은 숨김 상태로 유지) */
-  var CYCLE_PICKS = [
-    { go: 'performanceDashboardScreen', img: 'assets/img/analysis-btn.svg', label: '분석' },
-    { go: 'indoorTrainingSubScreen', img: 'assets/img/m(03).svg', label: '인도어 훈련' }
-  ];
-  function closeCycleChooser() {
-    var o = document.getElementById('cycleChooser');
-    if (o) o.remove();
-    document.removeEventListener('keydown', onChooserKey, true);
-  }
-  function onChooserKey(e) { if (e.key === 'Escape') closeCycleChooser(); }
-  function openCycleChooser() {
-    window.__compFromHub = false;
-    setActiveSport('cycle');
-    closeCycleChooser();
-    var o = document.createElement('div');
-    o.id = 'cycleChooser';
-    o.setAttribute('role', 'dialog');
-    o.setAttribute('aria-modal', 'true');
-    o.setAttribute('aria-label', 'CYCLE 메뉴 선택');
-    o.innerHTML = '<div class="cc-row">' + CYCLE_PICKS.map(function (c, i) {
-      return '<button type="button" class="cc-item" data-go="' + c.go + '" style="--i:' + i + '" aria-label="' + c.label + '">' +
-        '<span class="cc-glow" aria-hidden="true"></span><img src="' + encodeURI(c.img) + '" alt="" decoding="async" draggable="false" /></button>';
-    }).join('') + '</div>' +
-      '<button type="button" class="cc-close" data-cc-close="1" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    o.addEventListener('click', function (e) {
-      var b = e.target.closest('.cc-item');
-      if (!b) { if (!e.target.closest('.cc-row') || e.target.closest('[data-cc-close]')) closeCycleChooser(); return; }
-      if (o.classList.contains('is-picked')) return;
-      o.classList.add('is-picked'); b.classList.add('is-chosen');
-      setTimeout(function () { closeCycleChooser(); if (typeof showScreen === 'function') showScreen(b.dataset.go); }, 340);
-    });
-    document.addEventListener('keydown', onChooserKey, true);
-    document.body.appendChild(o);
-    var f = o.querySelector('.cc-item'); if (f) f.focus({ preventScroll: true });
-  }
-
   function showRunServiceComingSoonModal() {
     var modal = document.getElementById('runServiceComingSoonModal');
     if (modal) {
@@ -225,7 +188,6 @@
     shouldAutoShowCycleWeeklyTop10Modal: shouldAutoShowCycleWeeklyTop10Modal,
     showSportCategoryScreen: showSportCategoryScreen,
     enterCycleBasecamp: enterCycleBasecamp,
-    openCycleChooser: openCycleChooser,
     enterRunBasecamp: enterRunBasecamp,
     goHomeBasecamp: goHomeBasecamp,
     routeAfterAuth: routeAfterAuth,
@@ -244,7 +206,6 @@
   };
 
   window.enterCycleBasecamp = enterCycleBasecamp;
-  window.openCycleChooser = openCycleChooser;
   window.enterRunBasecamp = enterRunBasecamp;
   window.showSportCategoryScreen = showSportCategoryScreen;
   window.stelvioShouldAutoShowCycleWeeklyTop10Modal = shouldAutoShowCycleWeeklyTop10Modal;

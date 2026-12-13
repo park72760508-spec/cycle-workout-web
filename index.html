@@ -4240,8 +4240,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213comm67" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261213comm67" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261213comm68" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261213comm68" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -4681,7 +4681,7 @@
 
   <!-- 조기 부트: app.js 로드 전 로고(스플래시) → 인증 화면 (Android WebView HTML 파싱 대기 제거) -->
   <script src="assets/js/stelvioBootEarly.js"></script>
-  <script src="assets/js/sportCategoryRoutes.js?v=20261213cyc1"></script>
+  <script src="assets/js/sportCategoryRoutes.js?v=20261213cyc2"></script>
 
   <!-- Performance Dashboard Dependencies: 조기 부트 이후 로드 → 인증 화면 노출 우선 -->
   <script>
@@ -5372,7 +5372,7 @@
               <img src="assets/img/stelvio.svg" alt="STELVIO" class="basecamp-path-title-logo" />
             </div>
             <div id="sportCategoryGrid" class="grid-2 mb-15 basecamp-path-grid sport-category-grid" style="gap: 8px;">
-              <button type="button" class="btn btn-device basecamp-btn sport-category-btn sport-category-btn--cycle" id="btnSportCategoryCycle" onclick="if(typeof openCycleChooser==='function')openCycleChooser();else if(typeof enterCycleBasecamp==='function')enterCycleBasecamp();" aria-label="CYCLE"><span id="sportCategoryCycleNotiBadge" class="sport-category-noti-badge" aria-label="알림 건수"></span></button>
+              <button type="button" class="btn btn-device basecamp-btn sport-category-btn sport-category-btn--cycle" id="btnSportCategoryCycle" onclick="if(typeof enterCycleBasecamp==='function')enterCycleBasecamp();" aria-label="CYCLE"><span id="sportCategoryCycleNotiBadge" class="sport-category-noti-badge" aria-label="알림 건수"></span></button>
               <button type="button" class="btn btn-device basecamp-btn sport-category-btn sport-category-btn--run" id="btnSportCategoryRun" onclick="if(typeof enterRunBasecamp==='function')enterRunBasecamp();" aria-label="RUN"><span id="sportCategoryRunNotiBadge" class="sport-category-noti-badge" aria-label="알림 건수"></span></button>
               <!-- 2026-11-03: 루트맵·중고랜드 = CYCLE/RUN과 같은 사각 타일(로그인 시 표시, updateAuthBarUI) -->
               <button type="button" id="btnGoToNaviFromCategory" class="btn btn-device basecamp-btn sport-category-tile sport-category-tile--route" style="display:none;" onclick="if(typeof window.openOutdoorRide==='function')window.openOutdoorRide({});" aria-label="루트맵으로 이동하기">
@@ -46272,9 +46272,9 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=20261213navc"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261213comm67"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261213comm68"></script>
   <script defer src="assets/js/screenBack.js?v=20261213back"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261213comm67"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261213comm68"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {
