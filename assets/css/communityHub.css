@@ -801,3 +801,14 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-kr__sel button { font-size: 12.5px; font-weight: 700; color: var(--ch-sub); padding: 6px 10px; border-radius: 999px; background: #eef2f7; }
 .ch-seg--view button { font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 999px; color: var(--ch-sub); }
 .ch-seg--view button[aria-selected="true"] { background: #fff; color: var(--ch-ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+/* 코스 즐겨찾기: 거리 위 별 + 전체/지도 줄 오른쪽 끝 즐겨찾기 탭 */
+.ch-viewrow { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+.ch-viewrow .ch-seg--view { margin: 0; }
+.ch-favtab { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #eceef2; }
+.ch-favtab[aria-pressed="true"] { background: #fff4d6; box-shadow: inset 0 0 0 1.5px #f2b01e; }
+.ch-course__end { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.ch-fav { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; margin: -6px -6px 0 0; cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.ch-fav svg { transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.ch-fav:active svg { transform: scale(.82); }
+.ch-fav[aria-pressed="true"] svg { transform: scale(1.08); }

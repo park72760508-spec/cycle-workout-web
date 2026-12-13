@@ -799,8 +799,12 @@
         openUrl(a.dataset.url);
       } else if (a.dataset.act === 'deal-admin') {
         openDealAdmin();
+      } else if (a.dataset.act === 'course-fav') {
+        toggleFav(a.dataset.id); renderBody();
+      } else if (a.dataset.act === 'course-favonly') {
+        state.courseFavOnly = !state.courseFavOnly; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'course-view') {
-        state.courseView = a.dataset.view === 'all' ? 'all' : 'map'; state.openCourse = null; renderBody();
+        state.courseFavOnly = false; state.courseView = a.dataset.view === 'all' ? 'all' : 'map'; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'kr-pin') {
         state.mapProv = state.mapProv === a.dataset.prov ? '' : a.dataset.prov; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'kr-clear') {
@@ -1177,15 +1181,33 @@
   }
   // 제목 끝의 거리 표기(예: ' 108.3km') 제거
   function cleanTitle(t) { return String(t || '').replace(/[\s·,]*\d+(\.\d+)?\s*km\s*$/i, '').trim(); }
+  // 코스 즐겨찾기: 이 기기(브라우저)에 코스 id 저장
+  var favSet = (function () { try { return JSON.parse(localStorage.getItem('ch_cfav') || '{}'); } catch (e) { return {}; } })();
+  function isFav(c) { return !!favSet[c.id]; }
+  function toggleFav(id) {
+    if (favSet[id]) delete favSet[id]; else favSet[id] = 1;
+    try { localStorage.setItem('ch_cfav', JSON.stringify(favSet)); } catch (e) {}
+  }
+  var FAV_PATH = 'M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8L8 13.6l-4.3-4 5.8-.7z';
+  function favStar(on, w) {
+    return '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" aria-hidden="true"><path d="' + FAV_PATH + '" fill="' + (on ? '#f2b01e' : 'none') + '" stroke="' + (on ? '#f2b01e' : '#a9b6c6') + '" stroke-width="1.9" stroke-linejoin="round"/></svg>';
+  }
   function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
     // 43km 이하 = RUN, 초과 = CYCLE
-    var sp = courseSport();
+    var sp = courseSport(), allCourses = list;
     list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
     var route = state.tab === 'route', filt = '', vw = state.courseView === 'all' ? 'all' : 'map';
-    var toggle = route ? '<span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '전체'], ['map', '지도']].map(function (v) {
-      return '<button type="button" role="tab" data-act="course-view" data-view="' + v[0] + '" aria-selected="' + (vw === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' : '';
+    var favOnly = route && !!state.courseFavOnly;
+    var toggle = route ? '<div class="ch-viewrow"><span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '전체'], ['map', '지도']].map(function (v) {
+      return '<button type="button" role="tab" data-act="course-view" data-view="' + v[0] + '" aria-selected="' + (!favOnly && vw === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' +
+      '<button type="button" class="ch-favtab" data-act="course-favonly" aria-pressed="' + favOnly + '" aria-label="즐겨찾기 코스만 보기" title="즐겨찾기">' + favStar(favOnly, 22) + '</button></div>' : '';
+    if (favOnly) {
+      var fl = allCourses.filter(isFav);
+      return toggle + (fl.length ? '<div class="ch-clist">' + fl.map(function (c) { return courseRow(c, (Number(c.distance_m) || 0) / 1000 <= 43 ? 'RUN' : 'CYCLE'); }).join('') + '</div>'
+        : '<div class="ch-empty">즐겨찾기한 코스가 없어요. 코스 오른쪽의 별을 눌러 추가해 보세요.</div>');
+    }
     if (!list.length) return toggle + '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
     if (route && vw === 'map') return toggle + mapHtml(list, sp);
     if (route) {
@@ -1210,7 +1232,8 @@
     return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
       '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
       '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(addrName(c) || '-') + '</small></span>' +
-      '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
+      '<span class="ch-course__end"><span class="ch-fav" role="button" tabindex="0" data-act="course-fav" data-id="' + c.id + '" aria-pressed="' + isFav(c) + '" aria-label="즐겨찾기">' + favStar(isFav(c), 22) + '</span>' +
+      '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></span></button>' + (open ? detailHtml(c) : '') + '</div>';
   }
 
   // ── 지도 보기: 시도 경계 일러스트 + 코스 수 핀(경계 데이터 krSidoMap.js) ──
