@@ -749,7 +749,7 @@
         '<div class="ch-top"><button type="button" class="ch-back" id="chBack" aria-label="뒤로 가기">' +
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
           '<h1 class="ch-title">커뮤니티</h1><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
-        '<p class="ch-lede">라이더와 러너가 코스와 장비 이야기를 나누는 곳</p>' +
+        '<p class="ch-lede">라이더와 러너의 모든 이야기를 나누는 곳</p>' +
         '<div id="chBody"></div>' +
       '</div>' +
       '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="커뮤니티 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
