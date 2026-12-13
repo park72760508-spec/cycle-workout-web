@@ -41387,3 +41387,45 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #workoutScreenBackBtn:not([style*="display: none"]) + .screen-back-btn { display: none; }
 /* 대시보드 헤더: 뒤로 버튼 자리를 위해 레벨바(엠블럼·사다리)를 줄여서 배치 */
 #dashboard-root header .wkg-level, #run-dashboard-root header .wkg-level { zoom: 0.82; gap: 8px; }
+
+/* 홈 > CYCLE: 베이스캠프 생략, 분석 / 인도어 훈련 2택 오버레이 */
+#cycleChooser {
+  position: fixed; inset: 0; z-index: 100000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  padding: 24px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 80% at 50% 38%, rgba(236, 246, 255, .9) 0%, rgba(205, 226, 247, .94) 100%);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  animation: ccFade .28s ease-out both;
+  transition: opacity .3s ease;
+}
+#cycleChooser .cc-row { display: flex; align-items: flex-end; justify-content: center; gap: 4px; width: 100%; max-width: 520px; }
+#cycleChooser .cc-item {
+  position: relative; flex: 1 1 0; min-width: 0; max-width: 250px; aspect-ratio: 1; padding: 0; border: 0; background: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none;
+  animation: ccPop .55s cubic-bezier(.2, 1.25, .4, 1) both; animation-delay: calc(.08s + var(--i) * .09s);
+  transition: transform .34s cubic-bezier(.3, 1.4, .5, 1), opacity .3s ease, filter .3s ease;
+}
+#cycleChooser .cc-item img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* 아이콘 뒤 은은한 빛 + 선택 시 번지는 링 */
+#cycleChooser .cc-glow { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(68, 112, 157, .28), rgba(68, 112, 157, 0) 68%); opacity: 0; transform: scale(.7); transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+#cycleChooser .cc-item::after { content: ''; position: absolute; left: 14%; right: 14%; top: 8%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #44709d; opacity: 0; pointer-events: none; }
+#cycleChooser .cc-item:hover .cc-glow, #cycleChooser .cc-item:focus-visible .cc-glow { opacity: 1; transform: scale(1.12); }
+#cycleChooser .cc-item:hover, #cycleChooser .cc-item:focus-visible { transform: translateY(-4px) scale(1.03); }
+#cycleChooser .cc-item:active { transform: scale(.96); }
+#cycleChooser .cc-item:focus-visible img { filter: drop-shadow(0 0 0 #44709d) drop-shadow(0 6px 14px rgba(68, 112, 157, .45)); }
+#cycleChooser.is-picked .cc-item:not(.is-chosen) { opacity: 0; transform: scale(.8); filter: blur(4px); pointer-events: none; }
+#cycleChooser .cc-item.is-chosen { transform: scale(1.12); }
+#cycleChooser .cc-item.is-chosen .cc-glow { opacity: 1; transform: scale(1.25); }
+#cycleChooser .cc-item.is-chosen::after { animation: ccRing .42s ease-out both; }
+#cycleChooser.is-picked { opacity: 0; transition-delay: .12s; }
+#cycleChooser .cc-close {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .75); color: #44709d;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(68, 112, 157, .2); cursor: pointer;
+  animation: ccPop .5s cubic-bezier(.2, 1.25, .4, 1) .28s both;
+}
+@keyframes ccFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ccPop { from { opacity: 0; transform: translateY(26px) scale(.82); } to { opacity: 1; transform: none; } }
+@keyframes ccRing { from { opacity: .7; transform: scale(.85); } to { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) {
+  #cycleChooser, #cycleChooser .cc-item, #cycleChooser .cc-close, #cycleChooser .cc-item::after { animation: none !important; transition: none !important; }
+}
