@@ -41412,5 +41412,5 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 
 /* CYCLE 베이스캠프 2행 2열: 중고랜드 바로가기(라벨은 이미지에 포함) */
 #basecampScreen .connection-device-section .grid-2 .basecamp-btn-market { width: 100% !important; height: 100% !important; min-height: 0 !important; max-width: 100% !important; max-height: 100% !important; aspect-ratio: 1 !important; box-sizing: border-box !important; }
-#basecampScreen .btn-device.basecamp-btn-market { background-image: url('../img/market-bc.svg') !important; background-color: rgba(255, 255, 255, 0.1) !important; background-size: 90% !important; background-position: center center !important; background-repeat: no-repeat !important; }
+#basecampScreen .btn-device.basecamp-btn-market { background-image: url('../img/market-bc.svg?v=2') !important; background-color: rgba(255, 255, 255, 0.1) !important; background-size: 90% !important; background-position: center center !important; background-repeat: no-repeat !important; }
 #basecampScreen .basecamp-btn-market > span { display: none !important; }
