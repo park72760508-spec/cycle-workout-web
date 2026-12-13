@@ -799,6 +799,12 @@
         openUrl(a.dataset.url);
       } else if (a.dataset.act === 'deal-admin') {
         openDealAdmin();
+      } else if (a.dataset.act === 'course-view') {
+        state.courseView = a.dataset.view === 'map' ? 'map' : 'all'; state.openCourse = null; renderBody();
+      } else if (a.dataset.act === 'kr-pin') {
+        state.mapProv = state.mapProv === a.dataset.prov ? '' : a.dataset.prov; state.openCourse = null; renderBody();
+      } else if (a.dataset.act === 'kr-clear') {
+        state.mapProv = ''; renderBody();
       } else if (a.dataset.act === 'course-sport') {
         state.courseSport = a.dataset.sport === 'RUN' ? 'RUN' : 'CYCLE'; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'race-sport') {
@@ -1177,8 +1183,11 @@
     // 43km 이하 = RUN, 초과 = CYCLE
     var sp = courseSport();
     list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
-    if (!list.length) return '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
-    var route = state.tab === 'route', filt = '';
+    var route = state.tab === 'route', filt = '', vw = state.courseView === 'map' ? 'map' : 'all';
+    var toggle = route ? '<span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '전체'], ['map', '지도']].map(function (v) {
+      return '<button type="button" role="tab" data-act="course-view" data-view="' + v[0] + '" aria-selected="' + (vw === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' : '';
+    if (!list.length) return toggle + '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
+    if (route && vw === 'map') return toggle + mapHtml(list, sp);
     if (route) {
       // 시도·구군 필터(출발지 기준). 옵션은 종목별 코스에서 확인된 지역만
       var tree = {};
@@ -1191,17 +1200,51 @@
       filt = '<div class="ch-cfilter"><select data-cf="sido" aria-label="시도">' + opts(Object.keys(tree), sd, '시도 전체') + '</select>' +
         '<select data-cf="gu" aria-label="구군"' + (sd ? '' : ' disabled') + '>' + opts(sd ? Object.keys(tree[sd]) : [], gu, '구군 전체') + '</select></div>';
       if (sd) list = list.filter(function (c) { var pn = placeName(c, 's').split(' '); return pn[0] === sd && (!gu || pn.slice(1).join(' ') === gu); });
-      if (!list.length) return filt + '<div class="ch-empty">해당 지역의 코스가 없어요.</div>';
+      if (!list.length) return toggle + filt + '<div class="ch-empty">해당 지역의 코스가 없어요.</div>';
     }
-    var max = route ? 300 : 5;
-    var rows = list.slice(0, max).map(function (c) {
-      var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
-      return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
-        '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
-        '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + '집결장소 : ' + esc(addrName(c) || '-') + '</small></span>' +
-        '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
+    var rows = list.slice(0, route ? 300 : 5).map(function (c) { return courseRow(c, sp); }).join('');
+    return route ? toggle + filt + '<div class="ch-clist">' + rows + '</div>' : rows;
+  }
+  function courseRow(c, sp) {
+    var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
+    return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
+      '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
+      '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + '집결장소 : ' + esc(addrName(c) || '-') + '</small></span>' +
+      '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
+  }
+
+  // ── 지도 보기: 시도 경계 일러스트 + 코스 수 핀(경계 데이터 krSidoMap.js) ──
+  var PROV_ORDER = [['충청북', '충북'], ['충북', '충북'], ['충청남', '충남'], ['충남', '충남'], ['전라북', '전북'], ['전북', '전북'], ['전라남', '전남'], ['전남', '전남'],
+    ['경상북', '경북'], ['경북', '경북'], ['경상남', '경남'], ['경남', '경남'], ['서울', '서울'], ['부산', '부산'], ['대구', '대구'], ['인천', '인천'], ['광주', '광주'],
+    ['대전', '대전'], ['울산', '울산'], ['세종', '세종'], ['경기', '경기'], ['강원', '강원'], ['제주', '제주']];
+  function provKey(sido) {
+    for (var i = 0; i < PROV_ORDER.length; i++) if (String(sido || '').indexOf(PROV_ORDER[i][0]) === 0) return PROV_ORDER[i][1];
+    return '';
+  }
+  // 겹치는 수도권·충청 핀 위치 보정(viewBox 좌표)
+  var PIN_AT = { 서울: [128, 66], 인천: [103, 82], 경기: [152, 90], 세종: [136, 126], 대전: [152, 150], 충남: [112, 140] };
+  function mapHtml(list, sp) {
+    var M = window.KR_SIDO;
+    if (!M) return '<div class="ch-empty">지도를 불러오지 못했어요.</div>';
+    var cnt = {}, max = 1;
+    list.forEach(function (c) { var k = provKey(placeName(c, 's').split(' ')[0]); if (k) { cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > max) max = cnt[k]; } });
+    var sel = cnt[state.mapProv] ? state.mapProv : '';
+    var paths = M.items.map(function (i) {
+      var n = cnt[i.k] || 0, lv = n ? 1 + Math.min(3, Math.floor(n / max * 3.999)) : 0;
+      return '<path class="ch-kr__p lv' + lv + (i.k === sel ? ' is-sel' : '') + '" d="' + i.d + '"' + (n ? ' data-act="kr-pin" data-prov="' + i.k + '"' : '') + '><title>' + esc(i.n) + (n ? ' · 코스 ' + n + '개' : '') + '</title></path>';
     }).join('');
-    return route ? filt + '<div class="ch-clist">' + rows + '</div>' : rows;
+    var pins = M.items.filter(function (i) { return cnt[i.k]; }).sort(function (a, b) { return (a.k === sel) - (b.k === sel); }).map(function (i) {
+      var at = PIN_AT[i.k] || i.c, n = cnt[i.k];
+      return '<g class="ch-kr__pin' + (i.k === sel ? ' is-sel' : '') + '" data-act="kr-pin" data-prov="' + i.k + '" transform="translate(' + at[0] + ' ' + at[1] + ')" role="button" aria-label="' + esc(i.n) + ' 코스 ' + n + '개">' +
+        '<path d="M0 0C-3.5-6-9.5-9.5-9.5-16.5a9.5 9.5 0 1 1 19 0C9.5-9.5 3.5-6 0 0Z"/><text y="-13.4">' + n + '</text></g>';
+    }).join('');
+    var head = sel ? '<div class="ch-kr__sel"><span><b>' + esc((M.items.filter(function (i) { return i.k === sel; })[0] || {}).n || sel) + '</b> 코스 ' + cnt[sel] + '개</span><button type="button" data-act="kr-clear">선택 해제</button></div>'
+      : '<p class="ch-kr__hint">핀을 눌러 지역의 ' + sp + ' 코스를 확인하세요</p>';
+    var rows = '';
+    if (sel) rows = '<div class="ch-clist">' + list.filter(function (c) { return provKey(placeName(c, 's').split(' ')[0]) === sel; }).map(function (c) { return courseRow(c, sp); }).join('') + '</div>';
+    return '<div class="ch-kr"><svg viewBox="0 0 ' + M.vb[0] + ' ' + M.vb[1] + '" role="group" aria-label="시도별 ' + sp + ' 코스 지도">' +
+      '<defs><filter id="chKrSh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#0f3d5e" flood-opacity=".28"/></filter></defs>' +
+      '<g class="ch-kr__land">' + paths + '</g>' + pins + '</svg></div>' + head + rows;
   }
 
   function findCourse(id) {

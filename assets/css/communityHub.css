@@ -772,3 +772,30 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-photo > .ch-photo__cv { position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 18px; border-radius: 0; background: rgba(15, 27, 45, .6); font-size: 11px; font-weight: 700; }
 .ch-photo.is-cover { box-shadow: 0 0 0 2px var(--ch-brand, #2f6bff); }
 .ch-photo.is-cover > .ch-photo__cv { background: var(--ch-brand, #2f6bff); }
+
+/* 루트맵 > 전체 / 지도 보기 */
+.ch-seg--view { display: flex; width: max-content; margin: 0 0 10px; }
+.ch-kr { position: relative; border-radius: 22px; overflow: hidden; margin: 0 0 10px; padding: 6px 0 2px;
+  background:
+    repeating-radial-gradient(circle at 78% 60%, rgba(255, 255, 255, .0) 0 26px, rgba(255, 255, 255, .32) 26px 27.2px),
+    linear-gradient(165deg, #eef7fd 0%, #d6e9f7 60%, #c7dff1 100%);
+  box-shadow: inset 0 0 0 1px rgba(15, 61, 94, .08); }
+.ch-kr svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+.ch-kr__p { stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; fill: #f6f9fc; transition: fill .2s ease, filter .2s ease; }
+.ch-kr__p.lv0 { fill: #f3f6f9; stroke: #dbe5ee; }
+.ch-kr__p.lv1 { fill: #cfeee4; }
+.ch-kr__p.lv2 { fill: #93dcc3; }
+.ch-kr__p.lv3 { fill: #52c5a0; }
+.ch-kr__p.lv4 { fill: #19a57c; }
+.ch-kr__p[data-act] { cursor: pointer; }
+.ch-kr__p[data-act]:hover { filter: brightness(.95); }
+.ch-kr__p.is-sel { stroke: #0f3d5e; stroke-width: 2.2; filter: url(#chKrSh); }
+.ch-kr__pin { cursor: pointer; outline: none; }
+.ch-kr__pin path { fill: #0f3d5e; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1.5px 1.5px rgba(15, 61, 94, .4)); transition: transform .18s cubic-bezier(.3, 1.5, .5, 1), fill .18s ease; }
+.ch-kr__pin text { fill: #fff; font: 800 9.5px/1 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; text-anchor: middle; pointer-events: none; letter-spacing: -.02em; }
+.ch-kr__pin:hover path, .ch-kr__pin:focus-visible path { transform: scale(1.12); }
+.ch-kr__pin.is-sel path { fill: var(--ch-run, #ff7a3d); transform: scale(1.28); }
+.ch-kr__hint { margin: 2px 2px 12px; font-size: 13px; color: var(--ch-sub); text-align: center; }
+.ch-kr__sel { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 10px; font-size: 14.5px; letter-spacing: -.02em; }
+.ch-kr__sel b { font-weight: 800; }
+.ch-kr__sel button { font-size: 12.5px; font-weight: 700; color: var(--ch-sub); padding: 6px 10px; border-radius: 999px; background: #eef2f7; }
