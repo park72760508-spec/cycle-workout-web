@@ -659,7 +659,7 @@
         a.disabled = true; $('chCcBody').innerHTML = '<div class="ch-empty">코스 목록을 불러오는 중…</div>';
         call({ action: 'list', url: $('chCcUrl').value.trim() }).then(function (r) {
           if (!r || !r.success) throw new Error((r && r.error) || '불러오지 못했어요.');
-          items = (r.items || []).map(function (c) { c.title = c.name.slice(0, 40); c.sel = false; return c; });
+          items = (r.items || []).map(function (c) { c.title = cleanTitle(c.name).slice(0, 40); c.sel = false; return c; });
           q = ''; draw();
         }).catch(function (err) { $('chCcBody').innerHTML = '<div class="ch-empty">' + esc((err && err.message) || '불러오지 못했어요.') + '</div>'; })
           .then(function () { a.disabled = false; });
@@ -1013,7 +1013,7 @@
   // 가민 속도계로 보내기: 즐겨찾기 코스와 같은 garmin-course.html (앱은 시스템 브라우저로 연다)
   function sendCourseToGarmin(c) {
     var base = /^https?:$/.test(location.protocol) ? location.origin : 'https://stelvio.ai.kr';
-    var url = base + '/garmin-course.html?u=' + encodeURIComponent(c.gpx_url) + '&n=' + encodeURIComponent(c.title || '');
+    var url = base + '/garmin-course.html?u=' + encodeURIComponent(c.gpx_url) + '&n=' + encodeURIComponent(cleanTitle(c.title));
     var rn = window.ReactNativeWebView;
     if (rn && typeof rn.postMessage === 'function') {
       rn.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: url }));
@@ -1149,6 +1149,8 @@
     return '';
   }
 
+  // 제목 끝의 거리 표기(예: ' 108.3km') 제거
+  function cleanTitle(t) { return String(t || '').replace(/[\s·,]*\d+(\.\d+)?\s*km\s*$/i, '').trim(); }
   function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
@@ -1176,7 +1178,7 @@
       var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
       return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
         '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
-        '<span><strong>' + esc(c.title || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
+        '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(placeName(c, 's')) + (placeName(c, 'e') ? ARROW + esc(placeName(c, 'e')) : '') + '</small></span>' +
         '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></button>' + (open ? detailHtml(c) : '') + '</div>';
     }).join('');
     return route ? filt + '<div class="ch-clist">' + rows + '</div>' : rows;
