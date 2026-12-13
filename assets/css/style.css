@@ -41397,3 +41397,12 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
   grid-template-rows: repeat(2, 1fr) !important;
   aspect-ratio: 1 / 1 !important;
 }
+
+/* RUN 베이스캠프: 랭킹보드·러닝 크루만 표시(나의 기록·분석은 잠시 숨김, 삭제 아님) — 1행이라 높이도 줄임.
+ * 다시 보이려면 아래 규칙을 지우면 된다. */
+#runBasecampScreen #btnRunBasecampCareer,
+#runBasecampScreen #btnRunBasecampAffiliate { display: none !important; }
+#runBasecampScreen #runBasecampPathGrid.run-basecamp-path-grid {
+  grid-template-rows: 1fr !important;
+  aspect-ratio: 2 / 1 !important;
+}
