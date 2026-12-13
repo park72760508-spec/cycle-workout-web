@@ -1192,6 +1192,22 @@
   function favStar(on, w) {
     return '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" aria-hidden="true"><path d="' + FAV_PATH + '" fill="' + (on ? '#f2b01e' : 'none') + '" stroke="' + (on ? '#f2b01e' : '#a9b6c6') + '" stroke-width="1.9" stroke-linejoin="round"/></svg>';
   }
+  // 완주 인증: 내 라이딩 기록(summary_polyline)이 코스 출발·도착 500m 이내를 지나고 거리가 ±20% 이내면 완주
+  var doneSet = {};
+  function isDone(c) { return !!doneSet[c.id]; }
+  function loadDone(courses) {
+    return rpc('fn_my_ride_logs', { p_limit: 1000 }).then(function (r) {
+      var rides = ((r && r.rows) || []).filter(function (x) { return x.summary_polyline && Number(x.distance_km) > 0; }).map(function (x) {
+        return { km: Number(x.distance_km), pts: decodePoly(x.summary_polyline) };
+      });
+      var near = function (pts, la, ln) { return pts.some(function (q) { return hav(q[0], q[1], la, ln) <= 500; }); };
+      courses.forEach(function (c) {
+        var km = (Number(c.distance_m) || 0) / 1000, a = [c.start_lat, c.start_lng], b = [c.end_lat, c.end_lng];
+        if (!km || a[0] == null || b[0] == null) return;
+        if (rides.some(function (x) { return Math.abs(x.km - km) <= km * 0.2 && near(x.pts, a[0], a[1]) && near(x.pts, b[0], b[1]); })) doneSet[c.id] = 1;
+      });
+    }).catch(function () {});
+  }
   function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
@@ -1229,8 +1245,9 @@
   }
   function courseRow(c, sp) {
     var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
-    return '<div class="ch-cwrap' + (open ? ' is-open' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
-      '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + '</span>' +
+    var done = isDone(c);
+    return '<div class="ch-cwrap' + (open ? ' is-open' : '') + (done ? ' is-done' : '') + '"><button type="button" class="ch-course" data-act="course" data-id="' + c.id + '" aria-expanded="' + open + '">' +
+      '<span class="ch-course__ico"><i></i>' + starsHtml(c, sp === 'RUN') + (done ? '<b class="ch-done" title="완주 인증"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>' : '') + '</span>' +
       '<span><strong>' + esc(cleanTitle(c.title) || '이름 없는 코스') + '</strong><small class="ch-course__loc">' + ICO_PIN + esc(addrName(c) || '-') + '</small></span>' +
       '<span class="ch-course__end"><span class="ch-fav" role="button" tabindex="0" data-act="course-fav" data-id="' + c.id + '" aria-pressed="' + isFav(c) + '" aria-label="즐겨찾기">' + favStar(isFav(c), 22) + '</span>' +
       '<span class="ch-course__km">' + (km ? km.toFixed(1) : '-') + '<small>km</small></span></span></button>' + (open ? detailHtml(c) : '') + '</div>';
@@ -1727,6 +1744,7 @@
       state.cache.courses = false; // 요청 중 표시(재요청 방지)
       rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
         state.cache.courses = (r && r.items) || [];
+        return loadDone(state.cache.courses);
       }).catch(function () { state.cache.courses = []; }).then(function () { if (state.tab === tabAtCall) renderBody(); });
     }
     var fk = tabAtCall === 'cycle' || tabAtCall === 'run' ? tabAtCall : '';
