@@ -705,10 +705,10 @@ body.run-dashboard-active .screen:not(#runDashboardScreen):not(#splashScreen) {
   overflow: hidden;
 }
 #indoorTrainingSubScreen .btn-device.basecamp-btn.indoor-sub-btn-racing {
-  background-image: url('../img/s(03).png') !important;
+  background-image: url('../img/s(03).svg') !important;
 }
 #indoorTrainingSubScreen .btn-device.basecamp-btn.indoor-sub-btn-device {
-  background-image: url('../img/s(04).png') !important;
+  background-image: url('../img/s(04).svg') !important;
 }
 #indoorTrainingSubScreen .btn-device.basecamp-btn.indoor-sub-btn-racing::before,
 #indoorTrainingSubScreen .btn-device.basecamp-btn.indoor-sub-btn-device::before {
@@ -41406,3 +41406,6 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
   grid-template-rows: 1fr !important;
   aspect-ratio: 2 / 1 !important;
 }
+
+/* 홈: 로그아웃(타일 모드 해제) 후에도 루트맵·커뮤니티 타일이 남아 CYCLE/RUN 행을 눌러 버리던 문제 — 모드가 꺼지면 타일은 항상 숨김 */
+#sportCategoryScreen .sport-category-grid:not(.has-entry-tiles) .sport-category-tile { display: none !important; }
