@@ -800,7 +800,7 @@
       } else if (a.dataset.act === 'deal-admin') {
         openDealAdmin();
       } else if (a.dataset.act === 'course-view') {
-        state.courseView = a.dataset.view === 'map' ? 'map' : 'all'; state.openCourse = null; renderBody();
+        state.courseView = a.dataset.view === 'all' ? 'all' : 'map'; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'kr-pin') {
         state.mapProv = state.mapProv === a.dataset.prov ? '' : a.dataset.prov; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'kr-clear') {
@@ -1183,7 +1183,7 @@
     // 43km 이하 = RUN, 초과 = CYCLE
     var sp = courseSport();
     list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
-    var route = state.tab === 'route', filt = '', vw = state.courseView === 'map' ? 'map' : 'all';
+    var route = state.tab === 'route', filt = '', vw = state.courseView === 'all' ? 'all' : 'map';
     var toggle = route ? '<span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '전체'], ['map', '지도']].map(function (v) {
       return '<button type="button" role="tab" data-act="course-view" data-view="' + v[0] + '" aria-selected="' + (vw === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' : '';
     if (!list.length) return toggle + '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
