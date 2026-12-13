@@ -748,11 +748,11 @@
       '<div class="ch-wrap">' +
         '<div class="ch-top"><button type="button" class="ch-back" id="chBack" aria-label="뒤로 가기">' +
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-          '<h1 class="ch-title">커뮤니티</h1><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
+          '<h1 class="ch-title">광장</h1><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
         '<p class="ch-lede">라이더와 러너의 모든 이야기를 나누는 곳</p>' +
         '<div id="chBody"></div>' +
       '</div>' +
-      '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="커뮤니티 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
+      '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="광장 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
         '<div class="open-riding-bottom-glass-nav__pill-bg" aria-hidden="true"></div>' +
         '<div class="open-riding-bottom-glass-nav__pill-surface"><div class="open-riding-bottom-glass-nav__inner" id="chLounge"></div></div></div></nav>' +
       '<button type="button" class="ch-fab" id="chFab">＋ 글쓰기</button>';
@@ -822,7 +822,7 @@
         rpc('fn_race_alarm_toggle', { p_race_id: Number(a.dataset.id) }).then(function (r) {
           if (!r || !r.success) { toast((r && r.error) || '알림을 바꾸지 못했어요.'); return; }
           (state.cache.races || []).forEach(function (x) { if (String(x.id) === a.dataset.id) x.alarm = r.alarm; });
-          toast(r.alarm ? '접수가 시작되면 커뮤니티에서 알려 드릴게요' : '알림을 껐어요');
+          toast(r.alarm ? '접수가 시작되면 광장에서 알려 드릴게요' : '알림을 껐어요');
           renderBody();
         }).catch(function () { toast('알림을 바꾸지 못했어요.'); }).then(function () { a.disabled = false; });
       } else if (a.dataset.act === 'due-close') {
@@ -1496,7 +1496,7 @@
         box.innerHTML =
           '<div class="ch-ra__key' + (src.claude_key ? ' is-ok' : '') + '">' + (src.claude_key ? 'Claude 키 저장됨' : 'Claude 키가 없어요 — 루트맵 메뉴 \'API 인증키\'에서 Anthropic Claude 키를 저장해 주세요') + '</div>' +
           '<div class="ch-modrow"><b>게시 기준 할인율</b><div class="ch-ra__grid"><input class="ch-input ch-ra__in" id="chDaMin" type="number" min="1" max="90" value="' + src.min_pct + '" /></div>' +
-          '<small class="ch-ra__src">이 % 이상 할인된 품목만 커뮤니티에 보여요. 지금 게시 중 ' + (src.shown || 0) + '개</small>' +
+          '<small class="ch-ra__src">이 % 이상 할인된 품목만 광장에 보여요. 지금 게시 중 ' + (src.shown || 0) + '개</small>' +
           '<button type="button" class="ch-btn ch-btn--sm" data-da="min">기준 저장</button></div>' +
           '<button type="button" class="ch-btn ch-btn--block" data-da="run">지금 수집하기</button>' +
           '<h3 class="ch-ra__h">수집 사이트</h3>' +
