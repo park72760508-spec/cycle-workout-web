@@ -41455,3 +41455,14 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #authScreen .auth-below-submit-links { text-align: center; }
 #authScreen .auth-forgot-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 14px; color: #1f5fd6; }
 #authScreen button:focus-visible, #authScreen a:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
+/* 로그인 새 디자인: 밝은 배경에서 사업자 푸터가 보이도록 글자색 교체, 한 화면에 들어가도록 간격 축소 */
+#authScreen .auth-business-footer,
+#authScreen .auth-business-footer__line,
+#authScreen .auth-business-footer__sep { color: #5d6e86; }
+#authScreen .auth-business-footer__link { color: #1f5fd6; }
+#authScreen .auth-business-footer__copyright { color: #7a8aa0; }
+#authScreen .auth-logo { width: 52px; height: 52px; }
+#authScreen .auth-form-header { margin-bottom: 16px; }
+#authScreen .phone-auth-section { gap: 14px; }
+#authScreen .phone-auth-section .auth-app-download-box { margin-top: 4px; }
+#authScreen .auth-main-container { padding-top: 12px; }
