@@ -70,7 +70,7 @@
     return Promise.resolve(pre).then(function () { return window.stelvioLoadWeeklyTop10CacheEntryForTssSeed(uid); }).then(function (d) {
       if (!d || !Array.isArray(d.ranking)) { rank = false; return; }
       var me = d.ranking.filter(function (x) { return String(x.userId) === String(uid); })[0] || d.myRank || null;
-      rank = me && me.rank ? { rank: me.rank, tss: Number(me.totalTss) || 0, chg: Number(me.rankChange) || 0, prev: !!(d._isPrevWeek || d.prevWeekFallback) } : false;
+      rank = !me || !me.rank ? 'none' : { rank: me.rank, tss: Number(me.totalTss) || 0, chg: Number(me.rankChange) || 0, prev: !!(d._isPrevWeek || d.prevWeekFallback) };
     }).catch(function () { rank = false; });
   }
   function hm(sec) { var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'; }
@@ -98,6 +98,7 @@
     }
     var rankCard = '<section class="hv2__card" aria-labelledby="hvRank"><div class="hv2__row"><h2 id="hvRank">주간 TOP10</h2><button type="button" class="hv2__more" data-hv="top10">전체 보기</button></div>';
     if (run || rank === false) rankCard += '<button type="button" class="hv2__rank" data-hv="top10"><div><b>내 순위 확인하기</b><span>이번 주 순위표를 볼 수 있어요</span></div></button>';
+    else if (rank === 'none') rankCard += '<button type="button" class="hv2__rank" data-hv="top10"><div><b>이번 주 순위가 아직 없어요</b><span>라이딩을 기록하면 내 순위가 생겨요. 눌러서 TOP10 보기</span></div></button>';
     else if (rank === null) rankCard += '<p class="hv2__empty">내 순위를 불러오는 중…</p>';
     else {
       var ch = rank.chg > 0 ? '<i class="up">▲' + rank.chg + '</i>' : rank.chg < 0 ? '<i class="down">▼' + (-rank.chg) + '</i>' : '';
