@@ -41477,3 +41477,7 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #authTransitionOverlay .auth-transition-spinner-ring--track, #phoneVerifyOverlay .auth-transition-spinner-ring--track { border-color: rgba(31, 95, 214, 0.14); }
 #authTransitionOverlay .auth-transition-spinner-ring--spin, #phoneVerifyOverlay .auth-transition-spinner-ring--spin { border-top-color: #2f7bff; border-right-color: rgba(47, 123, 255, 0.55); filter: drop-shadow(0 0 10px rgba(47, 123, 255, 0.4)); }
 #authTransitionOverlay .auth-transition-message, #phoneVerifyOverlay .auth-transition-message { color: #1f5fd6; }
+
+/* 하단 허브 네비(홈·랭킹·기록·분석 4개): 네비 폭에 맞춰 균등 배치 */
+#globalHubBottomGlassNavRoot .global-hub-glass-nav-inner--scroll { width: 100% !important; }
+#globalHubBottomGlassNavRoot .global-hub-glass-nav-inner--scroll > .open-riding-bottom-glass-nav__slot { flex: 1 1 0%; }
