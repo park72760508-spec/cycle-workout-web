@@ -119,12 +119,12 @@
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
         (poll.options || []).slice(0, 4).map(function (o) { return '<button type="button" data-hv="plaza">' + esc(o) + '</button>'; }).join('') + '</div></section>';
     }
-    var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url; }).slice(0, 14);
-    var dealRow = !dl.length ? '' : '<div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
+    var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url; }).slice(0, 100);
+    var dealRow = !dl.length ? '' : '<div class="hv2__dealwrap"><em class="hv2__dealtag">할인 정보</em><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
         '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div></div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">광장 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">광장 가기</button></div>' +
       (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="plaza"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');

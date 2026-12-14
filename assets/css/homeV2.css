@@ -84,10 +84,12 @@
 .hv2__rank--me i { font-style: normal; font-size: 14px; font-weight: 900; }
 .hv2__rank--me i.up { color: #d9480f; } .hv2__rank--me i.down { color: #1c64f2; }
 /* 광장 카드 맨 아래: 할인 상품 가로 스크롤(아바타 크기 사진 + 빨강 할인 배지 + 가격) */
-.hv2__deals { display: flex; gap: 14px; overflow-x: auto; margin: 10px -18px -4px; padding: 10px 18px 6px; border-top: 1px solid #edf1f6; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.hv2__dealwrap { border-top: 1px solid #edf1f6; padding-top: 14px; margin-top: 2px; }
+.hv2__dealtag { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #1f5fd6; background: #e6eefb; border-radius: 8px; padding: 3px 8px; }
+.hv2__deals { display: flex; gap: 14px; overflow-x: auto; margin: 4px -18px -4px; padding: 10px 18px 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
 .hv2__deals::-webkit-scrollbar { display: none; }
 .hv2__deal { flex: 0 0 auto; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; cursor: pointer; scroll-snap-align: start; color: #10233d; }
 .hv2__deal__pic { position: relative; width: 56px; height: 56px; }
-.hv2__deal__pic img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #eef2f7; box-shadow: 0 0 0 1.5px #e1e8f1; }
+.hv2__deal__pic img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #eef2f7; box-shadow: 0 0 0 1.5px #e1e8f1; }
 .hv2__deal__pic em { position: absolute; right: -8px; bottom: -4px; min-width: 30px; padding: 2px 5px; border-radius: 10px; background: #e5242b; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1.25; text-align: center; box-shadow: 0 0 0 2px #fff; }
 .hv2__deal b { font-size: 12px; font-weight: 700; white-space: nowrap; }
