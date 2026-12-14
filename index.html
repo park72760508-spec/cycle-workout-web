@@ -4240,8 +4240,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261214auth3" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261214auth3" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261214home1" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261214home1" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -5371,8 +5371,12 @@
         <div class="connection-form-card basecamp-card">
           <div class="connection-header basecamp-header"></div>
           <div class="connection-device-section basecamp-device-section">
-            <div class="basecamp-path-title-wrap">
-              <img src="assets/img/stelvio.svg" alt="STELVIO" class="basecamp-path-title-logo" />
+            <div class="basecamp-path-title-wrap home-head">
+              <img src="assets/img/stelvio.svg" alt="STELVIO AI" class="basecamp-path-title-logo" width="72" height="72" />
+              <div class="home-greet">
+                <p id="homeGreetDate" class="home-greet__date"></p>
+                <h1 id="homeGreetName" class="home-greet__name">STELVIO에 오신 걸 환영해요</h1>
+              </div>
             </div>
             <div id="sportCategoryGrid" class="grid-2 mb-15 basecamp-path-grid sport-category-grid" style="gap: 8px;">
               <button type="button" class="btn btn-device basecamp-btn sport-category-btn sport-category-btn--cycle" id="btnSportCategoryCycle" onclick="if(typeof enterCycleBasecamp==='function')enterCycleBasecamp();" aria-label="CYCLE"><span id="sportCategoryCycleNotiBadge" class="sport-category-noti-badge" aria-label="알림 건수"></span></button>
@@ -33264,6 +33268,10 @@
       if (marketEntryBtn) marketEntryBtn.style.display = showMarketEntry ? 'inline-flex' : 'none';
       var naviEntryBtn = document.getElementById('btnGoToNaviFromCategory');
       if (naviEntryBtn) naviEntryBtn.style.display = showMarketEntry ? 'inline-flex' : 'none';
+      var _gName = document.getElementById('homeGreetName');
+      if (_gName) _gName.textContent = loggedIn ? '안녕하세요, ' + userName + '님' : 'STELVIO에 오신 걸 환영해요';
+      var _gDate = document.getElementById('homeGreetDate');
+      if (_gDate) _gDate.textContent = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
       var _catGrid = document.getElementById('sportCategoryGrid');
       if (_catGrid) _catGrid.classList.toggle('has-entry-tiles', !!showMarketEntry);
       // 스포츠 카테고리: 환영합니다 / 이름님 / 카페 바로가기 3줄 세로 배치 (grid 강제 해제)
@@ -46278,10 +46286,10 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=20261213navc"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261214auth3"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261214home1"></script>
   <script defer src="assets/js/screenBack.js?v=20261213back"></script>
-  <script defer src="assets/js/community/krSidoMap.js?v=20261214auth3"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261214auth3"></script>
+  <script defer src="assets/js/community/krSidoMap.js?v=20261214home1"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261214home1"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {
