@@ -41466,3 +41466,5 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #authScreen .phone-auth-section { gap: 14px; }
 #authScreen .phone-auth-section .auth-app-download-box { margin-top: 4px; }
 #authScreen .auth-main-container { padding-top: 12px; }
+/* 정식 로고 이미지 사용: 아이콘+워드마크 자리(80px), 그림자·그라데이션 없음 */
+#authScreen img.auth-logo { width: 80px; height: 80px; border-radius: 16px; box-shadow: none; margin-bottom: 6px; object-fit: contain; }
