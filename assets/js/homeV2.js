@@ -159,4 +159,16 @@
   }
   var _show = wrapFn(window.showScreen);
   Object.defineProperty(window, 'showScreen', { configurable: true, get: function () { return _show; }, set: function (v) { _show = wrapFn(v); } });
+
+  // 최초 진입·세션 복구는 showScreen 을 거치지 않고 DOM 으로 기존 홈을 켜기도 한다 → 켜지는 순간 홈 2 로 바꾼다
+  function watchOldHome() {
+    var old = document.getElementById('sportCategoryScreen'); if (!old || old.__hv2Watch) return; old.__hv2Watch = true;
+    new MutationObserver(function () {
+      if (on() && old.classList.contains('active') && !window.__hv2Switching) {
+        window.__hv2Switching = true;
+        try { window.showScreen('sportCategoryScreen', true); } finally { setTimeout(function () { window.__hv2Switching = false; }, 300); }
+      }
+    }).observe(old, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOldHome); else watchOldHome();
 })();
