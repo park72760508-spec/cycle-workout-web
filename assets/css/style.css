@@ -41470,3 +41470,10 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #authScreen img.auth-logo { width: 80px; height: 80px; border-radius: 16px; box-shadow: none; margin-bottom: 6px; object-fit: contain; }
 /* 로그인 로고: 파란 아이콘 버전으로 복원(요청 시) */
 #authScreen svg.auth-logo { width: 52px; height: 52px; border-radius: 18px; box-shadow: 0 6px 16px rgba(31, 107, 255, .28); margin-bottom: 8px; }
+
+/* 로그인 로딩·인증번호 확인 스피너: 홈 2 파란 톤 (다른 화면의 녹색 스피너는 유지) */
+#authTransitionOverlay { background: linear-gradient(180deg, #f6f9fe 0%, #eaf1fb 100%); }
+#authTransitionOverlay .auth-transition-spinner-glow, #phoneVerifyOverlay .auth-transition-spinner-glow { background: radial-gradient(circle, rgba(47, 123, 255, 0.22) 0%, rgba(47, 123, 255, 0) 68%); }
+#authTransitionOverlay .auth-transition-spinner-ring--track, #phoneVerifyOverlay .auth-transition-spinner-ring--track { border-color: rgba(31, 95, 214, 0.14); }
+#authTransitionOverlay .auth-transition-spinner-ring--spin, #phoneVerifyOverlay .auth-transition-spinner-ring--spin { border-top-color: #2f7bff; border-right-color: rgba(47, 123, 255, 0.55); filter: drop-shadow(0 0 10px rgba(47, 123, 255, 0.4)); }
+#authTransitionOverlay .auth-transition-message, #phoneVerifyOverlay .auth-transition-message { color: #1f5fd6; }
