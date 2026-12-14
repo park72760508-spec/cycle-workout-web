@@ -104,3 +104,26 @@
 @keyframes hv2Shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
 .hv2__event:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { .hv2__event::after { animation: none; display: none; } }
+
+/* 상단 바: 알림(광장) · 종목 탭 · 내 아바타. 밝은 알약 탭 + 선택 칸이 미끄러진다 */
+.hv2__bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
+.hv2__ibtn { width: 44px; height: 44px; border: 0; background: transparent; color: #10233d; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
+.hv2__ibtn svg { width: 26px; height: 26px; }
+.hv2__avatar { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #e3e9f2; cursor: pointer; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #dbe4ef; }
+.hv2__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hv2__tabwrap { position: relative; justify-self: center; width: 100%; max-width: 230px; }
+.hv2__bar .hv2__seg { margin: 0; height: 44px; padding: 3px; border-radius: 999px; overflow: visible; background: #e6ebf3; box-shadow: none; }
+.hv2__bar .hv2__thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; transform: none; background: #fff; box-shadow: 0 0 0 2px #2f6bff, 0 4px 10px rgba(47, 107, 255, .22); transition: transform .3s cubic-bezier(.2, .9, .25, 1.1), box-shadow .3s ease; }
+.hv2__bar .hv2__thumb::after { display: none; }
+.hv2__bar .hv2__seg[data-s="RUN"] .hv2__thumb { transform: translateX(100%); background: #fff; box-shadow: 0 0 0 2px #ff6a2a, 0 4px 10px rgba(255, 106, 42, .24); }
+.hv2__bar .hv2__seg button { color: #7d8aa0; font-style: normal; font-size: 15px; font-weight: 800; letter-spacing: 0; text-shadow: none; }
+.hv2__bar .hv2__seg button span { font-style: normal; }
+.hv2__bar .hv2__seg button[aria-selected="true"] { color: #2f6bff; text-shadow: none; }
+.hv2__bar .hv2__seg[data-s="RUN"] button[aria-selected="true"] { color: #ff6a2a; }
+/* 이벤트: 탭 오른쪽 위에 살짝 걸친 사선 칩 */
+.hv2__bar .hv2__event { position: absolute; top: -13px; right: -10px; z-index: 3; min-height: 0; height: 20px; padding: 0 8px 0 6px; gap: 4px; font-size: 11px; font-weight: 900; transform: rotate(-8deg); box-shadow: 0 3px 8px rgba(239, 59, 45, .3); }
+.hv2__bar .hv2__event::after { display: none; }
+.hv2__event i { width: 6px; height: 6px; border-radius: 50%; background: #fff; flex-shrink: 0; animation: hv2Blink 1.8s ease-in-out infinite; }
+@keyframes hv2Blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .hv2__event i { animation: none; } }
+.hv2__bar + .hv2__login, .hv2__bar + .hv2__week { margin-top: 18px; }

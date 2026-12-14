@@ -87,6 +87,7 @@
   function loggedIn() { try { return typeof isAuthBarLoggedIn === 'function' && !!isAuthBarLoggedIn(authUser()); } catch (e) { return false; } }
   function userName() { try { return loggedIn() && typeof resolveAuthBarUserName === 'function' ? String(resolveAuthBarUserName(authUser()) || '') : ''; } catch (e) { return ''; } }
 
+  function avatarUrl() { var u = window.currentUser || {}; return u.profileImageUrl || u.profile_image_url || 'assets/img/profile-placeholder.svg'; }
   function render() {
     var root = $('homeV2Body'); if (!root) return;
     var run = sport === 'RUN', li = loggedIn(), nm = userName();
@@ -132,13 +133,14 @@
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
     root.innerHTML =
-      '<header class="hv2__head"><div class="hv2__who"><img class="hv2__logo" src="assets/img/stelvio.svg" alt="STELVIO AI" width="52" height="52"><div><p class="hv2__date">' + esc(d) + '</p><h1 class="hv2__name">' +
-      (li ? '안녕하세요, ' + esc(nm || '라이더') + '님' : 'STELVIO에 오신 걸 환영해요') + '</h1></div></div>' +
-      '<button type="button" class="hv2__event" data-hv="event" aria-label="이벤트 안내 보기">' + ic('M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z') + '<span>이벤트</span></button></header>' +
+      '<header class="hv2__bar">' +
+      '<button type="button" class="hv2__ibtn" data-hv="plaza" aria-label="광장 새 소식">' + ic('M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0') + '</button>' +
+      '<div class="hv2__tabwrap"><div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
+      '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '"><span>CYCLE</span></button>' +
+      '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '"><span>RUN</span></button></div>' +
+      '<button type="button" class="hv2__event" data-hv="event" aria-label="이벤트 안내 보기"><i aria-hidden="true"></i>이벤트</button></div>' +
+      '<button type="button" class="hv2__avatar" data-hv="' + (li ? 'profile' : 'login') + '" aria-label="' + (li ? '내 프로필' : '로그인') + '"><img src="' + esc(avatarUrl()) + '" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"></button></header>' +
       (li ? '' : '<div class="hv2__login"><button type="button" data-hv="login">로그인</button></div>') +
-      '<div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
-      '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '">' + SPORT_ICO.CYCLE + '<span>CYCLE</span></button>' +
-      '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '">' + SPORT_ICO.RUN + '<span>RUN</span></button></div>' +
       '<section class="hv2__week" aria-label="이번 주"><h2>이번 주 ' + (run ? '러닝 거리' : '라이딩 TSS') + '</h2>' + statCard + '</section>' +
       '<div class="hv2__go"><button type="button" class="is-main" data-hv="outdoor"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="' + P.play + '"/></svg>' + (run ? '러닝 시작' : '라이딩 시작') + '</button>' +
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
