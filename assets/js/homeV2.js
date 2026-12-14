@@ -139,7 +139,7 @@
       '<div class="hv2__go"><button type="button" class="is-main" data-hv="outdoor"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="' + P.play + '"/></svg>' + (run ? '러닝 시작' : '라이딩 시작') + '</button>' +
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
       '<nav class="hv2__quick" aria-label="바로가기">' +
-      [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['map', '루트맵', 'outdoor'], ['cart', '중고랜드', 'market']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + ic(P[q[0]]) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
+      [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + pollCard + newsCard;
   }
 
@@ -158,6 +158,7 @@
 
   var actions = {
     sport: function (b) { var n = b.dataset.s === 'RUN' ? 'RUN' : 'CYCLE'; if (n === sport) return; sport = n; try { localStorage.setItem('stelvio_home_sport', sport); } catch (e) {} var sg = document.querySelector('#homeV2Body .hv2__seg'); if (sg) sg.dataset.s = sport; setTimeout(render, 260); },
+    draw: function () { call('openCourseBuilder'); },
     outdoor: function () { if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({}); },
     indoor: function () { call('showScreen', 'indoorTrainingSubScreen'); },
     ranking: function () { call('openStelvioRankingBoardModal'); },

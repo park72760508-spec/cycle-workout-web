@@ -93,3 +93,5 @@
 .hv2__deal__pic img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #eef2f7; box-shadow: 0 0 0 1.5px #e1e8f1; }
 .hv2__deal__pic em { position: absolute; right: -8px; bottom: -4px; min-width: 30px; padding: 2px 5px; border-radius: 10px; background: #e5242b; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1.25; text-align: center; box-shadow: 0 0 0 2px #fff; }
 .hv2__deal b { font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+.hv2__routeico { width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
