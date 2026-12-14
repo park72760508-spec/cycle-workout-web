@@ -103,7 +103,7 @@
       var fmt = function (n) { return n.toFixed(dec); };
       var cmp = pv > 0 ? '지난주보다 ' + fmt(Math.abs(diff)) + unit + ' ' + (diff >= 0 ? '더 했어요' : '덜 했어요') : (cv > 0 ? '지난주 기록이 없어 비교할 수 없어요' : (prv.n ? '이번 주는 아직 기록이 없어요 · 지난주 ' + fmt(pv) + unit : '이번 주 첫 ' + (run ? '러닝' : '라이딩') + '을 시작해 보세요'));
       statCard = '<p class="hv2__big">' + fmt(cv) + '<small>' + unit + '</small></p><p class="hv2__cmp">' + esc(cmp) + '</p>' +
-        '<div class="hv2__top" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' +
         '<div class="hv2__stats"><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
         (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div></div>';
     }
