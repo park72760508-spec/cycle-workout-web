@@ -4240,8 +4240,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261214auth4" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261214auth4" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261214hv1" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261214hv1" />
+  <link rel="stylesheet" href="assets/css/homeV2.css?v=20261214hv1" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -5367,6 +5368,19 @@
     </div>
   </div>
 
+  <!-- 메인 홈 2 (새 디자인, 기본 꺼짐: 주소 뒤 ?home=2 로 켬 — assets/js/homeV2.js) -->
+  <div id="homeV2Screen" class="screen">
+    <div id="homeV2Body" class="hv2__scroll"></div>
+    <nav class="hv2__tabs" aria-label="주 메뉴">
+      <button type="button" data-hv="tab-home" aria-current="page"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>홈</button>
+      <button type="button" data-hv="rec"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>기록</button>
+      <button type="button" class="is-start" data-hv="tab-start" aria-label="시작하기"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i>시작</button>
+      <button type="button" data-hv="plaza"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>광장</button>
+      <button type="button" data-hv="tab-me"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span>MY</button>
+    </nav>
+    <div id="homeV2Sheet" class="hv2__sheet"></div>
+  </div>
+
   <!-- 스포츠 카테고리 (인증 후 CYCLE / RUN 선택) -->
   <div id="sportCategoryScreen" class="screen">
     <div class="basecamp-background-image"></div>
@@ -5375,12 +5389,8 @@
         <div class="connection-form-card basecamp-card">
           <div class="connection-header basecamp-header"></div>
           <div class="connection-device-section basecamp-device-section">
-            <div class="basecamp-path-title-wrap home-head">
-              <img src="assets/img/stelvio.svg" alt="STELVIO AI" class="basecamp-path-title-logo" width="72" height="72" />
-              <div class="home-greet">
-                <p id="homeGreetDate" class="home-greet__date"></p>
-                <h1 id="homeGreetName" class="home-greet__name">STELVIO에 오신 걸 환영해요</h1>
-              </div>
+            <div class="basecamp-path-title-wrap">
+              <img src="assets/img/stelvio.svg" alt="STELVIO" class="basecamp-path-title-logo" />
             </div>
             <div id="sportCategoryGrid" class="grid-2 mb-15 basecamp-path-grid sport-category-grid" style="gap: 8px;">
               <button type="button" class="btn btn-device basecamp-btn sport-category-btn sport-category-btn--cycle" id="btnSportCategoryCycle" onclick="if(typeof enterCycleBasecamp==='function')enterCycleBasecamp();" aria-label="CYCLE"><span id="sportCategoryCycleNotiBadge" class="sport-category-noti-badge" aria-label="알림 건수"></span></button>
@@ -33272,10 +33282,6 @@
       if (marketEntryBtn) marketEntryBtn.style.display = showMarketEntry ? 'inline-flex' : 'none';
       var naviEntryBtn = document.getElementById('btnGoToNaviFromCategory');
       if (naviEntryBtn) naviEntryBtn.style.display = showMarketEntry ? 'inline-flex' : 'none';
-      var _gName = document.getElementById('homeGreetName');
-      if (_gName) _gName.textContent = loggedIn ? '안녕하세요, ' + userName + '님' : 'STELVIO에 오신 걸 환영해요';
-      var _gDate = document.getElementById('homeGreetDate');
-      if (_gDate) _gDate.textContent = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
       var _catGrid = document.getElementById('sportCategoryGrid');
       if (_catGrid) _catGrid.classList.toggle('has-entry-tiles', !!showMarketEntry);
       // 스포츠 카테고리: 환영합니다 / 이름님 / 카페 바로가기 3줄 세로 배치 (grid 강제 해제)
@@ -46290,10 +46296,11 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=20261213navc"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261214auth4"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261214hv1"></script>
   <script defer src="assets/js/screenBack.js?v=20261213back"></script>
-  <script defer src="assets/js/community/krSidoMap.js?v=20261214auth4"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261214auth4"></script>
+  <script defer src="assets/js/community/krSidoMap.js?v=20261214hv1"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261214hv1"></script>
+  <script defer src="assets/js/homeV2.js?v=20261214hv1"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {
