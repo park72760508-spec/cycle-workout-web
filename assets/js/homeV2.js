@@ -144,19 +144,19 @@
     if (!loaded || week === false) { loaded = true; week = null; loadWeek().then(render); loadSide(); } else loadWeek().then(render);
   }
 
-  // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다 (showScreen 이 나중에 다시 덮어써도 따라가도록 반복 장착)
-  function wrap() {
-    var cur = window.showScreen;
-    if (typeof cur !== 'function' || cur.__homeV2) return;
+  // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다. 다른 스크립트가 showScreen 을 다시 대입해도 항상 감싸지도록 setter 로 가로챈다.
+  function wrapFn(cur) {
+    if (typeof cur !== 'function' || cur.__homeV2) return cur;
     var w = function (id, skip) {
-      if (id === 'sportCategoryScreen' && on() && window.__homeV2Allow !== false) {
+      if (id === 'sportCategoryScreen' && on()) {
         var r = cur.call(this, 'homeV2Screen', skip);
         try { onShow(); } catch (e) { console.error(e); }
         return r;
       }
       return cur.apply(this, arguments);
     };
-    w.__homeV2 = true; window.showScreen = w;
+    w.__homeV2 = true; return w;
   }
-  wrap(); window.addEventListener('load', function () { wrap(); setTimeout(wrap, 1500); });
+  var _show = wrapFn(window.showScreen);
+  Object.defineProperty(window, 'showScreen', { configurable: true, get: function () { return _show; }, set: function (v) { _show = wrapFn(v); } });
 })();
