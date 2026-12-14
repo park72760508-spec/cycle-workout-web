@@ -41504,3 +41504,5 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #sportCategoryScreen #categoryBasecampFooter { border-top: 1px solid #dbe4ef !important; }
 #sportCategoryScreen button:focus-visible, #sportCategoryScreen a:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
 #sportCategoryScreen .connection-device-section.basecamp-device-section { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
+/* 로그인 로고: 파란 아이콘 버전으로 복원(요청 시) */
+#authScreen svg.auth-logo { width: 52px; height: 52px; border-radius: 18px; box-shadow: 0 6px 16px rgba(31, 107, 255, .28); margin-bottom: 8px; }
