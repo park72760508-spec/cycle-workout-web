@@ -119,7 +119,7 @@
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
         (poll.options || []).slice(0, 4).map(function (o) { return '<button type="button" data-hv="plaza">' + esc(o) + '</button>'; }).join('') + '</div></section>';
     }
-    var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url && Number(x.discount_pct) >= 50; }).slice(0, 100);
+    var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url && Number(x.discount_pct) >= 50; });
     var dealRow = !dl.length ? '' : '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="deals">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
         '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
