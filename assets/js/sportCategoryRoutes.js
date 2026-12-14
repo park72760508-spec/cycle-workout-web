@@ -34,6 +34,10 @@
     return isCycleSportActive();
   }
 
+  function homeV2On() {
+    try { return typeof window.stelvioHomeV2On === 'function' && !!window.stelvioHomeV2On(); } catch (e) { return false; }
+  }
+
   function showSportCategoryScreen() {
     if (typeof showScreen === 'function') showScreen('sportCategoryScreen');
   }
@@ -76,6 +80,7 @@
 
   /** 하단 네비 홈 — 선택한 스포츠 베이스캠프 */
   function goHomeBasecamp() {
+    if (homeV2On()) { showSportCategoryScreen(); return; } // 홈 2 가 켜져 있으면 홈 2 로
     if (getActiveSport() === 'run') enterRunBasecamp();
     else enterCycleBasecamp();
   }
@@ -172,6 +177,7 @@
 
   /** 모임 화면 홈 버튼 — 진입 카테고리 기준 베이스캠프 */
   function goOpenRidingMoimHomeBasecamp() {
+    if (homeV2On()) { showSportCategoryScreen(); return; }
     if (resolveOpenRidingMoimCategory() === 'RUN') enterRunBasecamp();
     else enterCycleBasecamp();
   }

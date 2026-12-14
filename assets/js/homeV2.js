@@ -2,12 +2,12 @@
  * 기본: 관리자만 켜짐. 켜기: ?home=2 (이 기기에 기억) · 끄기: ?home=1 · 모두에게 켜려면 DEFAULT_ON 을 true 로. */
 (function () {
   'use strict';
-  var DEFAULT_ON = false, KEY = 'stelvio_home_v2';
+  var DEFAULT_ON = true, KEY = 'stelvio_home_v2';
   try {
     var q = new URLSearchParams(location.search).get('home');
     if (q === '2') localStorage.setItem(KEY, '1'); else if (q === '1') localStorage.setItem(KEY, '0');
   } catch (e) {}
-  // 기본값: 관리자만 홈 2. ?home=2 / ?home=1 로 정한 기기별 선택이 있으면 그것이 우선
+  // 기본값: 모든 사용자 홈 2. ?home=2 / ?home=1 로 정한 기기별 선택이 있으면 그것이 우선
   function isAdmin() {
     try {
       var g = typeof getLoginUserGrade === 'function' ? String(getLoginUserGrade()) : (typeof getViewerGrade === 'function' ? String(getViewerGrade()) : '2');
