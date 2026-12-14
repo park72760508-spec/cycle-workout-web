@@ -37,7 +37,7 @@
     RUN: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="2"/><path d="M12 9l-3 3 3 3-1 5M12 9l4 2 3-1M9 12l-4 1M12.5 15l3 2 .5 3"/></svg>'
   };
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
-  var week = null, poll = null, news = null, loaded = false, rank = null;
+  var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function loadWeek() {
@@ -46,12 +46,12 @@
     return rpc('fn_my_ride_logs', { p_start: ymd(lastMon), p_end: ymd(sun), p_limit: 500, p_ascending: false }).then(function (r) {
       var rows = (r && r.rows) || [], m0 = ymd(mon);
       function sum(isRun, thisWeek) {
-        var o = { km: 0, sec: 0, tss: 0 };
+        var o = { km: 0, sec: 0, tss: 0, n: 0 };
         rows.forEach(function (x) {
           var run = /run/i.test(x.activity_type || '') && !/virtual/i.test(x.activity_type || '') ? true : /virtualrun|trailrun/i.test(x.activity_type || '');
           if (run !== isRun) return;
           if ((String(x.ride_date) >= m0) !== thisWeek) return;
-          o.km += Number(x.distance_km) || 0; o.sec += Number(x.duration_sec) || 0; o.tss += Number(x.tss) || 0;
+          o.n++; o.km += Number(x.distance_km) || 0; o.sec += Number(x.duration_sec) || 0; o.tss += Number(x.tss) || 0;
         });
         return o;
       }
@@ -60,6 +60,7 @@
   }
   function loadSide() {
     rpc('fn_community_poll_today', {}).then(function (r) { poll = (r && r.poll) || false; render(); }).catch(function () { poll = false; });
+    rpc('fn_deal_list', {}).then(function (r) { deals = (r && r.success && r.items) || []; render(); }).catch(function () { deals = []; });
     rpc('fn_community_thread_list', { p_type: 'talk', p_board: null, p_sub: null, p_limit: 3, p_offset: 0 }).then(function (r) { news = (r && r.items) || []; render(); }).catch(function () { news = []; });
   }
   // 내 주간 순위: 기존 TOP10 모달과 같은 캐시/API(getWeeklyRanking)를 그대로 사용 — 새 서버 호출을 만들지 않는다
@@ -94,13 +95,15 @@
     if (week === null) statCard = '<p class="hv2__empty">이번 주 기록을 불러오는 중…</p>';
     else if (!w) statCard = '<p class="hv2__empty">기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>';
     else {
-      var diff = cur.km - prv.km, pct = prv.km > 0 ? Math.min(100, Math.round(cur.km / prv.km * 100)) : (cur.km > 0 ? 100 : 0);
-      var cmp = prv.km > 0 ? '지난주보다 ' + Math.abs(diff).toFixed(1) + 'km ' + (diff >= 0 ? '더 달렸어요' : '덜 달렸어요') : (cur.km > 0 ? '지난주 기록이 없어 비교할 수 없어요' : '이번 주 첫 ' + (run ? '러닝' : '라이딩') + '을 시작해 보세요');
-      statCard = '<p class="hv2__big">' + cur.km.toFixed(1) + '<small>km</small></p><p class="hv2__cmp">' + esc(cmp) + '</p>' +
-        '<div class="hv2__bar" role="img" aria-label="지난주 거리의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="hv2__stats"><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : 'TSS') + '</span><b>' +
-        (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.tss ? Math.round(cur.tss) : '-')) +
-        '</b></div><div><span>지난주</span><b>' + prv.km.toFixed(1) + 'km</b></div></div>';
+      // 라이딩은 인도어(거리 없음)가 섞이므로 TSS 가 주 지표, 러닝은 거리가 주 지표
+      var k = run ? 'km' : 'tss', unit = run ? 'km' : 'TSS', dec = run ? 1 : 0;
+      var cv = cur[k], pv = prv[k], diff = cv - pv, pct = pv > 0 ? Math.min(100, Math.round(cv / pv * 100)) : (cv > 0 ? 100 : 0);
+      var fmt = function (n) { return n.toFixed(dec); };
+      var cmp = pv > 0 ? '지난주보다 ' + fmt(Math.abs(diff)) + unit + ' ' + (diff >= 0 ? '더 했어요' : '덜 했어요') : (cv > 0 ? '지난주 기록이 없어 비교할 수 없어요' : (prv.n ? '이번 주는 아직 기록이 없어요 · 지난주 ' + fmt(pv) + unit : '이번 주 첫 ' + (run ? '러닝' : '라이딩') + '을 시작해 보세요'));
+      statCard = '<p class="hv2__big">' + fmt(cv) + '<small>' + unit + '</small></p><p class="hv2__cmp">' + esc(cmp) + '</p>' +
+        '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="hv2__stats"><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
+        (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div></div>';
     }
     var rankCard = '<section class="hv2__card" aria-labelledby="hvRank"><div class="hv2__row"><h2 id="hvRank">주간 TOP10</h2><button type="button" class="hv2__more" data-hv="top10">전체 보기</button></div>';
     if (run || rank === false) rankCard += '<button type="button" class="hv2__rank" data-hv="top10"><div><b>내 순위 확인하기</b><span>이번 주 순위표를 볼 수 있어요</span></div></button>';
@@ -116,8 +119,14 @@
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
         (poll.options || []).slice(0, 4).map(function (o) { return '<button type="button" data-hv="plaza">' + esc(o) + '</button>'; }).join('') + '</div></section>';
     }
+    var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url; }).slice(0, 14);
+    var dealRow = !dl.length ? '' : '<div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
+      return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
+        '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
+        '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
+    }).join('') + '</div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">광장 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">광장 가기</button></div>' +
-      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="plaza"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + '</section>';
+      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="plaza"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     root.innerHTML =
       '<header class="hv2__head"><div class="hv2__who"><img class="hv2__logo" src="assets/img/stelvio.svg" alt="STELVIO AI" width="52" height="52"><div><p class="hv2__date">' + esc(d) + '</p><h1 class="hv2__name">' +
@@ -126,7 +135,7 @@
       '<div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
       '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '">' + SPORT_ICO.CYCLE + '<span>CYCLE</span></button>' +
       '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '">' + SPORT_ICO.RUN + '<span>RUN</span></button></div>' +
-      '<section class="hv2__week" aria-label="이번 주"><h2>이번 주 ' + (run ? '러닝' : '라이딩') + ' 거리</h2>' + statCard + '</section>' +
+      '<section class="hv2__week" aria-label="이번 주"><h2>이번 주 ' + (run ? '러닝 거리' : '라이딩 TSS') + '</h2>' + statCard + '</section>' +
       '<div class="hv2__go"><button type="button" class="is-main" data-hv="outdoor"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="' + P.play + '"/></svg>' + (run ? '러닝 시작' : '라이딩 시작') + '</button>' +
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
       '<nav class="hv2__quick" aria-label="바로가기">' +
@@ -165,6 +174,7 @@
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
     plaza: function () { call('openCommunityHub'); },
     rec: function () { call('openCycleDashboardFromBasecamp'); },
+    deal: function (b) { var u = b.dataset.url || ''; if (!/^https?:\/\//.test(u)) return; var rn = window.ReactNativeWebView; if (rn && typeof rn.postMessage === 'function') rn.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: u })); else if (!window.open(u, '_blank', 'noopener')) location.href = u; },
     cafe: function () { var u = 'https://cafe.naver.com/stelvio'; if (typeof window.openStelvioExternalUrl === 'function') window.openStelvioExternalUrl(u); else window.open(u, '_blank', 'noopener'); },
     login: function () { call('handleLogin'); },
     logout: function () { var b = $('btnCategoryAuthLogout'); if (b) b.click(); },
