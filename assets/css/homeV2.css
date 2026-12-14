@@ -95,3 +95,4 @@
 .hv2__deal b { font-size: 12px; font-weight: 700; white-space: nowrap; }
 
 .hv2__routeico { width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
+.hv2__clubico { display: block; width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../img/club.svg') center / contain no-repeat; mask: url('../img/club.svg') center / contain no-repeat; }

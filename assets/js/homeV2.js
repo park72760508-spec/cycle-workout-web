@@ -28,6 +28,7 @@
   var ic = function (d) { return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var P = {
     home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', rec: 'M5 20V10M12 20V4M19 20v-7', play: 'M8 5.5v13l11-6.5z', plaza: 'M4 5h16v11H9l-5 4z', me: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+    ana: 'M4 19h16M7 16V9M12 16V5M17 16v-4', comp: 'M5 21V4M5 4h11l-2 4 2 4H5', tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',
     rank: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4', crew: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a3 3 0 100-6M21 20a6 6 0 00-4-5.6',
     map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', cart: 'M3 4h3l2.4 11h9.6l2-8H7M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z', bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0', indoor: 'M3 6h18v11H3zM8 21h8M12 17v4'
   };
@@ -128,6 +129,8 @@
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">광장 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">광장 가기</button></div>' +
       (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="plaza"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
+    var tc = $('hv2TabClub');
+    if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
     root.innerHTML =
       '<header class="hv2__head"><div class="hv2__who"><img class="hv2__logo" src="assets/img/stelvio.svg" alt="STELVIO AI" width="52" height="52"><div><p class="hv2__date">' + esc(d) + '</p><h1 class="hv2__name">' +
       (li ? '안녕하세요, ' + esc(nm || '라이더') + '님' : 'STELVIO에 오신 걸 환영해요') + '</h1></div></div></header>' +
@@ -139,7 +142,8 @@
       '<div class="hv2__go"><button type="button" class="is-main" data-hv="outdoor"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="' + P.play + '"/></svg>' + (run ? '러닝 시작' : '라이딩 시작') + '</button>' +
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
       '<nav class="hv2__quick" aria-label="바로가기">' +
-      [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
+      [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market'],
+        ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴사', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + pollCard + newsCard;
   }
 
@@ -163,7 +167,7 @@
     indoor: function () { call('showScreen', 'indoorTrainingSubScreen'); },
     ranking: function () { call('openStelvioRankingBoardModal'); },
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
-    crew: function () { call('enterRunBasecamp'); },
+    crew: function () { call('navigateToRunCrewFromBasecamp'); },
     club: function () { call('navigateToClubHouseFromBasecamp'); },
     market: function () { call('navigateToMarketLand'); },
     train: function () { call('showScreen', 'workoutScreen'); setTimeout(function () { call('workoutViewInit'); }, 150); },
@@ -175,7 +179,9 @@
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
     plaza: function () { call('openCommunityHub'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
-    rec: function () { call('openCycleDashboardFromBasecamp'); },
+    rec: function () { var r = window.sportCategoryRoutes; if (r) { r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); r.openJournalForActiveSport(); } },
+    ana: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openRunDashboardFromBasecamp(); else { r.setActiveSport('cycle'); call('showScreen', 'performanceDashboardScreen'); } },
+    comp: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openCompetitionFromRunBasecamp(); else r.openCompetitionFromCycleBasecamp(); },
     deal: function (b) { var u = b.dataset.url || ''; if (!/^https?:\/\//.test(u)) return; var rn = window.ReactNativeWebView; if (rn && typeof rn.postMessage === 'function') rn.postMessage(JSON.stringify({ type: 'OPEN_EXTERNAL_URL', url: u })); else if (!window.open(u, '_blank', 'noopener')) location.href = u; },
     cafe: function () { var u = 'https://cafe.naver.com/stelvio'; if (typeof window.openStelvioExternalUrl === 'function') window.openStelvioExternalUrl(u); else window.open(u, '_blank', 'noopener'); },
     login: function () { call('handleLogin'); },
