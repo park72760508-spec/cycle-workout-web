@@ -96,3 +96,11 @@
 
 .hv2__routeico { width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../img/route.svg') center / contain no-repeat; mask: url('../img/route.svg') center / contain no-repeat; }
 .hv2__clubico { display: block; width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../img/club.svg') center / contain no-repeat; mask: url('../img/club.svg') center / contain no-repeat; }
+
+/* 이벤트 배지: 헤더 오른쪽 알약. 따뜻한 주황→빨강으로 파란 UI 속 유일한 난색 포인트, 빛줄기는 4초마다 한 번만 */
+.hv2__event { position: relative; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 13px 0 11px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ff8a3d 0%, #ef3b2d 100%); color: #fff; font-size: 13px; font-weight: 900; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 6px 14px rgba(239, 59, 45, .28), inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.hv2__event svg { width: 18px; height: 18px; }
+.hv2__event::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); transform: skewX(-18deg); animation: hv2Shine 4s ease-in-out infinite; }
+@keyframes hv2Shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+.hv2__event:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .hv2__event::after { animation: none; display: none; } }

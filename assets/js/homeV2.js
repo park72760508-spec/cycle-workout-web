@@ -133,7 +133,8 @@
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
     root.innerHTML =
       '<header class="hv2__head"><div class="hv2__who"><img class="hv2__logo" src="assets/img/stelvio.svg" alt="STELVIO AI" width="52" height="52"><div><p class="hv2__date">' + esc(d) + '</p><h1 class="hv2__name">' +
-      (li ? '안녕하세요, ' + esc(nm || '라이더') + '님' : 'STELVIO에 오신 걸 환영해요') + '</h1></div></div></header>' +
+      (li ? '안녕하세요, ' + esc(nm || '라이더') + '님' : 'STELVIO에 오신 걸 환영해요') + '</h1></div></div>' +
+      '<button type="button" class="hv2__event" data-hv="event" aria-label="이벤트 안내 보기">' + ic('M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z') + '<span>이벤트</span></button></header>' +
       (li ? '' : '<div class="hv2__login"><button type="button" data-hv="login">로그인</button></div>') +
       '<div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
       '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '">' + SPORT_ICO.CYCLE + '<span>CYCLE</span></button>' +
@@ -148,7 +149,8 @@
   }
 
   var sheetItems = {
-    start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기']]],
+    start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기'], ['transit', '실시간 대중교통 보기 (지하철·버스)']]],
+    transit: ['실시간 대중교통', [['tsub', '지하철 노선 · 실시간 열차'], ['tbus', '주변 버스 노선 · 실시간 위치']]],
     me: ['MY', [['club', '클럽 하우스'], ['moim', '라이딩 모임'], ['crew', '러닝 크루'], ['train', '워크아웃'], ['plan', '계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
   };
   function openSheet(kind) {
@@ -160,9 +162,19 @@
   }
   function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
 
+  /** 아웃도어 지도를 열고, 지도가 준비되면 지하철/버스 노선 목록을 띄운다 */
+  function openTransit(fn) {
+    if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({});
+    setTimeout(function () { if (typeof window[fn] === 'function') window[fn](); }, 900);
+  }
+
   var actions = {
     sport: function (b) { var n = b.dataset.s === 'RUN' ? 'RUN' : 'CYCLE'; if (n === sport) return; sport = n; try { localStorage.setItem('stelvio_home_sport', sport); } catch (e) {} var sg = document.querySelector('#homeV2Body .hv2__seg'); if (sg) sg.dataset.s = sport; setTimeout(render, 260); },
+    event: function () { call('openLaunchNoticeModalNow'); },
     draw: function () { call('openCourseBuilder'); },
+    transit: function () { openSheet('transit'); },
+    tsub: function () { openTransit('toggleOutdoorSubway'); },
+    tbus: function () { openTransit('toggleOutdoorBus'); },
     outdoor: function () { if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({}); },
     indoor: function () { call('showScreen', 'indoorTrainingSubScreen'); },
     ranking: function () { call('openStelvioRankingBoardModal'); },
