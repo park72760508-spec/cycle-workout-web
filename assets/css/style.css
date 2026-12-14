@@ -41503,3 +41503,4 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 #sportCategoryScreen #categoryAuthBarWarning { color: #4b5d76; }
 #sportCategoryScreen #categoryBasecampFooter { border-top: 1px solid #dbe4ef !important; }
 #sportCategoryScreen button:focus-visible, #sportCategoryScreen a:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
+#sportCategoryScreen .connection-device-section.basecamp-device-section { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
