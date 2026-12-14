@@ -4240,9 +4240,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261214hv13" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261214hv13" />
-  <link rel="stylesheet" href="assets/css/homeV2.css?v=20261214hv13" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261215hv14" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261215hv14" />
+  <link rel="stylesheet" href="assets/css/homeV2.css?v=20261215hv14" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -45627,9 +45627,9 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
           <div class="global-hub-glass-nav-scroll">
             <div class="open-riding-bottom-glass-nav__inner global-hub-glass-nav-inner global-hub-glass-nav-inner--scroll">
             <div class="open-riding-bottom-glass-nav__slot">
-              <button type="button" class="open-riding-bottom-glass-nav__btn rounded-xl border-0 bg-transparent" data-hub-nav="home" aria-label="메인으로 이동">
-                <svg class="open-riding-bottom-glass-nav__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
-                <span class="open-riding-bottom-glass-nav__label">메인</span>
+              <button type="button" class="open-riding-bottom-glass-nav__btn rounded-xl border-0 bg-transparent" data-hub-nav="home" aria-label="홈으로 이동">
+                <svg class="open-riding-bottom-glass-nav__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>
+                <span class="open-riding-bottom-glass-nav__label">홈</span>
               </button>
             </div>
             <div class="open-riding-bottom-glass-nav__slot">
@@ -45727,11 +45727,10 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
         'performanceDashboardScreen',
         'runDashboardScreen',
         'trainingJournalScreen',
-        'runTrainingJournalScreen',
-        'profileScreen',
-        'workoutScreen',
-        'aiScheduleScreen'
+        'runTrainingJournalScreen'
       ];
+      /** 하단 네비에 보이는 메뉴(홈·랭킹·기록·분석)만 */
+      var HUB_NAV_KEYS_SHOWN = { home: true, ranking: true, journal: true, analysis: true };
       /** RUN 화면 하단 네비에서 숨길 메뉴 (훈련·계획·구독) */
       var HUB_NAV_KEYS_HIDDEN_ON_RUN = { train: true, plan: true, subscribe: true };
       /**
@@ -45775,7 +45774,7 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
           var btn = slot.querySelector('[data-hub-nav]');
           if (!btn) continue;
           var key = btn.getAttribute('data-hub-nav');
-          var hide =
+          var hide = !HUB_NAV_KEYS_SHOWN[key] ||
             (isRun && !!HUB_NAV_KEYS_HIDDEN_ON_RUN[key]) ||
             (hideProfileOnRun && key === 'profile') ||
             (hideStandardUserMenu && !!stdHideKeys[key]);
@@ -45787,7 +45786,8 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
         }
       }
       function hubNavShowsForScreen(screenId) {
-        return HUB_NAV_SCREEN_IDS.indexOf(screenId) >= 0;
+        // 구독·설정 창이 열려 있으면 네비 숨김
+        return HUB_NAV_SCREEN_IDS.indexOf(screenId) >= 0 && !window.__hubNavModalTab;
       }
       function hubNavIsIOSPhone() {
         var ua = navigator.userAgent || '';
@@ -46296,11 +46296,11 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=20261213navc"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261214hv13"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261215hv14"></script>
   <script defer src="assets/js/screenBack.js?v=20261213back"></script>
-  <script defer src="assets/js/community/krSidoMap.js?v=20261214hv13"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261214hv13"></script>
-  <script defer src="assets/js/homeV2.js?v=20261214hv13"></script>
+  <script defer src="assets/js/community/krSidoMap.js?v=20261215hv14"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261215hv14"></script>
+  <script defer src="assets/js/homeV2.js?v=20261215hv14"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {
