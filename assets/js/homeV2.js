@@ -136,12 +136,12 @@
 
   var sheetItems = {
     start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기']]],
-    me: ['MY', [['club', '클럽 하우스'], ['moim', '라이딩 모임'], ['crew', '러닝 크루'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
+    me: ['MY', [['club', '클럽 하우스'], ['moim', '라이딩 모임'], ['crew', '러닝 크루'], ['train', '워크아웃'], ['plan', '계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
   };
   function openSheet(kind) {
     var s = sheetItems[kind], el = $('homeV2Sheet'); if (!s || !el) return;
-    // 관리자에게만: 마이 메뉴(중고랜드 마이페이지·접속 통계) 추가
-    if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 3).concat([['marketmy', '마이 메뉴 (중고랜드 마이페이지)'], ['access', '접속 통계 (관리자)']], s[1].slice(3))];
+    // 관리자에게만: 구독(워크아웃·계획 아래), 접속 통계
+    if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 5).concat([['subscribe', '구독 (관리자)']], s[1].slice(5, 6), [['access', '접속 통계 (관리자)']], s[1].slice(6))];
     el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
@@ -156,7 +156,10 @@
     crew: function () { call('enterRunBasecamp'); },
     club: function () { call('navigateToClubHouseFromBasecamp'); },
     market: function () { call('navigateToMarketLand'); },
-    marketmy: function () { call('navigateToMarketMyPage'); },
+    train: function () { call('showScreen', 'workoutScreen'); setTimeout(function () { call('workoutViewInit'); }, 150); },
+    plan: function () { call('showScreen', 'aiScheduleScreen'); setTimeout(function () { call('loadAIScheduleScreen'); }, 200); },
+    subscribe: function () { call('openSubscribeOverlay'); },
+    profile: function () { call('showScreen', 'profileScreen'); },
     access: function () { call('showScreen', 'accessStatsScreen'); },
     settings: function () { call('openSettingsModal'); },
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
