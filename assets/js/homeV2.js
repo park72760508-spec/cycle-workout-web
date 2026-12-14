@@ -65,7 +65,13 @@
   // 내 주간 순위: 기존 TOP10 모달과 같은 캐시/API(getWeeklyRanking)를 그대로 사용 — 새 서버 호출을 만들지 않는다
   function loadRank() {
     var uid = window.currentUser && window.currentUser.id;
-    if (!uid || typeof window.stelvioLoadWeeklyTop10CacheEntryForTssSeed !== 'function') { rank = false; return Promise.resolve(); }
+    if (!uid || typeof window.stelvioLoadWeeklyTop10CacheEntryForTssSeed !== 'function') {
+      // 로그인 직후엔 사용자 정보가 잠시 늦게 채워진다 — 최대 6초 기다렸다가 다시 시도
+      if (loadRank.tries === undefined) loadRank.tries = 0;
+      if (loadRank.tries++ < 20) return new Promise(function (r) { setTimeout(r, 300); }).then(loadRank);
+      loadRank.tries = undefined; rank = false; return Promise.resolve();
+    }
+    loadRank.tries = undefined;
     var pre = typeof window.prefetchWeeklyTop10ToDeviceStorage === 'function' ? window.prefetchWeeklyTop10ToDeviceStorage(uid) : Promise.resolve();
     return Promise.resolve(pre).then(function () { return window.stelvioLoadWeeklyTop10CacheEntryForTssSeed(uid); }).then(function (d) {
       if (!d || !Array.isArray(d.ranking)) { rank = false; return; }
