@@ -9,9 +9,21 @@
 .hv2__logo { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; object-fit: contain; }
 .hv2__date { margin: 0; font-size: 13px; color: #56687f; }
 .hv2__name { margin: 2px 0 0; font-size: 21px; font-weight: 900; line-height: 1.25; }
-.hv2__seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e3eaf3; border-radius: 14px; padding: 4px; margin-top: 14px; }
-.hv2__seg button { height: 44px; border: 0; border-radius: 11px; background: transparent; color: #4b5d76; font-size: 15px; font-weight: 700; cursor: pointer; }
-.hv2__seg button[aria-selected="true"] { background: #fff; color: #10233d; box-shadow: 0 1px 3px rgba(16, 35, 61, .15); }
+/* 종목 전환: 트랙 위를 달리는 사선 엠블럼 — 선택 칸이 속도감 있게 미끄러진다 */
+.hv2__seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; height: 58px; padding: 5px; border-radius: 18px; overflow: hidden; isolation: isolate;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 10px, transparent 10px 22px), linear-gradient(180deg, #12335f, #0b2142); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); }
+.hv2__thumb { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 14px; transform: translateX(0) skewX(-14deg);
+  background: linear-gradient(120deg, #1f6bff 0%, #3aa8ff 60%, #7fe0ff 100%); box-shadow: 0 6px 16px rgba(31, 107, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .45);
+  transition: transform .34s cubic-bezier(.2, .9, .25, 1.15), background .3s ease, box-shadow .3s ease; }
+.hv2__thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .22) 0 3px, transparent 3px 14px); mix-blend-mode: soft-light; }
+.hv2__seg[data-s="RUN"] .hv2__thumb { transform: translateX(calc(100% + 0px)) skewX(-14deg); background: linear-gradient(120deg, #ff5a1f 0%, #ff8a3d 60%, #ffc15c 100%); box-shadow: 0 6px 16px rgba(255, 90, 31, .55), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.hv2__seg button { position: relative; z-index: 1; height: 100%; border: 0; background: transparent; color: rgba(205, 222, 245, .75); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  font-size: 18px; font-weight: 900; font-style: italic; letter-spacing: .06em; transition: color .25s ease, transform .2s ease; }
+.hv2__seg button[aria-selected="true"] { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+.hv2__seg button[aria-selected="true"] svg { animation: hv2-dash .45s ease-out; }
+.hv2__seg button:active { transform: scale(.96); }
+@keyframes hv2-dash { from { transform: translateX(-10px); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hv2__thumb { transition: none; } .hv2__seg button[aria-selected="true"] svg { animation: none; } }
 .hv2__week { margin-top: 14px; border-radius: 24px; background: #0e2a4f; color: #fff; padding: 18px 20px; }
 .hv2__week h2 { margin: 0; font-size: 13px; font-weight: 500; color: #a9c4e6; }
 .hv2__big { margin: 4px 0 0; font-size: 34px; font-weight: 900; line-height: 1.1; }
@@ -60,3 +72,14 @@
 .hv2__panel button.item { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; border: 0; border-top: 1px solid #edf1f6; background: transparent; font-size: 16px; color: #10233d; text-align: left; cursor: pointer; padding: 0; }
 .hv2__panel button.item:first-of-type { border-top: 0; }
 .hv2__panel .close { margin-top: 8px; width: 100%; min-height: 48px; border: 1.5px solid #c9d5e5; border-radius: 14px; background: #fff; font-size: 15px; font-weight: 700; color: #10233d; cursor: pointer; }
+
+/* 하단 탭: 가운데 시작 버튼이 스크롤 영역에 가려 잘리지 않도록 탭바를 위로 올리고 둥근 받침을 둔다 */
+.hv2__tabs { position: relative; z-index: 6; overflow: visible; padding-top: 12px; }
+.hv2__tabs .is-start i { margin-top: -30px; box-shadow: 0 0 0 6px #f4f7fb, 0 6px 14px rgba(31, 107, 255, .4); position: relative; z-index: 7; }
+.hv2__tabs .is-start { padding-top: 0; }
+/* 내 순위 */
+.hv2__rank--me strong { font-size: 30px; font-weight: 900; color: #1f6bff; min-width: 56px; line-height: 1; }
+.hv2__rank--me strong small { font-size: 15px; margin-left: 1px; }
+.hv2__rank--me div { flex: 1; }
+.hv2__rank--me i { font-style: normal; font-size: 14px; font-weight: 900; }
+.hv2__rank--me i.up { color: #d9480f; } .hv2__rank--me i.down { color: #1c64f2; }
