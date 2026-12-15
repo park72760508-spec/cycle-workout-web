@@ -142,31 +142,31 @@
 
 .hv2__subh { margin: 16px 0 2px; font-size: 17px; font-weight: 900; color: inherit; }
 
-/* ===== 홈 2 오늘의 날씨 카드(루트맵 날씨와 같은 데이터, 펼친 상태) ===== */
-.hv2wx { padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-.hv2wx__top { display: flex; align-items: center; gap: 12px; }
-.hv2wx__main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.hv2wx__temp { font-size: 34px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: #10233d; }
-.hv2wx__desc { margin-top: 4px; font-size: 13px; color: #4b5d76; }
-.hv2wx__place { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 6px 10px; border-radius: 999px; background: #eef4fd; color: #1f5fd6; font-size: 13px; font-weight: 800; white-space: nowrap; }
+/* ===== 홈 2 오늘의 날씨 카드(루트맵 날씨와 같은 데이터, 펼친 상태·컴팩트) ===== */
+.hv2wx { padding: 11px 12px 9px; display: flex; flex-direction: column; gap: 7px; }
+.hv2wx__top { display: flex; align-items: center; gap: 10px; }
+.hv2wx__temp { font-size: 28px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: #10233d; flex: 0 0 auto; }
+.hv2wx__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.hv2wx__l1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; }
+.hv2wx__desc { font-size: 13px; font-weight: 700; color: #10233d; white-space: nowrap; }
+.hv2wx__place { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #4b5d76; }
 .hv2wx__ic { --s: 36px; width: var(--s); height: var(--s); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border-radius: calc(var(--s) * .34); background: #eaeff6; color: #6b7c93; }
 .hv2wx__ic svg { width: 62%; height: 62%; }
 .hv2wx__ic--a { background: #fff3d6; color: #e8890c; }
 .hv2wx__ic--n { background: #e9ecff; color: #5b63d6; }
 .hv2wx__ic--b { background: #e5efff; color: #2f6bff; }
-.hv2wx__air { display: flex; flex-wrap: wrap; gap: 6px; }
-.hv2wx__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #f4f7fc; font-size: 12.5px; color: #4b5d76; }
+.hv2wx__air { display: inline-flex; gap: 8px; }
+.hv2wx__chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #4b5d76; white-space: nowrap; }
 .hv2wx__chip i { width: 8px; height: 8px; border-radius: 50%; background: #c3cedd; }
-.hv2wx__chip b { color: #10233d; font-weight: 800; }
 .hv2wx__chip--g1 i { background: #3b82f6; } .hv2wx__chip--g2 i { background: #22c55e; } .hv2wx__chip--g3 i { background: #f97316; } .hv2wx__chip--g4 i { background: #ef4444; }
 .hv2wx__chip--u1 i { background: #22c55e; } .hv2wx__chip--u2 i { background: #eab308; } .hv2wx__chip--u3 i { background: #f97316; } .hv2wx__chip--u4 i { background: #ef4444; } .hv2wx__chip--u5 i { background: #a855f7; }
-.hv2wx__hours { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hv2wx__hours { display: flex; gap: 2px; overflow-x: auto; margin: 0 -12px; padding: 0 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; border-top: 1px solid #edf1f7; padding-top: 6px; }
 .hv2wx__hours::-webkit-scrollbar { display: none; }
-.hv2wx__cell { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 9px; border-radius: 16px; background: #f4f7fc; border: 1.5px solid transparent; }
-.hv2wx__cell.is-now { background: #e8f0ff; border-color: #2f7bff; }
-.hv2wx__h { font-size: 11.5px; color: #4b5d76; white-space: nowrap; }
-.hv2wx__t { font-size: 14px; font-weight: 800; color: #10233d; }
-.hv2wx__msg { margin: 0; padding: 14px 0; font-size: 14px; color: #4b5d76; }
-.hv2wx__ask { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: #eef4fd; border-radius: 16px; padding: 12px 14px; text-align: left; cursor: pointer; color: #10233d; }
+.hv2wx__cell { flex: 0 0 auto; min-width: 50px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 10px; }
+.hv2wx__cell.is-now { background: #e8f0ff; box-shadow: inset 0 0 0 1px #2f7bff; }
+.hv2wx__h { font-size: 10.5px; color: #4b5d76; white-space: nowrap; }
+.hv2wx__wt { display: inline-flex; align-items: center; gap: 2px; }
+.hv2wx__t { font-size: 12.5px; font-weight: 800; color: #10233d; }
+.hv2wx__msg { margin: 0; padding: 8px 0; font-size: 13.5px; color: #4b5d76; }
+.hv2wx__ask { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: #eef4fd; border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; color: #10233d; }
 .hv2wx__ask b { display: block; font-size: 15px; } .hv2wx__ask small { display: block; margin-top: 2px; font-size: 12.5px; color: #4b5d76; }
-@media (max-width: 360px) { .hv2wx__temp { font-size: 30px; } }

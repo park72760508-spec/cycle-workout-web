@@ -171,26 +171,25 @@
     var aq = S.aq || {};
     var rk = rep ? ({ '맑음': 'sun', '구름많음': 'part', '흐림': 'cloud', '비': 'rain', '눈': 'snow' }[rep.label] || 'sun') : null;
     var nk = kindOf(s, kstNow().getHours()) || rk;
-    function chip(name, g) {
-      return '<span class="hv2wx__chip' + (g ? ' hv2wx__chip--' + g[1] : '') + '"><i></i>' + name + '<b>' + (g ? g[0] : '-') + '</b></span>';
+    function chip(name, g, v) {
+      var t = esc(name + ' ' + (g ? g[0] : '정보 없음'));
+      return '<span class="hv2wx__chip' + (g ? ' hv2wx__chip--' + g[1] : '') + '" title="' + t + '" aria-label="' + t + '">' + name + '<i></i></span>';
     }
     if (S.wx && S.wx.length && nk) {
       var first = true;
       var bk = rk === 'sun' && nk === 'moon' ? 'moon' : (rk || nk);
-      W = '<div class="hv2wx__top">' + ico(bk, 48) +
-        '<div class="hv2wx__main"><b class="hv2wx__temp">' + (tNow != null ? Math.round(tNow) + '°' : '-') + '</b>' +
-        '<span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span></div>' +
-        (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') + '</div>' +
-        '<div class="hv2wx__air">' + chip('미세', pm10Grade(aq.pm10)) + chip('초미세', pm25Grade(aq.pm25)) + chip('자외선', uvGrade(aq.uv)) + '</div>' +
+      W = '<div class="hv2wx__top">' + ico(bk, 40) + '<b class="hv2wx__temp">' + (tNow != null ? Math.round(tNow) + '°' : '-') + '</b>' +
+        '<div class="hv2wx__main"><div class="hv2wx__l1"><span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span>' +
+        '<span class="hv2wx__air">' + chip('미세', pm10Grade(aq.pm10)) + chip('초미세', pm25Grade(aq.pm25)) + chip('자외선', uvGrade(aq.uv)) + '</span></div>' +
+        (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') + '</div></div>' +
         '<div class="hv2wx__hours" role="list" aria-label="시간대별 날씨">' + slots().map(function (c, idx) {
           var it = c.it, k = kindOf(it, c.hour), lbl = c.hour + '시';
           if (c.tomorrow && first) { first = false; lbl = '내일 ' + lbl; }
           return '<div class="hv2wx__cell' + (idx === 0 ? ' is-now' : '') + '" role="listitem"><span class="hv2wx__h">' + lbl + '</span>' +
-            (k ? ico(k, 30) : '<span class="hv2wx__ic" style="--s:30px"></span>') +
-            '<span class="hv2wx__t">' + (it && it.tempC != null ? Math.round(it.tempC) + '°' : '-') + '</span></div>';
+            '<span class="hv2wx__wt">' + (k ? ico(k, 20) : '') + '<span class="hv2wx__t">' + (it && it.tempC != null ? Math.round(it.tempC) + '°' : '-') + '</span></span></div>';
         }).join('') + '</div>';
     } else if (S.loc === 'ask') {
-      W = '<button type="button" class="hv2wx__ask" data-hv="wxloc">' + ico('sun', 40) + '<span><b>우리 동네 날씨 보기</b><small>위치를 허용하면 지금 날씨와 미세먼지를 알려 드려요</small></span></button>';
+      W = '<button type="button" class="hv2wx__ask" data-hv="wxloc">' + ico('sun', 36) + '<span><b>우리 동네 날씨 보기</b><small>위치를 허용하면 지금 날씨와 미세먼지를 알려 드려요</small></span></button>';
     } else if (S.loc === 'denied' || S.wxErr) {
       W = '<p class="hv2wx__msg">' + (S.wxErr ? '날씨 정보를 불러올 수 없어요' : '위치 권한이 꺼져 있어 날씨를 보여 드릴 수 없어요') + '</p>';
     } else {
