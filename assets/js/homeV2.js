@@ -38,6 +38,7 @@
     RUN: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="2"/><path d="M12 9l-3 3 3 3-1 5M12 9l4 2 3-1M9 12l-4 1M12.5 15l3 2 .5 3"/></svg>'
   };
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
+  var CAT_AGE = { Assoluto: '선수부', Bianco: '30대 이하', Rosa: '40대', Infinito: '50대', Leggenda: '60대 이상' };
   var gc = null, gcAt = 0, gcRun = null, gcRunAt = 0;
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
@@ -180,7 +181,7 @@
     if (g) {
       var chi = function (n) { return n > 0 ? '<i class="up">▲' + n + '</i>' : n < 0 ? '<i class="down">▼' + (-n) + '</i>' : ''; };
       rankCard += '<h3 class="hv2__subh">종합 순위</h3><button type="button" class="hv2__rank hv2__rank--me" data-hv="ranking"><strong>' + g.rank + '<small>위</small></strong>' + chi(g.chg) +
-        '<div><b>종합 점수 ' + (Math.round(g.score * 10) / 10) + ' / ' + (run ? 600 : 100) + '점</b>' + (g.catRank ? '<span>' + esc(g.cat || '카테고리') + ' 부문 ' + g.catRank + '위 ' + chi(g.catChg) + '</span>' : '') + '</div></button>';
+        '<div><b>종합 점수 ' + (Math.round(g.score * 10) / 10) + ' / ' + (run ? 600 : 100) + '점</b>' + (g.catRank ? '<span>' + esc(g.cat ? g.cat + (CAT_AGE[g.cat] ? '(' + CAT_AGE[g.cat] + ')' : '') : '카테고리') + ' 부문 ' + g.catRank + '위 ' + chi(g.catChg) + '</span>' : '') + '</div></button>';
     }
     rankCard += '</section>';
     var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">전체 보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
