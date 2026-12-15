@@ -4240,9 +4240,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261215hv24" />
-  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261215hv24" />
-  <link rel="stylesheet" href="assets/css/homeV2.css?v=20261215hv24" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261215hv25" />
+  <link rel="stylesheet" href="assets/css/communityHub.css?v=20261215hv25" />
+  <link rel="stylesheet" href="assets/css/homeV2.css?v=20261215hv25" />
   <link rel="stylesheet" href="assets/css/rollerRaceMobile.css?v=20261115rrm18" />
   <link rel="stylesheet" href="assets/css/running-ranking-group-tab.css?v=20260809crewMemberLoadingSpinner1" />
   <link rel="stylesheet" href="assets/css/run-journal-screen.css?v=20261205gtab" />
@@ -4689,7 +4689,7 @@
 
   <!-- 조기 부트: app.js 로드 전 로고(스플래시) → 인증 화면 (Android WebView HTML 파싱 대기 제거) -->
   <script src="assets/js/stelvioBootEarly.js"></script>
-  <script src="assets/js/sportCategoryRoutes.js?v=20261215hv24"></script>
+  <script src="assets/js/sportCategoryRoutes.js?v=20261215hv25"></script>
 
   <!-- Performance Dashboard Dependencies: 조기 부트 이후 로드 → 인증 화면 노출 우선 -->
   <script>
@@ -5388,7 +5388,7 @@
       <button type="button" data-hv="tab-home" aria-current="page"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>홈</button>
       <button type="button" id="hv2TabClub" data-hv="club"><span aria-hidden="true"><span class="hv2__clubico"></span></span>클럽</button>
       <button type="button" class="is-start" data-hv="tab-start" aria-label="시작하기"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i>시작</button>
-      <button type="button" data-hv="plaza"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>광장</button>
+      <button type="button" data-hv="plaza"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>라운지</button>
       <button type="button" data-hv="tab-me"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span>MY</button>
     </nav>
     <div id="homeV2Sheet" class="hv2__sheet"></div>
@@ -5413,9 +5413,9 @@
                 <i class="sport-category-tile__icon sport-category-tile__icon--route" aria-hidden="true"></i>
                 <b class="sport-category-tile__label">루트맵</b>
               </button>
-              <button type="button" id="btnGoToMarketFromCategory" class="btn btn-device basecamp-btn sport-category-tile sport-category-tile--market" style="display:none;" onclick="if(typeof openCommunityHub==='function')openCommunityHub();else if(typeof navigateToMarketLand==='function')navigateToMarketLand();else if(typeof showScreen==='function')showScreen('marketHomeScreen');" aria-label="광장으로 이동하기">
+              <button type="button" id="btnGoToMarketFromCategory" class="btn btn-device basecamp-btn sport-category-tile sport-category-tile--market" style="display:none;" onclick="if(typeof openCommunityHub==='function')openCommunityHub();else if(typeof navigateToMarketLand==='function')navigateToMarketLand();else if(typeof showScreen==='function')showScreen('marketHomeScreen');" aria-label="라운지으로 이동하기">
                 <i class="sport-category-tile__icon sport-category-tile__icon--community" aria-hidden="true"></i>
-                <b class="sport-category-tile__label">광장</b>
+                <b class="sport-category-tile__label">라운지</b>
               </button>
             </div>
             <div id="categoryAuthBar">
@@ -5672,7 +5672,7 @@
   <!-- 제휴사 화면 (React AffiliateApp) -->
   <div id="affiliateScreen" class="screen affiliate-screen-root" style="display: none;">
     <div id="affiliate-react-root" class="affiliate-react-root" aria-live="polite"></div>
-    <nav id="chNavRootAff" class="open-riding-bottom-glass-nav" role="navigation" aria-label="광장 메뉴"><div class="open-riding-bottom-glass-nav__pill"><div class="open-riding-bottom-glass-nav__pill-bg" aria-hidden="true"></div><div class="open-riding-bottom-glass-nav__pill-surface"><div class="open-riding-bottom-glass-nav__inner" id="chLoungeAff"></div></div></div></nav>
+    <nav id="chNavRootAff" class="open-riding-bottom-glass-nav" role="navigation" aria-label="라운지 메뉴"><div class="open-riding-bottom-glass-nav__pill"><div class="open-riding-bottom-glass-nav__pill-bg" aria-hidden="true"></div><div class="open-riding-bottom-glass-nav__pill-surface"><div class="open-riding-bottom-glass-nav__inner" id="chLoungeAff"></div></div></div></nav>
   </div>
 
   <!-- 대회(러닝 대회 선착순 신청) 화면 -->
@@ -46309,11 +46309,11 @@ Output Format (JSON Only - 반드시 유효한 JSON 형식으로 응답):
   <script defer src="assets/js/competition/competitionApplicationForm.js?v=refund-policy-section-20260818a"></script>
   <script src="assets/js/basecampIconWatchdog.js?v=20260820-4screens"></script>
   <script defer src="assets/js/competition/competitionScreen.js?v=20261213navc"></script>
-  <script defer src="assets/js/market/marketScreen.js?v=20261215hv24"></script>
+  <script defer src="assets/js/market/marketScreen.js?v=20261215hv25"></script>
   <script defer src="assets/js/screenBack.js?v=20261213back"></script>
-  <script defer src="assets/js/community/krSidoMap.js?v=20261215hv24"></script>
-  <script defer src="assets/js/community/communityHub.js?v=20261215hv24"></script>
-  <script defer src="assets/js/homeV2.js?v=20261215hv24"></script>
+  <script defer src="assets/js/community/krSidoMap.js?v=20261215hv25"></script>
+  <script defer src="assets/js/community/communityHub.js?v=20261215hv25"></script>
+  <script defer src="assets/js/homeV2.js?v=20261215hv25"></script>
   <script>
   (function() {
     function wrapShowScreenForAuthRemember() {

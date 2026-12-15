@@ -730,7 +730,11 @@
   }
 
   var NAV_LABEL = { affiliate: '제휴/할인' };
+  // 하단 네비: 홈 + 루트맵·대회·중고랜드·제휴(CYCLE/RUN 은 상단 탭으로 이동)
+  var NAV_TABS = [{ id: 'home', cls: 'home', label: '홈' }].concat(TABS.filter(function (t) { return t.id !== 'cycle' && t.id !== 'run'; }));
+  function goHome() { if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen'); }
   function navHtml(t, activeId) {
+    if (t.id === 'home') return '<div class="open-riding-bottom-glass-nav__slot"><button type="button" class="open-riding-bottom-glass-nav__btn" data-tab="home" aria-label="홈으로 이동"><svg class="open-riding-bottom-glass-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span class="open-riding-bottom-glass-nav__label">홈</span></button></div>';
     var on = t.id === (activeId || state.tab);
     var art = t.img
       ? '<img class="open-riding-bottom-glass-nav__friend-img block object-contain" src="' + t.img + '" alt="" width="22" height="22" decoding="async" />'
@@ -748,11 +752,11 @@
       '<div class="ch-wrap">' +
         '<div class="ch-top"><button type="button" class="ch-back" id="chBack" aria-label="뒤로 가기">' +
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-          '<h1 class="ch-title">광장</h1><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
+          '<h1 class="ch-title">라운지</h1><div class="ch-seg" id="chSeg" role="tablist" aria-label="종목" data-s=""><i class="ch-seg__thumb" aria-hidden="true"></i><button type="button" role="tab" data-sport="cycle">CYCLE</button><button type="button" role="tab" data-sport="run">RUN</button></div><button type="button" class="ch-link ch-admin" id="chAdmin" hidden>신고 관리</button></div>' +
         '<p class="ch-lede">라이더와 러너의 모든 이야기를 나누는 곳</p>' +
         '<div id="chBody"></div>' +
       '</div>' +
-      '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="광장 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
+      '<nav id="chNavRoot" class="open-riding-bottom-glass-nav" role="navigation" aria-label="라운지 메뉴"><div class="open-riding-bottom-glass-nav__pill">' +
         '<div class="open-riding-bottom-glass-nav__pill-bg" aria-hidden="true"></div>' +
         '<div class="open-riding-bottom-glass-nav__pill-surface"><div class="open-riding-bottom-glass-nav__inner" id="chLounge"></div></div></div></nav>' +
       '<button type="button" class="ch-fab" id="chFab">＋ 글쓰기</button>';
@@ -761,9 +765,17 @@
     $('chBack').addEventListener('click', function () {
       if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen');
     });
+    $('chSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sport]');
+      if (!b) return;
+      state.tab = b.dataset.sport; state.sub = ''; state.openCourse = null;
+      renderLounge();
+      renderBody();
+    });
     $('chLounge').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]');
       if (!b) return;
+      if (b.dataset.tab === 'home') { goHome(); return; }
       state.tab = b.dataset.tab; // 메뉴는 항상 하나가 선택된 상태(다시 눌러도 해제되지 않음)
       state.sub = ''; state.openCourse = null;
       renderLounge();
@@ -822,7 +834,7 @@
         rpc('fn_race_alarm_toggle', { p_race_id: Number(a.dataset.id) }).then(function (r) {
           if (!r || !r.success) { toast((r && r.error) || '알림을 바꾸지 못했어요.'); return; }
           (state.cache.races || []).forEach(function (x) { if (String(x.id) === a.dataset.id) x.alarm = r.alarm; });
-          toast(r.alarm ? '접수가 시작되면 광장에서 알려 드릴게요' : '알림을 껐어요');
+          toast(r.alarm ? '접수가 시작되면 라운지에서 알려 드릴게요' : '알림을 껐어요');
           renderBody();
         }).catch(function () { toast('알림을 바꾸지 못했어요.'); }).then(function () { a.disabled = false; });
       } else if (a.dataset.act === 'due-close') {
@@ -890,7 +902,12 @@
   }
 
   function renderLounge() {
-    $('chLounge').innerHTML = TABS.map(function (t) { return navHtml(t); }).join('');
+    $('chLounge').innerHTML = NAV_TABS.map(function (t) { return navHtml(t); }).join('');
+    var sg = $('chSeg');
+    if (sg) {
+      sg.dataset.s = state.tab === 'cycle' || state.tab === 'run' ? state.tab : ''; // 코스·대회 등 다른 메뉴에서는 선택 표시 없음
+      [].forEach.call(sg.querySelectorAll('[data-sport]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.sport === sg.dataset.s)); });
+    }
   }
 
   // ---- 코스: 목록(펼치기) · 지도 · 고도표 · 이미지 저장 ----
@@ -1496,7 +1513,7 @@
         box.innerHTML =
           '<div class="ch-ra__key' + (src.claude_key ? ' is-ok' : '') + '">' + (src.claude_key ? 'Claude 키 저장됨' : 'Claude 키가 없어요 — 루트맵 메뉴 \'API 인증키\'에서 Anthropic Claude 키를 저장해 주세요') + '</div>' +
           '<div class="ch-modrow"><b>게시 기준 할인율</b><div class="ch-ra__grid"><input class="ch-input ch-ra__in" id="chDaMin" type="number" min="1" max="90" value="' + src.min_pct + '" /></div>' +
-          '<small class="ch-ra__src">이 % 이상 할인된 품목만 광장에 보여요. 지금 게시 중 ' + (src.shown || 0) + '개</small>' +
+          '<small class="ch-ra__src">이 % 이상 할인된 품목만 라운지에 보여요. 지금 게시 중 ' + (src.shown || 0) + '개</small>' +
           '<button type="button" class="ch-btn ch-btn--sm" data-da="min">기준 저장</button></div>' +
           '<button type="button" class="ch-btn ch-btn--block" data-da="run">지금 수집하기</button>' +
           '<h3 class="ch-ra__h">수집 사이트</h3>' +
@@ -1792,10 +1809,11 @@
   (function initAffNav() {
     var box = $('chLoungeAff');
     if (!box) return;
-    box.innerHTML = TABS.map(function (t) { return navHtml(t, 'affiliate'); }).join('');
+    box.innerHTML = NAV_TABS.map(function (t) { return navHtml(t, 'affiliate'); }).join('');
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]');
       if (!b) return;
+      if (b.dataset.tab === 'home') { goHome(); return; }
       state.tab = b.dataset.tab; state.sub = ''; state.openCourse = null;
       window.openCommunityHub(b.dataset.tab);
     });

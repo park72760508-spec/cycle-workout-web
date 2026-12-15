@@ -127,14 +127,14 @@
         '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
-    var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">광장 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">광장 가기</button></div>' +
+    var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
       (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="plaza"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
     root.innerHTML =
       '<header class="hv2__top">' +
-      '<button type="button" class="hv2__ibtn" data-hv="plaza" aria-label="광장 새 소식">' + ic('M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0') + '</button>' +
+      '<button type="button" class="hv2__ibtn" data-hv="plaza" aria-label="라운지 새 소식">' + ic('M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0') + '</button>' +
       '<div class="hv2__tabwrap"><div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
       '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '"><span>CYCLE</span></button>' +
       '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '"><span>RUN</span></button></div>' +

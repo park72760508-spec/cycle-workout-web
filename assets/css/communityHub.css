@@ -822,3 +822,13 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 /* 코스 펼침 지도: 지도 위에서 손가락을 움직여도 화면이 스크롤되게(고도표와 동일) — 지도는 보기 전용 */
 .ch-kmap, .ch-kmap * { touch-action: pan-y !important; }
 .ch-kmap * { pointer-events: none !important; }
+
+/* 라운지 상단 종목 탭: 작고 단순한 알약 — 선택 칸이 미끄러진다 */
+.ch-top .ch-title { flex: 1; min-width: 0; }
+.ch-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 148px; height: 34px; padding: 3px; border-radius: 999px; background: #e3eaf6; flex-shrink: 0; }
+.ch-seg__thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px var(--ch-brand), 0 2px 6px rgba(47, 107, 255, .18); transition: transform .28s cubic-bezier(.2, .9, .25, 1.1), opacity .2s; }
+.ch-seg[data-s="run"] .ch-seg__thumb { transform: translateX(100%); }
+.ch-seg[data-s=""] .ch-seg__thumb { opacity: 0; }
+#communityHubScreen .ch-seg button { position: relative; z-index: 1; font-size: 12.5px; font-weight: 800; color: #7d8aa0; border-radius: 999px; }
+#communityHubScreen .ch-seg button[aria-selected="true"] { color: var(--ch-brand); }
+@media (prefers-reduced-motion: reduce) { .ch-seg__thumb { transition: none; } }
