@@ -176,7 +176,8 @@
     }
     if (S.wx && S.wx.length && nk) {
       var first = true;
-      W = '<div class="hv2wx__top">' + ico(nk, 48) +
+      var bk = rk === 'sun' && nk === 'moon' ? 'moon' : (rk || nk);
+      W = '<div class="hv2wx__top">' + ico(bk, 48) +
         '<div class="hv2wx__main"><b class="hv2wx__temp">' + (tNow != null ? Math.round(tNow) + '°' : '-') + '</b>' +
         '<span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span></div>' +
         (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') + '</div>' +
