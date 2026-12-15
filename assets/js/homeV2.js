@@ -155,12 +155,12 @@
   var sheetItems = {
     start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기'], ['transit', '실시간 대중교통 보기 (지하철·버스)']]],
     transit: ['실시간 대중교통', [['tsub', '지하철 노선 · 실시간 열차'], ['tbus', '주변 버스 노선 · 실시간 위치']]],
-    me: ['MY', [['club', '클럽 하우스'], ['moim', '라이딩 모임'], ['crew', '러닝 크루'], ['train', '워크아웃'], ['plan', '계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
+    me: ['MY', [['train', '워크아웃'], ['plan', '계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
   };
   function openSheet(kind) {
     var s = sheetItems[kind], el = $('homeV2Sheet'); if (!s || !el) return;
     // 관리자에게만: 구독(워크아웃·계획 아래), 접속 통계
-    if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 5).concat([['subscribe', '구독 (관리자)']], s[1].slice(5, 6), [['access', '접속 통계 (관리자)']], s[1].slice(6))];
+    if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 2).concat([['subscribe', '구독 (관리자)']], s[1].slice(2, 3), [['access', '접속 통계 (관리자)']], s[1].slice(3))];
     el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
