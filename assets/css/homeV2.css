@@ -1,7 +1,7 @@
 /* 메인 홈 2 (새 디자인) — 기존 #sportCategoryScreen 은 그대로 두고 별도 화면으로 구성 */
 #homeV2Screen { padding: 0 !important; background: #f4f7fb; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; color: #10233d; }
 #homeV2Screen.active { display: flex !important; flex-direction: column; height: var(--vvh, 100dvh); overflow: hidden; z-index: 1000; position: relative; }
-#homeV2Screen .hv2__scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, env(safe-area-inset-top, 0px)) 20px 24px; max-width: 460px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+#homeV2Screen .hv2__scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px 24px; max-width: 460px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 #homeV2Screen button, #homeV2Screen a { font-family: inherit; }
 #homeV2Screen button:focus-visible, #homeV2Screen a:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
 .hv2__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

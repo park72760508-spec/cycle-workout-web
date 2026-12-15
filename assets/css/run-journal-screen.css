@@ -527,7 +527,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + var(--stv-sat, env(safe-area-inset-top, 0px))) 12px calc(16px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   overscroll-behavior: contain;
   touch-action: none;
@@ -753,7 +753,7 @@ html.global-hub-glass-nav-active #runTrainingJournalScreen .journal-screen-conte
 html.global-hub-glass-nav-active #runTrainingJournalScreen .journal-bottom-sheet-overlay,
 html.global-hub-glass-nav-active #runTrainingJournalScreen .run-journal-detail-overlay,
 html.global-hub-glass-nav-active .run-journal-detail-overlay {
-  padding: calc(16px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-left, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
+  padding: calc(16px + var(--stv-sat, env(safe-area-inset-top, 0px))) max(8px, env(safe-area-inset-left, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
 }
 
 html.global-hub-glass-nav-active #runTrainingJournalScreen .journal-bottom-sheet,

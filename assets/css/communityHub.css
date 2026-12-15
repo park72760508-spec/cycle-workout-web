@@ -11,7 +11,7 @@
 :where(#communityHubScreen) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 #communityHubScreen :focus-visible { outline: 3px solid var(--ch-brand); outline-offset: 2px; border-radius: 10px; }
 
-.ch-top { display: flex; align-items: center; gap: 6px; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 4px; }
+.ch-top { display: flex; align-items: center; gap: 6px; padding: calc(10px + var(--stv-sat, env(safe-area-inset-top, 0px))) 0 4px; }
 .ch-back { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ch-ink); }
 .ch-back:active { background: rgba(15, 27, 45, .08); }
 .ch-title { font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
@@ -146,7 +146,7 @@
 .ch-fabmenu small { display: block; font-weight: 500; font-size: 12px; color: var(--ch-sub); }
 
 .ch-page { position: fixed; inset: 0; z-index: 99998; background: var(--ch-bg); overflow-y: auto; }
-.ch-page__bar { position: sticky; top: 0; z-index: 2; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 4px; background: rgba(245, 248, 252, .94); backdrop-filter: blur(8px); }
+.ch-page__bar { position: sticky; top: 0; z-index: 2; padding: calc(8px + var(--stv-sat, env(safe-area-inset-top, 0px))) 12px 4px; background: rgba(245, 248, 252, .94); backdrop-filter: blur(8px); }
 .ch-page__body { max-width: 520px; margin: 0 auto; padding: 4px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
 .ch-tags { display: flex; gap: 6px; }
 .ch-tag { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e3edff; color: #2f6bff; }

@@ -389,7 +389,7 @@ h1,h2,h3,h4 { font-weight: 600; }
   height: auto !important;
   touch-action: pan-y;
   overscroll-behavior-y: contain;
-  padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) !important;
   padding-bottom: 0 !important;
   box-sizing: border-box;
 }
@@ -649,7 +649,7 @@ body.run-dashboard-active .screen:not(#runDashboardScreen):not(#splashScreen) {
   overscroll-behavior-y: contain;
   overscroll-behavior: contain;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -682,7 +682,7 @@ body.run-dashboard-active .screen:not(#runDashboardScreen):not(#splashScreen) {
   overscroll-behavior-y: contain;
   overscroll-behavior: contain;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: 0 !important;
   box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -2795,7 +2795,7 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(16px, var(--stv-sat, env(safe-area-inset-top))) 16px max(16px, env(safe-area-inset-bottom));
   box-sizing: border-box;
   background: rgba(11, 13, 18, 0.72);
   backdrop-filter: blur(8px);
@@ -3332,7 +3332,7 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   height: var(--vvh, 100dvh) !important;
   overflow: hidden !important;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -3929,7 +3929,7 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
   background-attachment: fixed;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: 0 !important; /* 하단 패딩 영역 제거 */
   opacity: 1 !important;
   visibility: visible !important;
@@ -4137,7 +4137,7 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   touch-action: pan-y;
   overscroll-behavior-y: contain;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: 0 !important; /* 하단 패딩 영역 제거 */
   box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -9081,7 +9081,7 @@ button.stelvio-rank-avatar-btn:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(16px, var(--stv-sat, env(safe-area-inset-top))) 16px max(16px, env(safe-area-inset-bottom));
   box-sizing: border-box;
   background: rgba(11, 13, 18, 0.72);
   backdrop-filter: blur(8px);
@@ -9097,7 +9097,7 @@ button.stelvio-rank-avatar-btn:focus-visible {
   position: relative;
   pointer-events: auto;
   width: min(94vw, 372px);
-  max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100vh - 32px - var(--stv-sat, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
 }
 .stelvio-rank-avatar-zoom-close {
   position: absolute;
@@ -9293,7 +9293,7 @@ button.stelvio-rank-avatar-btn:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  padding: max(12px, var(--stv-sat, env(safe-area-inset-top))) 12px max(12px, env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .stelvio-profile-crop-modal.hidden {
@@ -9887,7 +9887,7 @@ tr.stelvio-dashboard-current-grade td:last-child {
   min-height: 100dvh !important;
   min-height: -webkit-fill-available !important;
   max-height: 100dvh !important;
-  padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) !important;
   padding-bottom: 0 !important;
   padding-left: max(4px, env(safe-area-inset-left, 0px)) !important;
   padding-right: max(4px, env(safe-area-inset-right, 0px)) !important;
@@ -11915,7 +11915,7 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
   top: 0;
   z-index: 100;
   flex-shrink: 0;
-  padding: max(12px, env(safe-area-inset-top, 0px)) 48px 12px;
+  padding: max(12px, var(--stv-sat, env(safe-area-inset-top, 0px))) 48px 12px;
   background: var(--bg-main);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -11926,7 +11926,7 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
   left: 0;
   right: 0;
   bottom: 100%;
-  height: max(20px, env(safe-area-inset-top, 0px));
+  height: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   background: var(--bg-main);
   pointer-events: none;
 }
@@ -12215,7 +12215,7 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
 #stravaSyncModal {
   overflow: hidden !important;
   overscroll-behavior: contain;
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px)) !important;
+  padding: max(16px, var(--stv-sat, env(safe-area-inset-top, 0px))) max(8px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px)) !important;
   align-items: flex-start !important;
   justify-content: center !important;
 }
@@ -12355,7 +12355,7 @@ html.is-android #trainingDetailModal .training-detail-body {
 @media (max-width: 768px) {
   /* 워크아웃 화면: 리스트 뷰 시 헤더 패딩만 조정 (sticky/배경은 공통 규칙 유지) */
   #workoutScreen .workout-screen-header.workout-screen-header--list-view {
-    padding: max(12px, env(safe-area-inset-top, 0px)) 16px 12px;
+    padding: max(12px, var(--stv-sat, env(safe-area-inset-top, 0px))) 16px 12px;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
@@ -16658,7 +16658,7 @@ html.global-hub-glass-nav-active #workoutScreen.screen.active .workout-view-cont
   min-height: 100vh;
   min-height: 100dvh;
   min-height: -webkit-fill-available;
-  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px)) 20px;
+  padding: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px max(20px, env(safe-area-inset-bottom, 0px)) 20px;
 }
 /* 인증 화면 활성 시: 뷰포트 고정 + 콘텐츠 블록 세로 중앙(JS가 display:block 넣어도 flex 유지) */
 #authScreen.active,
@@ -16682,7 +16682,7 @@ html.global-hub-glass-nav-active #workoutScreen.screen.active .workout-view-cont
   overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px)) 20px !important;
+  padding: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px max(20px, env(safe-area-inset-bottom, 0px)) 20px !important;
   box-sizing: border-box !important;
 }
 
@@ -27247,7 +27247,7 @@ line[id^="needle-"] {
 @media (max-width: 768px) {
   #trainingRoomScreen.active {
     padding: 10px 10px 0 10px !important;
-    padding-top: calc(10px + env(safe-area-inset-top)) !important;
+    padding-top: calc(10px + var(--stv-sat, env(safe-area-inset-top))) !important;
   }
 
   #trainingRoomScreen .connection-form-card {
@@ -27278,7 +27278,7 @@ line[id^="needle-"] {
 @media (max-width: 480px) {
   #trainingRoomScreen.active {
     padding: 8px 8px 0 8px !important;
-    padding-top: calc(8px + env(safe-area-inset-top)) !important;
+    padding-top: calc(8px + var(--stv-sat, env(safe-area-inset-top))) !important;
   }
 
   #trainingRoomScreen .connection-form-card {
@@ -29070,7 +29070,7 @@ html.global-hub-nav-over-subscribe #outdoorRideScreen.active {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
   background-attachment: fixed;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   z-index: 1000 !important;
 }
 #accessStatsScreen .access-stats-card-outer {
@@ -29638,7 +29638,7 @@ html.global-hub-glass-nav-ios-phone #affiliateScreen .open-riding-group-form-foo
   overflow: hidden !important;
   min-height: 100dvh !important;
   max-height: 100dvh !important;
-  padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) !important;
   padding-bottom: 0 !important;
   padding-left: max(4px, env(safe-area-inset-left, 0px)) !important;
   padding-right: max(4px, env(safe-area-inset-right, 0px)) !important;
@@ -30885,7 +30885,7 @@ body > #runningRankAvatarZoomBackdrop.stelvio-rank-avatar-zoom-backdrop {
   height: var(--vvh, 100dvh) !important;
   overflow: hidden !important;
   padding: 20px;
-  padding-top: max(20px, env(safe-area-inset-top, 0px));
+  padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -31122,7 +31122,7 @@ body > #runningRankAvatarZoomBackdrop.stelvio-rank-avatar-zoom-backdrop {
   max-height: 100dvh !important;
   /* 제목 위 여백이 다른 화면(20px 최소)보다 좁게 — 중고랜드는 뒤로가기 없는 목록형
      화면이라 더 컴팩트하게 시작해도 무방하다. */
-  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(8px, var(--stv-sat, env(safe-area-inset-top, 0px))) !important;
   padding-bottom: 0 !important;
   padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
   padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
@@ -33133,7 +33133,7 @@ html.market-glass-nav-ios-phone .market-detail-floating-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: max(14px, env(safe-area-inset-top, 0px)) 16px 14px 16px;
+  padding: max(14px, var(--stv-sat, env(safe-area-inset-top, 0px))) 16px 14px 16px;
   color: #fff;
   font-size: 15px;
   font-weight: 700;
@@ -39330,7 +39330,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 
 /* Live Training Session: 상단 여백 기준으로 하단 여백 동일 적용 (범용 .screen.active 규칙에서 제외했으므로 아래가 적용됨) */
 #bluetoothPlayerListScreen.active {
-  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-top, 0px)) 20px !important;
+  padding: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px !important;
   height: 100dvh !important;
   min-height: 0 !important;
   overflow: hidden !important;
@@ -40507,7 +40507,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 
 /* 2026-11-27 워크아웃 작성: 헤더(화면 대표 이미지)·하단 취소/저장 바 — 세그먼트 블럭의 원형 아이콘 언어로 통일 */
 #workoutBuilderScreen .workout-builder-header {
-  position: relative; padding: max(14px, env(safe-area-inset-top, 0px)) 56px 16px; margin-bottom: 14px;
+  position: relative; padding: max(14px, var(--stv-sat, env(safe-area-inset-top, 0px))) 56px 16px; margin-bottom: 14px;
   background: var(--bg-main); border-bottom: 0;
 }
 /* 하단 3px 구간 막대: 워밍업 → 인터벌 → 휴식 → 인터벌 → 쿨다운 (이 화면에서 만드는 것의 모양) */
@@ -40880,7 +40880,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 /* 그룹훈련 상단 줄 수직 중앙: 화면 공통 규칙의 위 여백(max(20px, safe-area)) 중 safe-area 를 뺀 몫을
    줄 위아래로 반씩 옮김 — 빨강 구분선 위치(전체 높이)는 그대로, 노치 영역은 침범하지 않음 */
 #bluetoothIndividualScreen.active .indiv-header {
-  --indiv-head-lift: calc(max(20px, env(safe-area-inset-top, 0px)) - env(safe-area-inset-top, 0px));
+  --indiv-head-lift: calc(max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))) - var(--stv-sat, env(safe-area-inset-top, 0px)));
   margin-top: calc(-1 * var(--indiv-head-lift));
   padding: calc(var(--indiv-head-lift) / 2) 0;
 }
@@ -40925,7 +40925,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 #outdoorRideScreen .outd-arr__go:disabled { background: #cbd5e1; }
 #outdoorRideScreen .outd-arr__tip { margin: 0; font-size: 11px; color: #64748b; text-align: center; }
 #outdoorRideScreen .outd-busrt__veh.is-sub, #outdoorRideScreen .outd-busrt__veh.is-bus { cursor: pointer; }
-.outd-arrchip { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 100300; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 6px 6px 6px 14px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.outd-arrchip { position: fixed; left: 50%; top: calc(var(--stv-sat, env(safe-area-inset-top, 0px)) + 8px); transform: translateX(-50%); z-index: 100300; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 6px 6px 6px 14px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .outd-arrchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .outd-arrchip button { flex: 0 0 auto; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.25); color: #fff; font-size: 13px; }
 .outd-arrbox { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.72); }
@@ -40940,7 +40940,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 
 /* 2026-12-07 코스맵 그리기 (assets/js/courseBuilder.js) */
 .cb { position: fixed; inset: 0; z-index: 100120; display: none; flex-direction: column; background: #f1f5f9; color: #0f172a; font-size: 14px; }
-.cb-top { display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top) + 6px) 8px 6px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.cb-top { display: flex; align-items: center; gap: 4px; padding: calc(var(--stv-sat, env(safe-area-inset-top)) + 6px) 8px 6px; background: #fff; border-bottom: 1px solid #e2e8f0; }
 .cb-top h2 { flex: 1; margin: 0 0 0 4px; font-size: 17px; font-weight: 800; }
 .cb-ic { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 20px; color: #0f172a; cursor: pointer; }
 .cb-ic:active { background: #f1f5f9; }
@@ -41040,7 +41040,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-pickhint { color: #00866a !important; font-weight: 800; }
 
 /* 2026-12-07 코스맵 그리기: 헤더 아이콘 버튼 + 코스 표시란 */
-.cb-top { gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; border-bottom: 0; }
+.cb-top { gap: 8px; padding: calc(var(--stv-sat, env(safe-area-inset-top)) + 8px) 12px 8px; border-bottom: 0; }
 .cb-top h2 { margin: 0; font-size: 17px; letter-spacing: -0.2px; }
 .cb-ic { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #0f172a; font-size: 0; cursor: pointer; transition: background-color .15s, color .15s, transform .1s; }
 .cb-ic:active:not(:disabled) { transform: scale(.92); background: #e2e8f0; }
@@ -41241,7 +41241,7 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .sl { position: fixed; inset: 0; z-index: 99990; background: #e9ecef; font-family: inherit; color: #16181d; --sl-ink: #16181d; --sl-sig: #ff4b2b; --sl-paper: #fbfaf7; }
 body.sl-open { overflow: hidden; }
 .sl__map { position: absolute; inset: 0; }
-.sl__top { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; align-items: center; gap: 8px; z-index: 5; pointer-events: none; }
+.sl__top { position: absolute; left: 10px; right: 10px; top: calc(var(--stv-sat, env(safe-area-inset-top, 0px)) + 10px); display: flex; align-items: center; gap: 8px; z-index: 5; pointer-events: none; }
 .sl__top > * { pointer-events: auto; }
 .sl__back { width: 42px; height: 42px; border-radius: 14px; border: 0; background: var(--sl-ink); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); cursor: pointer; flex: none; }
 .sl__ttl { flex: 1; min-width: 0; height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; border-radius: 14px; background: var(--sl-paper); box-shadow: 0 6px 18px rgba(0,0,0,.2); }
@@ -41251,7 +41251,7 @@ body.sl-open { overflow: hidden; }
 @keyframes slBlink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
 .sl__clock { flex: none; height: 30px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 10px; background: rgba(22,24,29,.86); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.sl__fab { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 62px); z-index: 5; }
+.sl__fab { position: absolute; right: 10px; top: calc(var(--stv-sat, env(safe-area-inset-top, 0px)) + 62px); z-index: 5; }
 .sl__fab button { width: 42px; height: 42px; border-radius: 14px; border: 0; background: var(--sl-paper); color: var(--sl-ink); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.24); cursor: pointer; }
 /* 12-11: Live 루트맵에서는 하단 네비게이션 바를 숨기고 그 자리에 참석자 목록 */
 .sl { --sl-nav: calc(8px + env(safe-area-inset-bottom, 0px)); }
@@ -41481,3 +41481,6 @@ body.sl-open #openRidingBottomGlassNavRoot, body.sl-open #globalHubBottomGlassNa
 /* 하단 허브 네비(홈·랭킹·기록·분석 4개): 네비 폭에 맞춰 균등 배치 */
 #globalHubBottomGlassNavRoot .global-hub-glass-nav-inner--scroll { width: 100% !important; }
 #globalHubBottomGlassNavRoot .global-hub-glass-nav-inner--scroll > .open-riding-bottom-glass-nav__slot { flex: 1 1 0%; }
+
+/* 안드로이드 앱(WebView): 네이티브가 이미 상단 안전영역을 비워 두므로 웹의 상단 안전영역은 0 으로(iOS 앱과 같은 여백) */
+html.is-app-android { --stv-sat: 0px; }
