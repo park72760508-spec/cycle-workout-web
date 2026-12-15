@@ -38,6 +38,7 @@
     RUN: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="2"/><path d="M12 9l-3 3 3 3-1 5M12 9l4 2 3-1M9 12l-4 1M12.5 15l3 2 .5 3"/></svg>'
   };
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
+  var gc = null, gcAt = 0;
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
   // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
@@ -84,6 +85,21 @@
       }
       week = { CYCLE: { now: sum(false, true), prev: sum(false, false) }, RUN: { now: sum(true, true), prev: sum(true, false) } };
     }).catch(function () { week = false; });
+  }
+  // 종합(GC) 순위: 랭킹보드 GC 탭과 같은 getPeakPowerRanking?duration=gc (공용 스냅샷 캐시를 탄다)
+  function loadGc() {
+    var uid = window.currentUser && window.currentUser.id;
+    if (!uid || Date.now() - gcAt < 300000) return Promise.resolve();
+    gcAt = Date.now();
+    var u = 'https://us-central1-stelvio-ai.cloudfunctions.net/getPeakPowerRanking?gender=all&duration=gc&period=monthly&gfVer=7' +
+      (typeof window.stelvioGetRankingReadSourceSync === 'function' ? '&readDb=' + encodeURIComponent(window.stelvioGetRankingReadSourceSync()) : '');
+    return fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+      var all = (d && d.byCategory && d.byCategory.Supremo) || (d && d.entries) || [];
+      var me = all.filter(function (x) { return String(x.userId) === String(uid); })[0];
+      if (!me) { gc = false; return; }
+      var cl = (d.byCategory && d.byCategory[me.ageCategory]) || [], cm = cl.filter(function (x) { return String(x.userId) === String(uid); })[0];
+      gc = { rank: me.rank, chg: Number(me.rankChange) || 0, score: Number(me.gcScore) || 0, cat: me.ageCategory, catRank: cm ? cm.rank : null, catChg: cm ? Number(cm.rankChange) || 0 : 0 };
+    }).catch(function () { gc = false; gcAt = 0; });
   }
   function loadSide() {
     rpc('fn_community_poll_today', {}).then(function (r) { poll = (r && r.poll) || false; render(); }).catch(function () { poll = false; });
@@ -140,6 +156,11 @@
     else {
       var ch = rank.chg > 0 ? '<i class="up">▲' + rank.chg + '</i>' : rank.chg < 0 ? '<i class="down">▼' + (-rank.chg) + '</i>' : '';
       rankCard += '<button type="button" class="hv2__rank hv2__rank--me" data-hv="top10"><strong>' + rank.rank + '<small>위</small></strong><div><b>내 ' + (rank.prev ? '지난주 ' : '이번 주 ') + 'TSS ' + (Math.round(rank.tss * 10) / 10) + '</b><span>눌러서 전체 순위 보기</span></div>' + ch + '</button>';
+    }
+    if (!run && gc) {
+      var chi = function (n) { return n > 0 ? '<i class="up">▲' + n + '</i>' : n < 0 ? '<i class="down">▼' + (-n) + '</i>' : ''; };
+      rankCard += '<h3 class="hv2__subh">종합 순위</h3><button type="button" class="hv2__rank hv2__rank--me" data-hv="ranking"><strong>' + gc.rank + '<small>위</small></strong>' + chi(gc.chg) +
+        '<div><b>종합 점수 ' + (Math.round(gc.score * 10) / 10) + ' / 100점</b>' + (gc.catRank ? '<span>' + esc(gc.cat || '카테고리') + ' 부문 ' + gc.catRank + '위 ' + chi(gc.catChg) + '</span>' : '') + '</div></button>';
     }
     rankCard += '</section>';
     var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">전체 보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
@@ -259,7 +280,7 @@
   function onShow() {
     bind(); closeSheet(); render(); loadMarketNoti();
     if (!loaded || week === false) { loaded = true; week = null; loadWeek().then(render); loadSide(); } else loadWeek().then(render);
-    rank = null; loadRank().then(render);
+    rank = null; loadRank().then(render); loadGc().then(render);
   }
 
   // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다. 다른 스크립트가 showScreen 을 다시 대입해도 항상 감싸지도록 setter 로 가로챈다.

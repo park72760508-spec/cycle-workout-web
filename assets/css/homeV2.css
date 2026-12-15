@@ -139,3 +139,5 @@
 .hv2__dot { position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #ff7a1a; border: 2px solid #f4f7fc; box-sizing: content-box; margin: -2px -2px 0 0; }
 .hv2__panel .hv2__noti { display: flex; align-items: center; justify-content: space-between; }
 .hv2__panel .hv2__noti b { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #ff7a1a; color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+
+.hv2__subh { margin: 14px 2px 2px; font-size: 14px; font-weight: 800; color: #10233d; }
