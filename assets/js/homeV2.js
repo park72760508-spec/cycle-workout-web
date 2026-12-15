@@ -185,7 +185,7 @@
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
     crew: function () { call('navigateToRunCrewFromBasecamp'); },
     club: function () { call('navigateToClubHouseFromBasecamp'); },
-    market: function () { call('navigateToMarketLand'); },
+    market: function () { window.__marketFromHub = false; call('navigateToMarketLand'); },
     train: function () { call('showScreen', 'workoutScreen'); setTimeout(function () { call('workoutViewInit'); }, 150); },
     plan: function () { call('showScreen', 'aiScheduleScreen'); setTimeout(function () { call('loadAIScheduleScreen'); }, 200); },
     subscribe: function () { call('openSubscribeOverlay'); },

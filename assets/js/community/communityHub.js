@@ -792,6 +792,7 @@
       var a = e.target.closest('[data-act]');
       if (!a) return;
       if (a.dataset.act === 'market') {
+        window.__marketFromHub = true;
         if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       } else if (a.dataset.act === 'course') {
         openCourse(a.dataset.id);
@@ -896,6 +897,7 @@
           rpc('fn_community_post_delete', { p_post_id: Number(a.dataset.id) }).then(function () { state.cache.feed = {}; renderBody(); });
         }
       } else if (a.dataset.act === 'item') {
+        window.__marketFromHub = true;
         if (typeof window.openMarketItemDetail === 'function') window.openMarketItemDetail(a.dataset.id);
         else if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       }

@@ -5552,8 +5552,9 @@
 
   window.marketNavGoHome = function () {
     syncMarketBottomNav(null);
-    if (typeof window.openCommunityHub === 'function') window.openCommunityHub();
-    else if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen');
+    window.__marketFromHub = false;
+    if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen'); // 홈 2 로 이동
+    else if (typeof window.openCommunityHub === 'function') window.openCommunityHub();
   };
   window.marketNavGoList = function () {
     window.navigateToMarketLand();
