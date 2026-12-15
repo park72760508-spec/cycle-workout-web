@@ -68,6 +68,35 @@
   }
   window.addEventListener('stelvio-badge-counts-updated', updateBell);
 
+  // 홈 2 날씨 카드: 루트맵 날씨와 같은 로직(outdoorWeather.js)을 펼친 상태로
+  var HW = null, wxLocAt = 0;
+  function wxReverse(lat, lng) { return typeof window.stelvioReverseRegion === 'function' ? window.stelvioReverseRegion(lat, lng) : Promise.reject(new Error('no reverse')); }
+  function wxUse(lat, lng) { HW.state.loc = ''; HW.update(lat, lng, wxReverse); HW.render(); }
+  function wxLocate(force) {
+    if (!loggedIn() || !window.createOutdoorWeather) return;
+    if (!HW) HW = window.createOutdoorWeather({ home: true, el: function () { return $('hv2Weather'); } });
+    HW.render();
+    var now = Date.now();
+    if (!force && now - wxLocAt < 120000) return;
+    var c = null; try { c = JSON.parse(localStorage.getItem('stelvio_home_ll') || 'null'); } catch (e) {}
+    if (c && now - c.t < 6 * 3600000) wxUse(c.lat, c.lng);
+    function ask() {
+      wxLocAt = Date.now();
+      if (!navigator.geolocation) { HW.state.loc = 'denied'; HW.render(); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var lat = p.coords.latitude, lng = p.coords.longitude;
+        try { localStorage.setItem('stelvio_home_ll', JSON.stringify({ lat: lat, lng: lng, t: Date.now() })); } catch (e) {}
+        wxUse(lat, lng);
+      }, function () { if (!HW.state.region) { HW.state.loc = 'denied'; HW.render(); } }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+    }
+    if (force || !navigator.permissions || !navigator.permissions.query) { ask(); return; }
+    navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
+      if (st.state === 'granted') ask();
+      else if (st.state === 'denied') { if (!HW.state.region) { HW.state.loc = 'denied'; HW.render(); } }
+      else if (!HW.state.region) { HW.state.loc = 'ask'; HW.render(); }
+    }, ask);
+  }
+
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function loadWeek() {
     var now = new Date(), dow = (now.getDay() + 6) % 7; // 월요일 시작
@@ -210,6 +239,7 @@
       '<button type="button" class="hv2__event" data-hv="event" aria-label="이벤트 안내 보기"><i aria-hidden="true"></i>이벤트</button></div>' +
       '<button type="button" class="hv2__avatar" data-hv="' + (li ? 'profile' : 'login') + '" aria-label="' + (li ? '내 프로필' : '로그인') + '"><img src="' + esc(avatarUrl()) + '" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"></button></header>' +
       (li ? '' : '<div class="hv2__login"><button type="button" data-hv="login">로그인</button></div>') +
+      '<section class="hv2__card hv2wx" id="hv2Weather" aria-label="오늘의 날씨"></section>' +
       '<section class="hv2__week" aria-label="이번 주"><h2>이번 주 ' + (run ? '러닝 거리' : '라이딩 TSS') + '</h2>' + statCard + '</section>' +
       '<div class="hv2__go"><button type="button" class="is-main" data-hv="outdoor"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="' + P.play + '"/></svg>' + (run ? '러닝 시작' : '라이딩 시작') + '</button>' +
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
@@ -218,6 +248,7 @@
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + courseCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
+    wxLocate(false);
   }
 
   var sheetItems = {
@@ -274,6 +305,7 @@
     nalert: function () { call('marketAlertKeywordSettingsGoBack'); },
     plaza: function () { call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     news: function (b) { var id = Number(b.dataset.id); if (id && typeof window.openCommunityThread === 'function') window.openCommunityThread(id, sport === 'RUN' ? 'run' : 'cycle'); else call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
+    wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
     rec: function () { var r = window.sportCategoryRoutes; if (r) { r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); r.openJournalForActiveSport(); } },

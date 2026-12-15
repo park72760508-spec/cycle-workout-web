@@ -7416,6 +7416,7 @@
         .catch(function () { return { sido: '', sigungu: '', address: '' }; });
     });
   }
+  window.stelvioReverseRegion = reverseRegion; // 홈 2 날씨 카드도 같은 지역 변환을 쓴다
   /**
    * 지도에서 찍은 점의 대표 이름(2026-12-08, 코스맵 그리기). 가까운 지하철역 → 관광명소·문화시설·공원 → 도로명/동·리 순.
    * 카카오 장소(반경 안에서 가장 가까운 것), 안 되면 OSM. 못 찾으면 '' 를 돌려준다(오류 없음).

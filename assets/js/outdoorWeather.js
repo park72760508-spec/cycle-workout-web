@@ -16,15 +16,17 @@
   var MOVE_M = 3000;
   var NOW_URL = 'https://api.open-meteo.com/v1/forecast'; // 현재 기온(2026-10-28)
 
+  /** 루트맵 카드와 홈 2 카드가 같은 조회·계산 로직을 각자 상태로 쓰도록 인스턴스를 만든다 */
+  function make(cfg) {
   var S = {
     region: '', label: '', regionLL: null, regionAt: 0, regionBusy: false,
     wx: null, wx2: null, wxDate: '', wxAt: 0, wxBusy: false, wxErr: false,
     aq: null, aqLL: null, aqAt: 0, aqBusy: false,
     tempNow: null,
-    collapsed: true // 기본은 접힌 상태(루트맵을 열 때마다 접힘으로 시작)
+    collapsed: cfg.home ? false : true // 기본은 접힌 상태(루트맵을 열 때마다 접힘으로 시작)
   };
 
-  function el() { return document.getElementById('outdWeather'); }
+  function el() { return cfg.el(); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function kstNow() { var d = new Date(); return new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000); }
   function kstYmd() { var k = kstNow(); return k.getFullYear() + '-' + String(k.getMonth() + 1).padStart(2, '0') + '-' + String(k.getDate()).padStart(2, '0'); }
@@ -116,6 +118,7 @@
   function render() {
     var box = el();
     if (!box) return;
+    if (cfg.home) { renderHome(box); return; }
     box.className = 'outd-wx' + (S.collapsed ? ' is-collapsed' : '');
     var s = nowSlot();
     var rep = representative();
@@ -159,6 +162,43 @@
     box.setAttribute('aria-label', '오늘의 날씨 ' + place);
     fitHead(box);
     if (typeof window.__outdPlaceExpStats === 'function') window.__outdPlaceExpStats(); // 지도 크게 보기: 속도·거리 표시를 카드 아래로
+  }
+
+  function renderHome(box) {
+    var W = '', s = nowSlot(), rep = representative(), curH = curSlotHour();
+    var tNow = s && s.tempC != null ? s.tempC : S.tempNow;
+    var place = S.label ? esc(S.label) : '';
+    var aq = S.aq || {};
+    var rk = rep ? ({ '맑음': 'sun', '구름많음': 'part', '흐림': 'cloud', '비': 'rain', '눈': 'snow' }[rep.label] || 'sun') : null;
+    var nk = kindOf(s, kstNow().getHours()) || rk;
+    function chip(name, g) {
+      return '<span class="hv2wx__chip' + (g ? ' hv2wx__chip--' + g[1] : '') + '"><i></i>' + name + '<b>' + (g ? g[0] : '-') + '</b></span>';
+    }
+    if (S.wx && S.wx.length && nk) {
+      var first = true;
+      W = '<div class="hv2wx__top">' + ico(nk, 48) +
+        '<div class="hv2wx__main"><b class="hv2wx__temp">' + (tNow != null ? Math.round(tNow) + '°' : '-') + '</b>' +
+        '<span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span></div>' +
+        (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') + '</div>' +
+        '<div class="hv2wx__air">' + chip('미세', pm10Grade(aq.pm10)) + chip('초미세', pm25Grade(aq.pm25)) + chip('자외선', uvGrade(aq.uv)) + '</div>' +
+        '<div class="hv2wx__hours" role="list" aria-label="시간대별 날씨">' + slots().map(function (c, idx) {
+          var it = c.it, k = kindOf(it, c.hour), lbl = c.hour + '시';
+          if (c.tomorrow && first) { first = false; lbl = '내일 ' + lbl; }
+          return '<div class="hv2wx__cell' + (idx === 0 ? ' is-now' : '') + '" role="listitem"><span class="hv2wx__h">' + lbl + '</span>' +
+            (k ? ico(k, 30) : '<span class="hv2wx__ic" style="--s:30px"></span>') +
+            '<span class="hv2wx__t">' + (it && it.tempC != null ? Math.round(it.tempC) + '°' : '-') + '</span></div>';
+        }).join('') + '</div>';
+    } else if (S.loc === 'ask') {
+      W = '<button type="button" class="hv2wx__ask" data-hv="wxloc">' + ico('sun', 40) + '<span><b>우리 동네 날씨 보기</b><small>위치를 허용하면 지금 날씨와 미세먼지를 알려 드려요</small></span></button>';
+    } else if (S.loc === 'denied' || S.wxErr) {
+      W = '<p class="hv2wx__msg">' + (S.wxErr ? '날씨 정보를 불러올 수 없어요' : '위치 권한이 꺼져 있어 날씨를 보여 드릴 수 없어요') + '</p>';
+    } else {
+      W = '<p class="hv2wx__msg">' + (S.region ? '날씨 불러오는 중…' : '현재 위치를 확인하고 있어요') + '</p>';
+    }
+    var oldH = box.querySelector('.hv2wx__hours'), keepX = oldH && box.getAttribute('data-slot') === String(curH) ? oldH.scrollLeft : 0;
+    box.innerHTML = W;
+    box.setAttribute('data-slot', String(curH));
+    var nh = box.querySelector('.hv2wx__hours'); if (nh && keepX) nh.scrollLeft = keepX;
   }
 
   /*
@@ -255,5 +295,35 @@
   /** 루트맵을 열 때 — 기본(접힌 상태)으로 시작 */
   function resetView() { S.collapsed = true; render(); }
 
-  window.OutdoorWeather = { update: update, render: render, toggle: toggle, resetView: resetView, fit: fitHead };
+  return { update: update, render: render, toggle: toggle, resetView: resetView, fit: fitHead, state: S, ask: cfg.ask };
+  }
+
+  // ---- 홈 2 카드: 같은 데이터, 홈 2 톤의 단순한 선 아이콘 ----
+  var IC = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    part: '<circle cx="9" cy="9" r="3"/><path d="M9 3v1.5M3 9h1.5M4.8 4.8l1 1M13.2 4.8l-1 1"/><path d="M8 19h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.3 1.5A2.8 2.8 0 0 0 8 19z"/>',
+    cloud: '<path d="M7 19h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.6A3.3 3.3 0 0 0 7 19z"/>',
+    rain: '<path d="M7 15h10a3.8 3.8 0 0 0 .4-7.6 5.3 5.3 0 0 0-10.1 1.5A3.1 3.1 0 0 0 7 15z"/><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>',
+    snow: '<path d="M7 14h10a3.8 3.8 0 0 0 .4-7.6 5.3 5.3 0 0 0-10.1 1.5A3.1 3.1 0 0 0 7 14z"/><path d="M9 18h.01M13 19.5h.01M17 18h.01M11 22h.01M15 22h.01"/>'
+  };
+  var TONE = { sun: 'a', moon: 'n', part: 'a', cloud: 'c', rain: 'b', snow: 'b' };
+  function kindOf(it, hour) {
+    if (!it) return null;
+    var pty = Number(it.pty || 0), sky = Number(it.sky || 0), ic = String(it.icon || '');
+    if (pty === 3 || /❄|🌨/.test(ic)) return 'snow';
+    if (pty > 0 || /🌧|🌦|⛈|☔/.test(ic)) return 'rain';
+    if (sky === 4 || (/☁/.test(ic) && !/⛅|🌤|🌥/.test(ic))) return 'cloud';
+    if (sky === 3 || /⛅|🌤|🌥/.test(ic)) return 'part';
+    return hour != null && (hour >= 19 || hour < 6) ? 'moon' : 'sun';
+  }
+  function ico(kind, size) {
+    return '<span class="hv2wx__ic hv2wx__ic--' + (TONE[kind] || 'c') + '" style="--s:' + size + 'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[kind] + '</svg></span>';
+  }
+  var LABEL = { sun: '맑음', moon: '맑음', part: '구름많음', cloud: '흐림', rain: '비', snow: '눈' };
+
+  function make2(cfg) { return make(cfg); }
+  window.createOutdoorWeather = make2;
+  window.OutdoorWeather = make({ el: function () { return document.getElementById('outdWeather'); } });
+  window.__outdWeatherHome = { ico: ico, kindOf: kindOf, label: LABEL };
 })();
