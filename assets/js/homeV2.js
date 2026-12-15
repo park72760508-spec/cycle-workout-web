@@ -173,7 +173,7 @@
       (run ? '<button type="button" class="is-sub" data-hv="crew">' + ic(P.crew) + '러닝 크루</button>' : '<button type="button" class="is-sub" data-hv="indoor">' + ic(P.indoor) + '인도어 훈련</button>') + '</div>' +
       '<nav class="hv2__quick" aria-label="바로가기">' +
       [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market'],
-        ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴사', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
+        ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + courseCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
   }
