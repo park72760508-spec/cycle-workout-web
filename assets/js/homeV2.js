@@ -181,7 +181,7 @@
   var sheetItems = {
     start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기'], ['transit', '실시간 대중교통 보기 (지하철·버스)']]],
     transit: ['실시간 대중교통', [['tsub', '지하철 노선 · 실시간 열차'], ['tbus', '주변 버스 노선 · 실시간 위치']]],
-    me: ['MY', [['train', '워크아웃'], ['plan', '계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
+    me: ['MY', [['train', '워크아웃'], ['plan', '훈련계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
   };
   function openSheet(kind) {
     var s = sheetItems[kind], el = $('homeV2Sheet'); if (!s || !el) return;

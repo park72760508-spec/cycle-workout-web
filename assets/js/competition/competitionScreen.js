@@ -781,7 +781,8 @@
     var t = e.target.closest && e.target.closest('#competitionScreen [data-comp-sport], #competitionBackBtn');
     if (!t) return;
     if (t.id === 'competitionBackBtn') {
-      if (window.__compFromHub && typeof window.openCommunityHub === 'function') { window.__compFromHub = false; window.openCommunityHub(); return; }
+      if (window.__compFromHub && typeof window.openCommunityHub === 'function') { window.__compFromHub = false; window.openCommunityHub('comp'); return; }
+      if (typeof window.stelvioHomeV2On === 'function' && window.stelvioHomeV2On() && typeof window.showScreen === 'function') { window.showScreen('sportCategoryScreen'); return; }
       if (getActiveCompetitionCategory() === 'RUN' && typeof window.enterRunBasecamp === 'function') window.enterRunBasecamp();
       else if (typeof window.enterCycleBasecamp === 'function') window.enterCycleBasecamp();
       return;
