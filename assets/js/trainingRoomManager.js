@@ -4184,13 +4184,13 @@ function initializeTrainingRoomScreen() {
       // 뒤로 가기 버튼 찾기 (다양한 선택자 시도)
       let backButton = trainingRoomScreen.querySelector('.connection-exit-container .btn-exit-inline');
       if (!backButton) {
-        backButton = trainingRoomScreen.querySelector('button.btn-exit-inline[onclick*="basecampScreen"]');
+        backButton = trainingRoomScreen.querySelector('button.btn-exit-inline');
       }
       if (!backButton) {
         // onclick 속성으로 찾기
         const allButtons = trainingRoomScreen.querySelectorAll('.connection-exit-container button');
         backButton = Array.from(allButtons).find(btn => 
-          btn.getAttribute('onclick') && btn.getAttribute('onclick').includes('basecampScreen')
+          btn.getAttribute('onclick') && /basecampScreen|indoorTrainingSubScreen/.test(btn.getAttribute('onclick'))
         );
       }
       
@@ -4205,7 +4205,7 @@ function initializeTrainingRoomScreen() {
           e.stopPropagation();
           e.preventDefault();
           if (typeof showScreen === 'function') {
-            showScreen('basecampScreen');
+            showScreen('indoorTrainingSubScreen');
           }
         };
         backButton.addEventListener('touchend', backButtonTouchHandler, { passive: false });

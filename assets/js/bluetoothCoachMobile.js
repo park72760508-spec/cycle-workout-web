@@ -1171,9 +1171,9 @@
       ? '훈련이 진행 중입니다. Coach 화면을 종료하시겠습니까?'
       : 'Coach 화면을 종료하시겠습니까?';
     var run = function () {
-      // 종료 → CYCLE 베이스캠프
-      if (typeof window.enterCycleBasecamp === 'function') window.enterCycleBasecamp();
-      else if (typeof window.showScreen === 'function') window.showScreen('basecampScreen');
+      // 종료 → 인도어 훈련 화면
+      if (typeof window.showScreen === 'function') window.showScreen('indoorTrainingSubScreen');
+      else if (typeof window.enterCycleBasecamp === 'function') window.enterCycleBasecamp();
     };
     if (typeof window.showStelvioExitConfirmPopup === 'function') {
       window.showStelvioExitConfirmPopup(run, { message: msg, cancelText: '취소', okText: '종료' });

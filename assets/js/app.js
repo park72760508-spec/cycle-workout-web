@@ -5346,10 +5346,10 @@ document.addEventListener("DOMContentLoaded", () => {
       e.stopPropagation();
       if (typeof showStelvioExitConfirmPopup === 'function') {
         showStelvioExitConfirmPopup(function() {
-          if (typeof showScreen === 'function') showScreen('basecampScreen');
+          if (typeof showScreen === 'function') showScreen('indoorTrainingSubScreen');
         });
       } else if (typeof showScreen === 'function') {
-        showScreen('basecampScreen');
+        showScreen('indoorTrainingSubScreen');
       }
     });
   }
@@ -17372,10 +17372,10 @@ async function startMobileDashboard() {
         e.stopPropagation();
         if (typeof showStelvioExitConfirmPopup === 'function') {
           showStelvioExitConfirmPopup(function() {
-            if (typeof showScreen === 'function') showScreen('basecampScreen');
+            if (typeof showScreen === 'function') showScreen('indoorTrainingSubScreen');
           });
         } else if (typeof showScreen === 'function') {
-          showScreen('basecampScreen');
+          showScreen('indoorTrainingSubScreen');
         }
       };
     }

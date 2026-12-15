@@ -5585,6 +5585,7 @@ function exitBluetoothIndividualTraining() {
         if (typeof window.wakeLockControl !== 'undefined' && typeof window.wakeLockControl.release === 'function') {
             window.wakeLockControl.release();
         }
+        if (typeof window.showScreen === 'function' && document.getElementById('indoorTrainingSubScreen')) { window.showScreen('indoorTrainingSubScreen'); return; }
         window.location.href = 'index.html#basecampScreen';
         console.log('[Bluetooth 개인 훈련] 초기화면으로 이동');
     }
@@ -5636,6 +5637,7 @@ function exitBluetoothIndividualTraining() {
 /** 좌측 상단 둥근네모(이름) 클릭 시 베이스캠프로 이동하고 블루투스 화면 닫기 */
 function goToBaseCampAndClose() {
     try {
+        if (typeof window.showScreen === 'function' && document.getElementById('indoorTrainingSubScreen')) { window.showScreen('indoorTrainingSubScreen'); return; }
         if (window.opener && !window.opener.closed && typeof window.opener.showScreen === 'function') {
             window.opener.showScreen('basecampScreen');
             window.close();
@@ -6037,7 +6039,7 @@ function runBluetoothIndividualScreenInit() {
             e.stopPropagation();
             function goRouteSelectScreen() {
                 if (typeof showScreen === 'function') {
-                    showScreen('basecampScreen');
+                    showScreen('indoorTrainingSubScreen');
                 } else {
                     try { window.location.href = 'index.html'; } catch (err) {}
                 }
