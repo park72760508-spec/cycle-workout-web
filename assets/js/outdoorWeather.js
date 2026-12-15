@@ -179,9 +179,10 @@
       var first = true;
       var bk = rk === 'sun' && nk === 'moon' ? 'moon' : (rk || nk);
       W = '<div class="hv2wx__top">' + ico(bk, 40) + '<b class="hv2wx__temp">' + (tNow != null ? Math.round(tNow) + '°' : '-') + '</b>' +
-        '<div class="hv2wx__main"><div class="hv2wx__l1">' + (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') +
-        '<span class="hv2wx__air">' + chip('미세', pm10Grade(aq.pm10)) + chip('초미세', pm25Grade(aq.pm25)) + chip('자외선', uvGrade(aq.uv)) + '</span></div>' +
-        '<span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span></div></div>' +
+        '<div class="hv2wx__main"><div class="hv2wx__l1">' + (place ? '<span class="hv2wx__place"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>' + place + '</span>' : '') + '</div>' +
+        '<div class="hv2wx__l1">' +
+        '<span class="hv2wx__desc">' + LABEL[rk || nk] + (rep && rep.pop != null ? ' · 강수 ' + rep.pop + '%' : '') + '</span>' +
+        '<span class="hv2wx__air">' + chip('미세', pm10Grade(aq.pm10)) + chip('초미세', pm25Grade(aq.pm25)) + chip('자외선', uvGrade(aq.uv)) + '</span></div></div></div>' +
         '<div class="hv2wx__hours" role="list" aria-label="시간대별 날씨">' + slots().map(function (c, idx) {
           var it = c.it, k = kindOf(it, c.hour), lbl = c.hour + '시';
           if (c.tomorrow && first) { first = false; lbl = '내일 ' + lbl; }
