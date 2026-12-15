@@ -249,7 +249,7 @@
     tbus: function () { openTransit('toggleOutdoorBus'); },
     outdoor: function () { if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({}); },
     indoor: function () { call('showScreen', 'indoorTrainingSubScreen'); },
-    ranking: function () { call(sport === 'RUN' ? 'openRunningRankingBoard' : 'openStelvioRankingBoardModal'); },
+    ranking: function () { var r = window.sportCategoryRoutes; if (r) r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); call(sport === 'RUN' ? 'openRunningRankingBoard' : 'openStelvioRankingBoardModal'); },
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
     crew: function () { call('navigateToRunCrewFromBasecamp'); },
     club: function () { call('navigateToClubHouseFromBasecamp'); },
