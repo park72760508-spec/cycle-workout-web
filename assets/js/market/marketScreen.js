@@ -5504,6 +5504,16 @@
 
   window.marketAlertKeywordSettingsGoBack = goToMarketMyPageAlertsTab;
 
+  /** 홈 2 알림 종: 진행 중인 거래(판매 요청·내 구매) 건수와 키워드 알림 매칭 건수 */
+  window.stelvioMarketNotiCounts = function () {
+    return loadMarketService().then(function (s) {
+      return Promise.all([
+        s.getMyActiveDealItemIds().catch(function () { return new Set(); }),
+        s.getMyMarketAlertMatches().catch(function () { return []; })
+      ]);
+    }).then(function (r) { return { deals: r[0].size || 0, alerts: (r[1] || []).length }; });
+  };
+
   window.marketAlertKeywordSettingsScreenInit = function () {
     var st = alertKeywordSettingsState;
     var keywordInput = document.getElementById('marketAlertSettingsKeywordInput');

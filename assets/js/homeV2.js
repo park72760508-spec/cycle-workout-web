@@ -40,6 +40,32 @@
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
+  // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
+  var mk = { deals: 0, alerts: 0 }, mkAt = 0;
+  function notiItems() {
+    var c = window.stelvioBasecampBadgeCounts || {}, l = [];
+    var cy = (c.ridesCycle || 0) + (c.crewInviteCycle || 0), ru = (c.ridesRun || 0) + (c.crewInviteRun || 0);
+    if (cy) l.push({ k: 'moim', t: '라이딩 모임 초대', n: cy });
+    if (ru) l.push({ k: 'crew', t: '러닝 모임 초대', n: ru });
+    if (c.friends) l.push({ k: sport === 'RUN' ? 'crew' : 'moim', t: '친구 요청', n: c.friends });
+    if (c.groups) l.push({ k: 'club', t: '클럽 가입 승인 요청', n: c.groups });
+    if (mk.deals) l.push({ k: 'ndeal', t: '중고랜드 구매·거래 요청', n: mk.deals });
+    if (mk.alerts) l.push({ k: 'nalert', t: '중고랜드 키워드 알림', n: mk.alerts });
+    return l;
+  }
+  function bellHtml() {
+    var n = notiItems().length;
+    return '<button type="button" class="hv2__ibtn hv2__bell' + (n ? '' : ' is-off') + '" id="hv2Bell" data-hv="bell" aria-label="' + (n ? '새 알림 ' + n + '종류' : '알림 없음') + '">' +
+      ic('M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0') + (n ? '<i class="hv2__dot" aria-hidden="true"></i>' : '') + '</button>';
+  }
+  function updateBell() { var b = $('hv2Bell'); if (b) b.outerHTML = bellHtml(); }
+  function loadMarketNoti() {
+    if (!loggedIn() || !window.stelvioMarketNotiCounts || Date.now() - mkAt < 180000) return;
+    mkAt = Date.now();
+    window.stelvioMarketNotiCounts().then(function (r) { mk = r; updateBell(); }).catch(function () {});
+  }
+  window.addEventListener('stelvio-badge-counts-updated', updateBell);
+
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function loadWeek() {
     var now = new Date(), dow = (now.getDay() + 6) % 7; // 월요일 시작
@@ -135,7 +161,7 @@
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
     root.innerHTML =
       '<header class="hv2__top">' +
-      '<button type="button" class="hv2__ibtn" data-hv="plaza" aria-label="라운지 새 소식">' + ic('M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0') + '</button>' +
+      bellHtml() +
       '<div class="hv2__tabwrap"><div class="hv2__seg" role="tablist" aria-label="종목" data-s="' + sport + '"><i class="hv2__thumb" aria-hidden="true"></i>' +
       '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '"><span>CYCLE</span></button>' +
       '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '"><span>RUN</span></button></div>' +
@@ -193,6 +219,17 @@
     access: function () { call('showScreen', 'accessStatsScreen'); },
     settings: function () { call('openSettingsModal'); },
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
+    bell: function () {
+      var l = notiItems(); if (!l.length) return;
+      if (l.length === 1) { actions[l[0].k](); return; }
+      var el = $('homeV2Sheet'); if (!el) return;
+      el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="알림"><h2>알림</h2>' + l.map(function (i) {
+        return '<button type="button" class="item hv2__noti" data-hv="' + i.k + '"><span>' + esc(i.t) + '</span><b>' + i.n + '</b></button>';
+      }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
+      el.classList.add('is-open');
+    },
+    ndeal: function () { call('navigateToMarketMyPage'); },
+    nalert: function () { call('marketAlertKeywordSettingsGoBack'); },
     plaza: function () { call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
@@ -220,7 +257,7 @@
   }
 
   function onShow() {
-    bind(); closeSheet(); render();
+    bind(); closeSheet(); render(); loadMarketNoti();
     if (!loaded || week === false) { loaded = true; week = null; loadWeek().then(render); loadSide(); } else loadWeek().then(render);
     rank = null; loadRank().then(render);
   }

@@ -132,3 +132,10 @@
 .ch-host { --ch-bg: #f5f8fc; --ch-card: #fff; --ch-ink: #0f1b2d; --ch-sub: #667589; --ch-line: #e2e9f1; --ch-brand: #2f6bff; --ch-cycle: #2f6bff; --ch-run: #ff7a3d; --ch-gold: #b8924a; color: var(--ch-ink); }
 :where(.ch-host) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .hv2__run .ch-host { --ch-brand: #ff6a2a; }
+
+/* 알림 종: 새 알림이 있으면 우측 상단 주황 점, 없으면 비활성 */
+.hv2__bell { position: relative; }
+.hv2__bell.is-off { opacity: .32; cursor: default; }
+.hv2__dot { position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #ff7a1a; border: 2px solid #f4f7fc; box-sizing: content-box; margin: -2px -2px 0 0; }
+.hv2__panel .hv2__noti { display: flex; align-items: center; justify-content: space-between; }
+.hv2__panel .hv2__noti b { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #ff7a1a; color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
