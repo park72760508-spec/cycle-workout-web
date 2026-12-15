@@ -127,3 +127,8 @@
 @keyframes hv2Blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .hv2__event i { animation: none; } }
 .hv2__top + .hv2__login, .hv2__top + .hv2__week { margin-top: 18px; }
+
+/* 홈 2 코스 영역: 라운지(.ch-*) 스타일을 그대로 쓰기 위한 변수·버튼 초기화 */
+.ch-host { --ch-bg: #f5f8fc; --ch-card: #fff; --ch-ink: #0f1b2d; --ch-sub: #667589; --ch-line: #e2e9f1; --ch-brand: #2f6bff; --ch-cycle: #2f6bff; --ch-run: #ff7a3d; --ch-gold: #b8924a; color: var(--ch-ink); }
+:where(.ch-host) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.hv2__run .ch-host { --ch-brand: #ff6a2a; }

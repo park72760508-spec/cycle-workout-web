@@ -14,7 +14,8 @@
     { id: 'market', cls: 'market', label: '중고랜드', sub: '사고 팔기', mask: true },
     { id: 'affiliate', cls: 'affiliate', label: '제휴 및 할인', sub: '제휴사 혜택', mask: true }
   ];
-  var state = { tab: 'cycle', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
+  var bodyClick, bodyChange; // 라운지 본문과 홈 2 코스 영역이 같은 핸들러를 쓴다
+  var state = { tab: 'cycle', sport: 'cycle', sub: '', openCourse: null, svc: null, cache: { courses: null, items: {}, feed: {}, threads: {}, poll: undefined, stats: undefined, more: {}, cdet: {} } };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -768,7 +769,8 @@
     $('chSeg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sport]');
       if (!b) return;
-      state.tab = b.dataset.sport; state.sub = ''; state.openCourse = null;
+      state.sport = b.dataset.sport; state.courseSport = state.raceSport = state.dealSport = null; state.openCourse = null;
+      if (state.tab === 'cycle' || state.tab === 'run') { state.tab = state.sport; state.sub = ''; }
       renderLounge();
       renderBody();
     });
@@ -781,12 +783,12 @@
       renderLounge();
       renderBody();
     });
-    $('chBody').addEventListener('change', function (e) {
+    bodyChange = function (e) {
       var f = e.target.dataset && e.target.dataset.cf; if (!f) return;
       if (f === 'sido') { state.cSido = e.target.value; state.cGu = ''; } else state.cGu = e.target.value;
       state.openCourse = null; renderBody();
-    });
-    $('chBody').addEventListener('click', function (e) {
+    };
+    bodyClick = function (e) {
       var a = e.target.closest('[data-act]');
       if (!a) return;
       if (a.dataset.act === 'market') {
@@ -897,7 +899,9 @@
         if (typeof window.openMarketItemDetail === 'function') window.openMarketItemDetail(a.dataset.id);
         else if (typeof window.navigateToMarketLand === 'function') window.navigateToMarketLand();
       }
-    });
+    };
+    $('chBody').addEventListener('change', bodyChange);
+    $('chBody').addEventListener('click', bodyClick);
     return el;
   }
 
@@ -905,7 +909,7 @@
     $('chLounge').innerHTML = NAV_TABS.map(function (t) { return navHtml(t); }).join('');
     var sg = $('chSeg');
     if (sg) {
-      sg.dataset.s = state.tab === 'cycle' || state.tab === 'run' ? state.tab : ''; // 코스·대회 등 다른 메뉴에서는 선택 표시 없음
+      sg.dataset.s = state.sport === 'run' ? 'run' : 'cycle';
       [].forEach.call(sg.querySelectorAll('[data-sport]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.sport === sg.dataset.s)); });
     }
   }
@@ -1015,7 +1019,7 @@
     return kakaoP;
   }
   function drawKakaoMap() {
-    var c = state.openCourse != null && findCourse(state.openCourse), box = c && document.querySelector('#chBody [data-kmap="' + c.id + '"]');
+    var c = state.openCourse != null && findCourse(state.openCourse), box = c && document.querySelector('#chBody [data-kmap="' + c.id + '"], .ch-host [data-kmap="' + c.id + '"]');
     var st = c && state.cache.cdet[c.gpx_url];
     if (!box || !st || st.status !== 'ok') return;
     loadKakao().then(function (kk) {
@@ -1225,7 +1229,8 @@
       });
     }).catch(function () {});
   }
-  function courseSport() { return state.courseSport || (state.tab === 'run' ? 'RUN' : 'CYCLE'); }
+  function curSp() { return state.sport === 'run' ? 'RUN' : 'CYCLE'; } // 상단 CYCLE/RUN 선택(메뉴를 옮겨도 유지)
+  function courseSport() { return state.courseSport || curSp(); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
     // 43km 이하 = RUN, 초과 = CYCLE
@@ -1708,16 +1713,17 @@
   }
 
   var ICO_TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 3M17 6h3a3 3 0 01-3 3"/></svg>';
-  function renderBody() {
+  function renderBody() { if ($('chBody')) renderLoungeBody(); renderHost(); }
+  function renderLoungeBody() {
     var tab = state.tab;
     var showCourse = tab !== 'market' && tab !== 'comp' && tab !== 'affiliate';
-    var cat = tab === 'cycle' ? 'CYCLE' : tab === 'run' ? 'RUN' : '';
+    var cat = tab === 'cycle' ? 'CYCLE' : tab === 'run' ? 'RUN' : tab === 'market' ? curSp() : '';
     var items = state.cache.items[cat];
     var showFeed = tab === 'all' || tab === 'cycle' || tab === 'run';
     var feedKey = tab === 'cycle' || tab === 'run' ? tab : '';
     var showTop = tab === 'all' || tab === 'cycle' || tab === 'run';
     var isAdm = !!(state.cache.poll && state.cache.poll.is_admin);
-    var rsp = state.raceSport || (tab === 'run' ? 'RUN' : 'CYCLE');
+    var rsp = state.raceSport || curSp();
     var secComp = tab === 'route' || tab === 'affiliate' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>대회 신청</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="race-sport" data-sport="' + sp + '" aria-selected="' + (rsp === sp) + '">' + sp + '</button>'; }).join('') + '</span><span class="ch-draw-grp">' +
       (isAdm ? '<button type="button" data-act="race-admin">수집 관리</button>' : '') +
@@ -1731,7 +1737,7 @@
     var secFeed = showFeed ? '<section class="ch-sec"><div class="ch-sec__head"><h2>기록 뽐내기</h2><button type="button" data-act="post">기록 올리기</button></div>' + feedHtml(state.cache.feed[feedKey]) + '</section>' : '';
     var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" class="ch-ico" data-act="affl" aria-label="제휴할인 전체" title="제휴할인 전체"><img src="assets/img/deal.png" alt="" width="22" height="22" /></button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
-    var dsp = state.dealSport || (tab === 'run' ? 'RUN' : 'CYCLE');
+    var dsp = state.dealSport || curSp();
     var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
       ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="deal-sport" data-sport="' + sp + '" aria-selected="' + (dsp === sp) + '">' + sp + '</button>'; }).join('') + '</span>' +
       (isAdm ? '<button type="button" data-act="deal-admin">수집 관리</button>' : '') + '</div>' + dealsHtml(dsp) + '</section>';
@@ -1756,16 +1762,38 @@
     drawKakaoMap();
   }
 
+  function loadCourses(done) {
+    if (state.cache.courses !== null) return;
+    state.cache.courses = false; // 요청 중 표시(재요청 방지)
+    rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
+      state.cache.courses = (r && r.items) || [];
+      return loadDone(state.cache.courses);
+    }).catch(function () { state.cache.courses = []; }).then(done);
+  }
+
+  // 홈 2 의 코스 영역(전체/지도): 라운지 '루트맵' 과 같은 목록·지도·상세를 같은 핸들러로 그린다
+  var host = null;
+  function renderHost() {
+    if (!host || !host.isConnected) return;
+    var t = state.tab; state.tab = 'route';
+    try { host.innerHTML = coursesHtml(state.cache.courses); } finally { state.tab = t; }
+    drawKakaoMap();
+  }
+  window.stelvioHomeCourses = {
+    mount: function (el, sport) {
+      if (!el) return;
+      shell();
+      if (host !== el) { host = el; el.addEventListener('click', function (e) { bodyClick(e); }); el.addEventListener('change', function (e) { bodyChange(e); }); }
+      state.sport = sport === 'RUN' ? 'run' : 'cycle'; state.courseSport = null;
+      loadCourses(renderHost);
+      renderHost();
+    }
+  };
+
   function loadData(cat) {
     var tabAtCall = state.tab;
     if (tabAtCall !== 'route') { loadComps(); loadRaces(); loadAffs(); loadDeals(); }
-    if (state.tab !== 'market' && state.cache.courses === null) {
-      state.cache.courses = false; // 요청 중 표시(재요청 방지)
-      rpc('fn_route_course_list', { p_scope: 'public' }).then(function (r) {
-        state.cache.courses = (r && r.items) || [];
-        return loadDone(state.cache.courses);
-      }).catch(function () { state.cache.courses = []; }).then(function () { if (state.tab === tabAtCall) renderBody(); });
-    }
+    if (state.tab !== 'market') loadCourses(function () { if (state.tab === tabAtCall) renderBody(); });
     var fk = tabAtCall === 'cycle' || tabAtCall === 'run' ? tabAtCall : '';
     if ((tabAtCall === 'all' || fk) && state.cache.feed[fk] === undefined) {
       state.cache.feed[fk] = null;
@@ -1821,7 +1849,8 @@
 
   window.openCommunityHub = function (tab) {
     shell();
-    state.tab = typeof tab === 'string' ? tab : 'cycle'; state.sub = ''; state.openCourse = null; // 처음 열면 CYCLE 이 기본 선택
+    state.tab = typeof tab === 'string' ? tab : state.sport; state.sub = ''; state.openCourse = null;
+    if (state.tab === 'cycle' || state.tab === 'run') state.sport = state.tab; // 처음 열면 CYCLE 이 기본 선택
     state.cache.feed = {}; state.cache.threads = {}; state.cache.more = {}; state.cache.poll = undefined; state.cache.stats = undefined; state.cache.affShuf = null; state.cache.races = undefined; state.cache.deals = undefined; // 열 때마다 최신 내용을 다시 받는다
     renderLounge();
     renderBody();

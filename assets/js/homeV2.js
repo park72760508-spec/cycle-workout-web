@@ -116,6 +116,7 @@
       rankCard += '<button type="button" class="hv2__rank hv2__rank--me" data-hv="top10"><strong>' + rank.rank + '<small>위</small></strong><div><b>내 ' + (rank.prev ? '지난주 ' : '이번 주 ') + 'TSS ' + (Math.round(rank.tss * 10) / 10) + '</b><span>눌러서 전체 순위 보기</span></div>' + ch + '</button>';
     }
     rankCard += '</section>';
+    var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">전체 보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
     var pollCard = '';
     if (poll && poll.question) {
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
@@ -147,7 +148,8 @@
       '<nav class="hv2__quick" aria-label="바로가기">' +
       [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market'],
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴사', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
-      rankCard + pollCard + newsCard;
+      rankCard + courseCard + pollCard + newsCard;
+    if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
   }
 
   var sheetItems = {
@@ -191,7 +193,8 @@
     access: function () { call('showScreen', 'accessStatsScreen'); },
     settings: function () { call('openSettingsModal'); },
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
-    plaza: function () { call('openCommunityHub'); },
+    plaza: function () { call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
+    courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
     rec: function () { var r = window.sportCategoryRoutes; if (r) { r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); r.openJournalForActiveSport(); } },
     ana: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openRunDashboardFromBasecamp(); else { r.setActiveSport('cycle'); call('showScreen', 'performanceDashboardScreen'); } },
