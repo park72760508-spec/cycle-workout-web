@@ -418,7 +418,7 @@
     });
   }
 
-  function openThread(id) {
+  function openThread(id, fromHome) {
     var el = $('communityHubScreen');
     var old = $('chPage'); if (old) old.remove();
     var pg = document.createElement('div');
@@ -458,7 +458,7 @@
     pg.addEventListener('click', function (e) {
       var a = e.target.closest('[data-pg]'); if (!a) return;
       var k = a.dataset.pg, cid = Number(a.dataset.cid);
-      if (k === 'close') { pg.remove(); return; }
+      if (k === 'close') { pg.remove(); if (fromHome && typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen'); return; } // 홈 2 에서 연 글은 홈 2 로
       if (k === 'zoom') {
         var z = document.createElement('div'); z.className = 'ch-zoom'; z.innerHTML = '<img src="' + esc(a.dataset.src) + '" alt="" />';
         z.addEventListener('click', function () { z.remove(); }); pg.appendChild(z); return;
@@ -1849,6 +1849,11 @@
     });
   })();
 
+  // 홈 2 새 소식에서: 라운지를 열고 해당 글을 바로 펼친다(닫으면 홈 2 로 복귀)
+  window.openCommunityThread = function (id, tab) {
+    window.openCommunityHub(tab);
+    openThread(Number(id), true);
+  };
   window.openCommunityHub = function (tab) {
     shell();
     state.tab = typeof tab === 'string' ? tab : state.sport; state.sub = ''; state.openCourse = null;
