@@ -255,8 +255,7 @@
         '<ul class="hv2__dlist">' + pageList.map(function (x) {
           return '<li><button type="button" class="hv2__ditem" data-hv="deal" data-url="' + esc(x.url) + '"><span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
             '<span class="hv2__ditem__t">' + (x.brand ? '<small>' + esc(x.brand) + '</small>' : '') + '<strong>' + esc(x.title || '') + '</strong><span class="hv2__ditem__p">' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + (x.orig_price ? ' <s>' + Number(x.orig_price).toLocaleString('ko-KR') + '원</s>' : '') + '</span></span></button></li>';
-        }).join('') + '</ul>' + pager : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') +
-        '<button type="button" class="hv2__dfold" data-hv="dealsmore">한 줄로 접기</button></div>';
+        }).join('') + '</ul>' + pager : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') + '</div>';
     } else if (dl.length) {
       dealRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
