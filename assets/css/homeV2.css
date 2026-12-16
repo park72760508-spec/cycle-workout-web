@@ -199,3 +199,7 @@
 .hv2__ditem__p { font-size: 14px; font-weight: 800; }
 .hv2__ditem__p s { font-size: 12px; font-weight: 400; color: #9aa7b8; margin-left: 4px; }
 .hv2__dfold { width: 100%; margin-top: 6px; min-height: 44px; border: 0; border-radius: 12px; background: #eef4fd; color: #1f5fd6; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hv2__dpager { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 6px; }
+.hv2__dpager button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef2f8; color: #10233d; font-size: 22px; line-height: 1; cursor: pointer; }
+.hv2__dpager button:disabled { opacity: .35; cursor: default; }
+.hv2__dpager span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .hv2__dpager b { color: #10233d; }

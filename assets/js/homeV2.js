@@ -40,7 +40,7 @@
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
   var CAT_AGE = { Assoluto: '선수부', Bianco: '30대 이하', Rosa: '40대', Infinito: '50대', Leggenda: '60대 이상' };
   var gc = null, gcAt = 0, gcRun = null, gcRunAt = 0;
-  var dealsOpen = false, dealCat = '';
+  var dealsOpen = false, dealCat = '', dealPg = 0;
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
   // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
@@ -246,13 +246,16 @@
       var keys = Object.keys(DCAT).filter(function (k) { return cnt[k]; });
       var cat = cnt[dealCat] ? dealCat : '';
       var list = cat ? all.filter(function (d) { return (DCAT[d.category] ? d.category : 'other') === cat; }) : all;
+      var PER = 5, pages = Math.max(1, Math.ceil(list.length / PER)), pg = Math.min(dealPg, pages - 1);
+      var pageList = list.slice(pg * PER, pg * PER + PER);
+      var pager = pages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="dealpg" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">‹</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-hv="dealpg" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">›</button></div>';
       var chip = function (k, label, n) { return '<button type="button" class="hv2__dchip" data-hv="dealcat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + label + ' ' + n + '</button>'; };
       dealRow = '<div class="hv2__dealwrap is-open"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">접기</button></div>' +
         (all.length ? (keys.length > 1 ? '<div class="hv2__dchips" role="group" aria-label="품목">' + chip('', '전체', all.length) + keys.map(function (k) { return chip(k, DCAT[k], cnt[k]); }).join('') + '</div>' : '') +
-        '<ul class="hv2__dlist">' + list.map(function (x) {
+        '<ul class="hv2__dlist">' + pageList.map(function (x) {
           return '<li><button type="button" class="hv2__ditem" data-hv="deal" data-url="' + esc(x.url) + '"><span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
             '<span class="hv2__ditem__t">' + (x.brand ? '<small>' + esc(x.brand) + '</small>' : '') + '<strong>' + esc(x.title || '') + '</strong><span class="hv2__ditem__p">' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + (x.orig_price ? ' <s>' + Number(x.orig_price).toLocaleString('ko-KR') + '원</s>' : '') + '</span></span></button></li>';
-        }).join('') + '</ul>' : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') +
+        }).join('') + '</ul>' + pager : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') +
         '<button type="button" class="hv2__dfold" data-hv="dealsmore">한 줄로 접기</button></div>';
     } else if (dl.length) {
       dealRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
@@ -355,8 +358,9 @@
     wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
-    dealsmore: function () { dealsOpen = !dealsOpen; if (!dealsOpen) dealCat = ''; render(); var w = document.querySelector('#homeV2Screen .hv2__dealwrap'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'nearest' }); },
-    dealcat: function (b) { dealCat = b.dataset.cat || ''; render(); },
+    dealsmore: function () { dealsOpen = !dealsOpen; dealPg = 0; if (!dealsOpen) dealCat = ''; render(); var w = document.querySelector('#homeV2Screen .hv2__dealwrap'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'nearest' }); },
+    dealcat: function (b) { dealCat = b.dataset.cat || ''; dealPg = 0; render(); },
+    dealpg: function (b) { dealPg = Math.max(0, dealPg + Number(b.dataset.d || 0)); render(); },
     rec: function () { var r = window.sportCategoryRoutes; if (r) { r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); r.openJournalForActiveSport(); } },
     ana: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openRunDashboardFromBasecamp(); else { r.setActiveSport('cycle'); call('showScreen', 'performanceDashboardScreen'); } },
     comp: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openCompetitionFromRunBasecamp(); else r.openCompetitionFromCycleBasecamp(); },
