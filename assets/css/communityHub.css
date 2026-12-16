@@ -832,3 +832,10 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 #communityHubScreen .ch-seg button { position: relative; z-index: 1; font-size: 12.5px; font-weight: 800; color: #7d8aa0; border-radius: 999px; }
 #communityHubScreen .ch-seg button[aria-selected="true"] { color: var(--ch-brand); }
 @media (prefers-reduced-motion: reduce) { .ch-seg__thumb { transition: none; } }
+
+/* 라운지 하단 네비: 홈2 탭과 같은 단일 색(비활성 #5a6b82 / 활성 #1f5fd6) */
+:is(#chNavRoot, #chNavRootAff) .ch-navico { background: currentColor !important; opacity: 1; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn { color: #5a6b82; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active { color: #1f5fd6; background-color: rgba(31, 107, 255, 0.1); }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__btn--active .ch-navico { background: currentColor !important; }
+:is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon, :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__label { color: inherit; }
