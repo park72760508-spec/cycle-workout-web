@@ -212,3 +212,5 @@
 .screen.hv2-ov .connection-main-container { width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 20px; background: #fff; margin: 0; padding: 0; }
 .screen.hv2-ov .connection-form-container, .screen.hv2-ov .connection-form-card { max-width: none; width: 100%; box-shadow: none; margin: 0; }
 :is(#trainingRoomScreen, #playerListScreen, #bluetoothPlayerListScreen, #deviceSettingScreen).hv2-ov { background: rgba(16, 35, 61, .5) !important; background-image: none !important; }
+/* 홈 2 코스 목록은 페이지 나누기라 내부 스크롤을 두지 않는다 */
+#hv2Courses .ch-clist { max-height: none !important; overflow: visible !important; }
