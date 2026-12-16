@@ -311,6 +311,14 @@
     el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + (i[2] || MYICO[i[0]] ? '<i class="hv2__sico">' + ic(i[2] || MYICO[i[0]]) + '</i>' : '') + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
+  function openIndoorSheet() {
+    var el = $('homeV2Sheet'); if (!el) return;
+    var T = [['indgroup', '그룹 훈련', P.crew], ['indsolo', '개인 훈련', P.me], ['indrace', '레이싱 경기', P.comp], ['inddev', '기기 설정', MYICO.settings]];
+    el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="인도어 훈련"><h2>인도어 훈련</h2><nav class="hv2__quick hv2__quick--sheet" aria-label="인도어 훈련 메뉴">' +
+      T.map(function (t) { return '<button type="button" data-hv="' + t[0] + '"><i>' + ic(t[2]) + '</i>' + t[1] + '</button>'; }).join('') +
+      '</nav><button type="button" class="close" data-hv="close">닫기</button></div>';
+    el.classList.add('is-open');
+  }
   function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
 
   /** 아웃도어 지도를 열고, 지도가 준비되면 지하철/버스 노선 목록을 띄운다 */
@@ -328,7 +336,12 @@
     tsub: function () { openTransit('toggleOutdoorSubway'); },
     tbus: function () { openTransit('toggleOutdoorBus'); },
     outdoor: function () { if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({}); },
-    indoor: function () { call('showScreen', 'indoorTrainingSubScreen'); },
+    indoor: function () { closeSheet(); openIndoorSheet(); },
+    // 인도어 훈련 오버레이: 기존 인도어 훈련 화면 버튼과 같은 동작. 선택 모달은 그대로 홈2 위에 뜨고 훈련 화면만 따로 열림
+    indgroup: function () { closeSheet(); if (typeof window.showRPEModalForIndoorTraining === 'function') window.showRPEModalForIndoorTraining(); else if (typeof window.showRPEModal === 'function') { window.rpeModalSource = 'indoor'; window.showRPEModal('indoor'); } },
+    indsolo: function () { closeSheet(); if (typeof window.showRPEModalForSoloTraining === 'function') window.showRPEModalForSoloTraining(); else if (typeof window.showRPEModal === 'function') { window.rpeModalSource = 'solo'; window.showRPEModal('solo'); } },
+    indrace: function () { closeSheet(); call('showIndoorRacePcOnlyModal'); },
+    inddev: function () { closeSheet(); if (typeof window.openDeviceSettingScreenFrom === 'function') window.openDeviceSettingScreenFrom('sportCategoryScreen'); else call('showScreen', 'deviceSettingScreen'); },
     ranking: function () { var r = window.sportCategoryRoutes; if (r) r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); call(sport === 'RUN' ? 'openRunningRankingBoard' : 'openStelvioRankingBoardModal'); },
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
     crew: function () { call('navigateToRunCrewFromBasecamp'); },

@@ -203,3 +203,5 @@
 .hv2__dpager button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef2f8; color: #10233d; font-size: 22px; line-height: 1; cursor: pointer; }
 .hv2__dpager button:disabled { opacity: .35; cursor: default; }
 .hv2__dpager span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .hv2__dpager b { color: #10233d; }
+.hv2__quick--sheet { margin-top: 8px; }
+.hv2__panel .hv2__quick button { padding: 6px 0; }
