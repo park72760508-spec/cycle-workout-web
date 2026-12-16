@@ -1265,7 +1265,7 @@
     list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
     var route = state.tab === 'route', filt = '', vw = state.courseView === 'all' ? 'all' : 'map';
     var favOnly = route && !!state.courseFavOnly;
-    var toggle = route ? '<div class="ch-viewrow"><span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '전체'], ['map', '지도']].map(function (v) {
+    var toggle = route ? '<div class="ch-viewrow"><span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '목록'], ['map', '지도']].map(function (v) {
       return '<button type="button" role="tab" data-act="course-view" data-view="' + v[0] + '" aria-selected="' + (!favOnly && vw === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="ch-favtab" data-act="course-favonly" aria-pressed="' + favOnly + '" aria-label="즐겨찾기 코스만 보기" title="즐겨찾기">' + favStar(favOnly, 22) + '</button></div>' : '';
     if (favOnly) {
