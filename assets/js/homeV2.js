@@ -268,7 +268,7 @@
   }
 
   var sheetItems = {
-    start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝'], ['indoor', '인도어 훈련'], ['outdoor', '루트맵 · 길찾기'], ['transit', '실시간 대중교통 보기 (지하철·버스)']]],
+    start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝', 'M3 19l5-9 4 6 3-4 6 7z'], ['indoor', '인도어 훈련', P.indoor], ['outdoor', '루트맵 · 길찾기', P.map], ['transit', '실시간 대중교통 보기 (지하철·버스)', 'M6 3h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zM4 11h16M8 21l1-3M16 21l-1-3']]],
     transit: ['실시간 대중교통', [['tsub', '지하철 노선 · 실시간 열차'], ['tbus', '주변 버스 노선 · 실시간 위치']]],
     me: ['MY', [['train', '워크아웃'], ['plan', '훈련계획'], ['profile', '마이 메뉴'], ['settings', '환경 설정'], ['cafe', 'STELVIO 카페'], ['logout', '로그아웃']]]
   };
@@ -276,13 +276,14 @@
     var s = sheetItems[kind], el = $('homeV2Sheet'); if (!s || !el) return;
     // 관리자에게만: 구독(워크아웃·계획 아래), 접속 통계
     if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 2).concat([['subscribe', '구독 (관리자)']], s[1].slice(2, 3), [['access', '접속 통계 (관리자)']], s[1].slice(3))];
-    el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
+    el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + (i[2] ? '<i class="hv2__sico">' + ic(i[2]) + '</i>' : '') + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
   function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
 
   /** 아웃도어 지도를 열고, 지도가 준비되면 지하철/버스 노선 목록을 띄운다 */
   function openTransit(fn) {
+    if (typeof window.openOutdoorTransitOnly === 'function') { closeSheet(); window.openOutdoorTransitOnly(fn === 'toggleOutdoorBus' ? 'bus' : 'sub'); return; }
     if (typeof window.openOutdoorRide === 'function') window.openOutdoorRide({});
     setTimeout(function () { if (typeof window[fn] === 'function') window[fn](); }, 900);
   }

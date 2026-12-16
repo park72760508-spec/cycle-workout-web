@@ -9281,6 +9281,31 @@
     kickLoop();
   };
 
+  /* 2026-12-16 홈 2 > 실시간 대중교통: 루트맵 화면은 띄우지 않고(보이지 않게 두고) 노선 목록 팝업만 현재 화면 위에 오버레이.
+   * 지도는 주변 노선·역을 찾는 데만 쓴다. 팝업이 모두 닫히면 정리한다. */
+  window.openOutdoorTransitOnly = function (kind) {
+    var scr = $(SCREEN_ID);
+    if (!scr) return;
+    scr.classList.add('outd-transit-only');
+    var finish = function () {
+      scr.classList.remove('outd-transit-only');
+      scr.removeEventListener('click', onClick, true);
+      if (st.status === 'idle') stopGps();
+    };
+    var onClick = function () {
+      setTimeout(function () {
+        var open = Array.prototype.some.call(scr.querySelectorAll('.outd-favpop'), function (p) { return p.style.display === 'flex'; });
+        if (!open) finish();
+      }, 150);
+    };
+    scr.addEventListener('click', onClick, true);
+    startGps();
+    setTimeout(function () {
+      ensureMap(); fixMapSize();
+      if (kind === 'bus') window.toggleOutdoorBus(); else window.toggleOutdoorSubway();
+    }, 120);
+  };
+
   window.exitOutdoorRide = function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
     exitSaver();
