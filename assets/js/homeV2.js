@@ -417,7 +417,7 @@
           var prevOv = ovId, rest = [].slice.call(arguments, 1), rr = cur.apply(this, [id].concat(rest));
           var pe = prevOv && prevOv !== id ? $(prevOv) : null; if (pe) pe.classList.remove('hv2-ov');
           var te = $(id), he = $('homeV2Screen');
-          if (te && he) { te.classList.add('hv2-ov'); ovId = id; he.classList.add('active'); }
+          if (te && he) { te.classList.add('hv2-ov'); ovId = id; he.classList.add('active'); he.style.display = ''; he.style.opacity = '1'; he.style.visibility = 'visible'; }
           return rr;
         }
         if (ovArmed && Date.now() - ovAt > 180000) ovClear(); // 시트에서 연 뒤 3분 넘게 지난 대기는 무효
