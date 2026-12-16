@@ -818,6 +818,8 @@
         toggleFav(a.dataset.id); renderBody();
       } else if (a.dataset.act === 'course-favonly') {
         state.courseFavOnly = !state.courseFavOnly; state.openCourse = null; renderBody();
+      } else if (a.dataset.act === 'cpage') {
+        state.cPage = Math.max(0, (state.cPage || 0) + Number(a.dataset.d || 0)); renderBody();
       } else if (a.dataset.act === 'course-view') {
         state.courseFavOnly = false; state.courseView = a.dataset.view === 'all' ? 'all' : 'map'; state.openCourse = null; renderBody();
       } else if (a.dataset.act === 'kr-pin') {
@@ -1268,7 +1270,7 @@
       '<button type="button" class="ch-favtab" data-act="course-favonly" aria-pressed="' + favOnly + '" aria-label="즐겨찾기 코스만 보기" title="즐겨찾기">' + favStar(favOnly, 22) + '</button></div>' : '';
     if (favOnly) {
       var fl = allCourses.filter(isFav);
-      return toggle + (fl.length ? '<div class="ch-clist">' + fl.map(function (c) { return courseRow(c, (Number(c.distance_m) || 0) / 1000 <= 43 ? 'RUN' : 'CYCLE'); }).join('') + '</div>'
+      return toggle + (fl.length ? '<div class="ch-clist">' + pagedRows(fl, sp, 'fav' + sp) + '</div>'
         : '<div class="ch-empty">즐겨찾기한 코스가 없어요. 코스 오른쪽의 별을 눌러 추가해 보세요.</div>');
     }
     if (!list.length) return toggle + '<div class="ch-empty">' + sp + ' 코스가 아직 없어요. 오른쪽 위 아이콘으로 코스를 그려 보세요.</div>';
@@ -1287,8 +1289,19 @@
       if (sd) list = list.filter(function (c) { var pn = placeName(c, 's').split(' '); return pn[0] === sd && (!gu || pn.slice(1).join(' ') === gu); });
       if (!list.length) return toggle + filt + '<div class="ch-empty">해당 지역의 코스가 없어요.</div>';
     }
-    var rows = list.slice(0, route ? 300 : 5).map(function (c) { return courseRow(c, sp); }).join('');
+    var rows = route ? pagedRows(list.slice(0, 300), sp, 'all' + sp + state.cSido + state.cGu) : list.slice(0, 5).map(function (c) { return courseRow(c, sp); }).join('');
     return route ? toggle + filt + '<div class="ch-clist">' + rows + '</div>' : rows;
+  }
+  // 홈 2 코스 영역: 4개씩 페이지 나누기(할인 정보 더보기와 같은 스타일). 필터·보기 방식이 바뀌면 1페이지로
+  var inHost = false;
+  function pagedRows(list, sp, sig) {
+    if (!inHost) return list.map(function (c) { return courseRow(c, sp); }).join('');
+    var PER = 4, pages = Math.max(1, Math.ceil(list.length / PER));
+    if (state.cPageSig !== sig) { state.cPageSig = sig; state.cPage = 0; }
+    var pg = Math.min(state.cPage || 0, pages - 1); state.cPage = pg;
+    var html = list.slice(pg * PER, pg * PER + PER).map(function (c) { return courseRow(c, sp); }).join('');
+    if (pages < 2) return html;
+    return html + '<div class="hv2__dpager"><button type="button" data-act="cpage" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">‹</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-act="cpage" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">›</button></div>';
   }
   function courseRow(c, sp) {
     var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
@@ -1328,7 +1341,7 @@
     var head = sel ? '<div class="ch-kr__sel"><span><b>' + esc((M.items.filter(function (i) { return i.k === sel; })[0] || {}).n || sel) + '</b> 코스 ' + cnt[sel] + '개</span><button type="button" data-act="kr-clear">선택 해제</button></div>'
       : '<p class="ch-kr__hint">핀을 눌러 지역의 ' + sp + ' 코스를 확인하세요</p>';
     var rows = '';
-    if (sel) rows = '<div class="ch-clist">' + list.filter(function (c) { return provKey(placeName(c, 's').split(' ')[0]) === sel; }).map(function (c) { return courseRow(c, sp); }).join('') + '</div>';
+    if (sel) rows = '<div class="ch-clist">' + pagedRows(list.filter(function (c) { return provKey(placeName(c, 's').split(' ')[0]) === sel; }), sp, 'map' + sp + sel) + '</div>';
     return '<div class="ch-kr"><svg viewBox="0 0 ' + M.vb[0] + ' ' + M.vb[1] + '" role="group" aria-label="시도별 ' + sp + ' 코스 지도">' +
       '<defs><filter id="chKrSh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#0f3d5e" flood-opacity=".28"/></filter></defs>' +
       '<g class="ch-kr__land">' + paths + '</g>' + pins + '</svg></div>' + head + rows;
@@ -1801,7 +1814,8 @@
   function renderHost() {
     if (!host || !host.isConnected) return;
     var t = state.tab; state.tab = 'route';
-    try { host.innerHTML = coursesHtml(state.cache.courses); } finally { state.tab = t; }
+    inHost = true;
+    try { host.innerHTML = coursesHtml(state.cache.courses); } finally { state.tab = t; inHost = false; }
     drawKakaoMap();
   }
   window.stelvioHomeCourses = {
