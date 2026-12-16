@@ -40,6 +40,7 @@
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
   var CAT_AGE = { Assoluto: '선수부', Bianco: '30대 이하', Rosa: '40대', Infinito: '50대', Leggenda: '60대 이상' };
   var gc = null, gcAt = 0, gcRun = null, gcRunAt = 0;
+  var dealsOpen = false, dealCat = '';
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
   // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
@@ -236,11 +237,30 @@
         (poll.options || []).slice(0, 4).map(function (o) { return '<button type="button" data-hv="plaza">' + esc(o) + '</button>'; }).join('') + '</div></section>';
     }
     var dl = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url && Number(x.discount_pct) >= 50; });
-    var dealRow = !dl.length ? '' : '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="deals">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
+    var DCAT = { bike: '자전거', helmet: '헬멧', eyewear: '고글·선글라스', apparel: '의류', shoes: '신발', wheels: '휠·타이어', parts: '부품', tools: '공구·정비', accessory: '용품', electronics: '전자기기', other: '기타' };
+    var dealRow = '';
+    if (dealsOpen) {
+      // 펼침: 라운지 '할인 정보' 와 같은 품목 탭 + 상품 상세(세로 목록). 접기로 1줄 요약 복귀
+      var all = (deals || []).filter(function (x) { return x.sport === (run ? 'run' : 'cycle') && x.url; });
+      var cnt = {}; all.forEach(function (d) { var k = DCAT[d.category] ? d.category : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
+      var keys = Object.keys(DCAT).filter(function (k) { return cnt[k]; });
+      var cat = cnt[dealCat] ? dealCat : '';
+      var list = cat ? all.filter(function (d) { return (DCAT[d.category] ? d.category : 'other') === cat; }) : all;
+      var chip = function (k, label, n) { return '<button type="button" class="hv2__dchip" data-hv="dealcat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + label + ' ' + n + '</button>'; };
+      dealRow = '<div class="hv2__dealwrap is-open"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">접기</button></div>' +
+        (all.length ? (keys.length > 1 ? '<div class="hv2__dchips" role="group" aria-label="품목">' + chip('', '전체', all.length) + keys.map(function (k) { return chip(k, DCAT[k], cnt[k]); }).join('') + '</div>' : '') +
+        '<ul class="hv2__dlist">' + list.map(function (x) {
+          return '<li><button type="button" class="hv2__ditem" data-hv="deal" data-url="' + esc(x.url) + '"><span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
+            '<span class="hv2__ditem__t">' + (x.brand ? '<small>' + esc(x.brand) + '</small>' : '') + '<strong>' + esc(x.title || '') + '</strong><span class="hv2__ditem__p">' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + (x.orig_price ? ' <s>' + Number(x.orig_price).toLocaleString('ko-KR') + '원</s>' : '') + '</span></span></button></li>';
+        }).join('') + '</ul>' : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') +
+        '<button type="button" class="hv2__dfold" data-hv="dealsmore">한 줄로 접기</button></div>';
+    } else if (dl.length) {
+      dealRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
         '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
+    }
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
       (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
@@ -335,6 +355,8 @@
     wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
+    dealsmore: function () { dealsOpen = !dealsOpen; if (!dealsOpen) dealCat = ''; render(); var w = document.querySelector('#homeV2Screen .hv2__dealwrap'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'nearest' }); },
+    dealcat: function (b) { dealCat = b.dataset.cat || ''; render(); },
     rec: function () { var r = window.sportCategoryRoutes; if (r) { r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); r.openJournalForActiveSport(); } },
     ana: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openRunDashboardFromBasecamp(); else { r.setActiveSport('cycle'); call('showScreen', 'performanceDashboardScreen'); } },
     comp: function () { var r = window.sportCategoryRoutes; if (!r) return; if (sport === 'RUN') r.openCompetitionFromRunBasecamp(); else r.openCompetitionFromCycleBasecamp(); },
