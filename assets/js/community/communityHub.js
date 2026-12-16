@@ -1229,6 +1229,14 @@
   function isDone(c) { doneStore(false); return !!doneSet[c.id]; }
   function loadDone(courses) {
     doneStore(false);
+    // 서버에 누적된 완주 이력(기록이 삭제돼도 유지). RPC 가 아직 없으면 조용히 건너뜀
+    var srv = rpc('fn_course_done_list', {}).then(function (r) {
+      var ids = {}; ((r && r.ids) || []).forEach(function (id) { ids[id] = 1; doneSet[id] = 1; });
+      return ids;
+    }).catch(function () { return null; });
+    return srv.then(function (known) { return loadDoneFromRides(courses, known); });
+  }
+  function loadDoneFromRides(courses, known) {
     return rpc('fn_my_ride_logs', { p_limit: 1000 }).then(function (r) {
       var rides = ((r && r.rows) || []).filter(function (x) { return x.summary_polyline && Number(x.distance_km) > 0; }).map(function (x) {
         return { km: Number(x.distance_km), pts: decodePoly(x.summary_polyline) };
@@ -1240,6 +1248,10 @@
         if (rides.some(function (x) { return Math.abs(x.km - km) <= km * 0.2 && near(x.pts, a[0], a[1]) && near(x.pts, b[0], b[1]); })) doneSet[c.id] = 1;
       });
       doneStore(true);
+      if (known) {
+        var fresh = Object.keys(doneSet).filter(function (id) { return !known[id] && /^[0-9a-f-]{36}$/i.test(id); });
+        if (fresh.length) rpc('fn_course_done_mark', { p_ids: fresh }).catch(function () {});
+      }
     }).catch(function () {});
   }
   function curSp() { return state.sport === 'run' ? 'RUN' : 'CYCLE'; } // 상단 CYCLE/RUN 선택(메뉴를 옮겨도 유지)
