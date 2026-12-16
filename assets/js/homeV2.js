@@ -267,6 +267,16 @@
     wxLocate(false);
   }
 
+  var MYICO = {
+    train: 'M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11',
+    plan: 'M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1zM8 3v4M16 3v4M4 10h16',
+    profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+    settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z',
+    cafe: 'M4 8h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.5a2.5 2.5 0 010 5H17M7 3v2M11 3v2',
+    logout: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
+    subscribe: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+    access: 'M4 19h16M7 16V9M12 16V5M17 16v-4'
+  };
   var sheetItems = {
     start: ['시작하기', [['outdoor', '아웃도어 라이딩·러닝', 'M3 19l5-9 4 6 3-4 6 7z'], ['indoor', '인도어 훈련', P.indoor], ['outdoor', '루트맵 · 길찾기', P.map], ['transit', '실시간 대중교통 보기 (지하철·버스)', 'M6 3h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zM4 11h16M8 21l1-3M16 21l-1-3']]],
     transit: ['실시간 대중교통', [['tsub', '지하철 노선 · 실시간 열차', 'M6 3h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zM4 11h16M8 21l1-3M16 21l-1-3'], ['tbus', '주변 버스 노선 · 실시간 위치', 'M5 4h14a1 1 0 011 1v11a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 10h16M7 20v-3M17 20v-3M8 14h.01M16 14h.01']]],
@@ -276,7 +286,7 @@
     var s = sheetItems[kind], el = $('homeV2Sheet'); if (!s || !el) return;
     // 관리자에게만: 구독(워크아웃·계획 아래), 접속 통계
     if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 2).concat([['subscribe', '구독 (관리자)']], s[1].slice(2, 3), [['access', '접속 통계 (관리자)']], s[1].slice(3))];
-    el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + (i[2] ? '<i class="hv2__sico">' + ic(i[2]) + '</i>' : '') + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
+    el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + (i[2] || MYICO[i[0]] ? '<i class="hv2__sico">' + ic(i[2] || MYICO[i[0]]) + '</i>' : '') + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
   function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
