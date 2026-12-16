@@ -77,9 +77,9 @@
     if (!HW) HW = window.createOutdoorWeather({ home: true, el: function () { return $('hv2Weather'); } });
     HW.render();
     var now = Date.now();
-    if (!force && now - wxLocAt < 120000) return;
+    if (!force && now - wxLocAt < 60000) return;
     var c = null; try { c = JSON.parse(localStorage.getItem('stelvio_home_ll') || 'null'); } catch (e) {}
-    if (c && now - c.t < 6 * 3600000) wxUse(c.lat, c.lng);
+    if (c && now - c.t < 600000) wxUse(c.lat, c.lng);
     function ask() {
       wxLocAt = Date.now();
       if (!navigator.geolocation) { HW.state.loc = 'denied'; HW.render(); return; }
@@ -87,7 +87,7 @@
         var lat = p.coords.latitude, lng = p.coords.longitude;
         try { localStorage.setItem('stelvio_home_ll', JSON.stringify({ lat: lat, lng: lng, t: Date.now() })); } catch (e) {}
         wxUse(lat, lng);
-      }, function () { if (!HW.state.region) { HW.state.loc = 'denied'; HW.render(); } }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+      }, function () { if (!HW.state.region) { HW.state.loc = 'denied'; HW.render(); } }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
     }
     if (force || !navigator.permissions || !navigator.permissions.query) { ask(); return; }
     navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
@@ -96,6 +96,12 @@
       else if (!HW.state.region) { HW.state.loc = 'ask'; HW.render(); }
     }, ask);
   }
+
+  // 이동해도 갱신되도록: 앱 복귀 시 + 홈2가 보이는 동안 3분마다 위치 재확인
+  function wxRefresh() { var w = $('hv2Weather'); if (w && w.offsetParent) wxLocate(false); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wxRefresh(); });
+  window.addEventListener('pageshow', wxRefresh);
+  setInterval(wxRefresh, 180000);
 
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function loadWeek() {
