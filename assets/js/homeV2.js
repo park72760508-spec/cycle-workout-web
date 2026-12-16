@@ -339,8 +339,8 @@
     indoor: function () { closeSheet(); openIndoorSheet(); },
     // 인도어 훈련 오버레이: 기존 인도어 훈련 화면 버튼과 같은 동작. 선택 모달은 그대로 홈2 위에 뜨고 훈련 화면만 따로 열림
     indgroup: function () { closeSheet(); ovArmed = true; ovAt = Date.now(); if (typeof window.showRPEModalForIndoorTraining === 'function') window.showRPEModalForIndoorTraining(); else if (typeof window.showRPEModal === 'function') { window.rpeModalSource = 'indoor'; window.showRPEModal('indoor'); } },
-    indsolo: function () { closeSheet(); if (typeof window.showRPEModalForSoloTraining === 'function') window.showRPEModalForSoloTraining(); else if (typeof window.showRPEModal === 'function') { window.rpeModalSource = 'solo'; window.showRPEModal('solo'); } },
-    indrace: function () { closeSheet(); call('showIndoorRacePcOnlyModal'); },
+    indsolo: function () { closeSheet(); soloArmed = true; ovAt = Date.now(); if (typeof window.showRPEModalForSoloTraining === 'function') window.showRPEModalForSoloTraining(); else if (typeof window.showRPEModal === 'function') { window.rpeModalSource = 'solo'; window.showRPEModal('solo'); } },
+    indrace: function () { closeSheet(); ovArmed = true; ovAt = Date.now(); call('showIndoorRacePcOnlyModal'); },
     inddev: function () { closeSheet(); ovArmed = true; ovAt = Date.now(); if (typeof window.openDeviceSettingScreenFrom === 'function') window.openDeviceSettingScreenFrom('sportCategoryScreen'); else call('showScreen', 'deviceSettingScreen'); },
     ranking: function () { var r = window.sportCategoryRoutes; if (r) r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); call(sport === 'RUN' ? 'openRunningRankingBoard' : 'openStelvioRankingBoardModal'); },
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
@@ -403,15 +403,22 @@
   }
 
   // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다. 다른 스크립트가 showScreen 을 다시 대입해도 항상 감싸지도록 setter 로 가로챈다.
-  var OVS = { trainingRoomScreen: 1, playerListScreen: 1, bluetoothPlayerListScreen: 1, deviceSettingScreen: 1 }, ovArmed = false, ovId = '', ovAt = 0;
+  var OVS = { trainingRoomScreen: 1, playerListScreen: 1, bluetoothPlayerListScreen: 1, deviceSettingScreen: 1 }, ovArmed = false, ovId = '', ovAt = 0, soloArmed = false;
   window.stelvioHv2OvOpen = function (id) { if (!on() || !ovArmed || !OVS[id] || typeof window.showScreen !== 'function') return false; window.showScreen(id); return true; };
   function ovClear() { if (ovId) { var e = $(ovId); if (e) e.classList.remove('hv2-ov'); } ovId = ''; ovArmed = false; }
   function wrapFn(cur) {
     if (typeof cur !== 'function' || cur.__homeV2) return cur;
     var w = function (id, skip) {
+      var backToSheet = false;
       if (on()) {
         // 인도어 훈련 종료·뒤로가기는 예전 인도어 화면 대신 홈 2 로
         if (id === 'indoorTrainingSubScreen') id = 'sportCategoryScreen';
+        // 오버레이 창(방 목록·기기 설정)·개인훈련 준비 화면에서 뒤로 → 홈 2 의 인도어 훈련 시트
+        var tre = $('trainingReadyScreen'), HOMEISH = { basecampScreen: 1, runBasecampScreen: 1, sportCategoryScreen: 1, homeV2Screen: 1 };
+        if (soloArmed && Date.now() - ovAt > 600000) soloArmed = false;
+        if (soloArmed && tre && tre.classList.contains('active')) {
+          if (HOMEISH[id]) { id = 'sportCategoryScreen'; backToSheet = true; } else if (!OVS[id]) soloArmed = false;
+        } else if (ovId && id === 'sportCategoryScreen') backToSheet = true;
         // 홈 2 인도어 시트에서 연 그룹 훈련 방 목록·세션·기기 설정은 홈 2 위 오버레이 창으로
         if (OVS[id] && ovArmed) {
           var prevOv = ovId, rest = [].slice.call(arguments, 1), rr = cur.apply(this, [id].concat(rest));
@@ -427,6 +434,7 @@
       if (id === 'sportCategoryScreen' && on()) {
         var r = cur.call(this, 'homeV2Screen', skip);
         try { onShow(); } catch (e) { console.error(e); }
+        if (backToSheet) { soloArmed = false; openIndoorSheet(); }
         return r;
       }
       return cur.apply(this, arguments);
