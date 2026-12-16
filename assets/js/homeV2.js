@@ -209,7 +209,7 @@
     else if (rank === null) rankCard += '<p class="hv2__empty">내 순위를 불러오는 중…</p>';
     else {
       var ch = rank.chg > 0 ? '<i class="up">▲' + rank.chg + '</i>' : rank.chg < 0 ? '<i class="down">▼' + (-rank.chg) + '</i>' : '';
-      rankCard += '<button type="button" class="hv2__rank hv2__rank--me" data-hv="top10"><strong>' + rank.rank + '<small>위</small></strong><div><b>내 ' + (rank.prev ? '지난주 ' : '이번 주 ') + 'TSS ' + (Math.round(rank.tss * 10) / 10) + '</b><span>눌러서 전체 순위 보기</span></div>' + ch + '</button>';
+      rankCard += '<button type="button" class="hv2__rank hv2__rank--me" data-hv="top10"><strong>' + rank.rank + '<small>위</small></strong>' + ch + '<div><b>내 ' + (rank.prev ? '지난주 ' : '이번 주 ') + 'TSS ' + (Math.round(rank.tss * 10) / 10) + '</b><span>눌러서 전체 순위 보기</span></div></button>';
     }
     var g = run ? gcRun : gc;
     if (run && gcRun === false) rankCard += '<h3 class="hv2__subh">종합 순위</h3><button type="button" class="hv2__rank" data-hv="ranking"><div><b>종합 순위가 아직 없어요</b><span>러닝 기록이 쌓이면 600점 만점 종합 점수와 순위가 표시돼요</span></div></button>';
