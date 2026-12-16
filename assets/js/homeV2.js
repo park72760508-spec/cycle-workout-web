@@ -93,7 +93,7 @@
     navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
       if (st.state === 'granted') ask();
       else if (st.state === 'denied') { if (!HW.state.region) { HW.state.loc = 'denied'; HW.render(); } }
-      else if (!HW.state.region) { HW.state.loc = 'ask'; HW.render(); }
+      else ask(); // 'prompt': 클릭 없이 바로 위치 요청(루트맵과 같은 방식)
     }, ask);
   }
 
@@ -109,6 +109,16 @@
     var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), lastMon = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7), sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     return rpc('fn_my_ride_logs', { p_start: ymd(lastMon), p_end: ymd(sun), p_limit: 500, p_ascending: false }).then(function (r) {
       var rows = (r && r.rows) || [], m0 = ymd(mon);
+      // 나의 기록과 같은 기준: 같은 날 같은 훈련이 STRAVA·Garmin·STELVIO 로 중복 저장돼도 한 출처만 반영
+      // (STRAVA > Garmin > STELVIO). Garmin 로그도 source='strava' 로 저장되므로 activity_id 로 구분.
+      function srcRank(x) {
+        if (String(x.activity_id || '').indexOf('garmin-') === 0) return 1;
+        return String(x.source || '').toLowerCase() === 'strava' ? 2 : 0;
+      }
+      function isRunRow(x) { var t = x.activity_type || ''; return /run/i.test(t) && !/virtual/i.test(t) ? true : /virtualrun|trailrun/i.test(t); }
+      var best = {};
+      rows.forEach(function (x) { var k = String(x.ride_date) + (isRunRow(x) ? 'R' : 'C'); best[k] = Math.max(best[k] || 0, srcRank(x) + 1); });
+      rows = rows.filter(function (x) { return srcRank(x) + 1 === best[String(x.ride_date) + (isRunRow(x) ? 'R' : 'C')]; });
       function sum(isRun, thisWeek) {
         var o = { km: 0, sec: 0, tss: 0, n: 0 };
         rows.forEach(function (x) {
