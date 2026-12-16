@@ -404,6 +404,7 @@
 
   // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다. 다른 스크립트가 showScreen 을 다시 대입해도 항상 감싸지도록 setter 로 가로챈다.
   var OVS = { trainingRoomScreen: 1, playerListScreen: 1, bluetoothPlayerListScreen: 1, deviceSettingScreen: 1 }, ovArmed = false, ovId = '', ovAt = 0;
+  window.stelvioHv2OvOpen = function (id) { if (!on() || !ovArmed || !OVS[id] || typeof window.showScreen !== 'function') return false; window.showScreen(id); return true; };
   function ovClear() { if (ovId) { var e = $(ovId); if (e) e.classList.remove('hv2-ov'); } ovId = ''; ovArmed = false; }
   function wrapFn(cur) {
     if (typeof cur !== 'function' || cur.__homeV2) return cur;

@@ -12502,7 +12502,10 @@ function confirmRPESelection() {
     // INDOOR TRAINING → Live Training Rooms 화면
     if (typeof window.stelvioLeaveRaceRooms === 'function') window.stelvioLeaveRaceRooms(); // 레이스 방 모드 해제
     const targetScreen = document.getElementById('trainingRoomScreen');
-    if (targetScreen) {
+    if (typeof window.stelvioHv2OvOpen === 'function' && window.stelvioHv2OvOpen('trainingRoomScreen')) {
+      // 홈 2 인도어 시트에서 연 경우: 홈 2 위 오버레이 창으로 표시
+      if (typeof loadTrainingRooms === 'function') setTimeout(() => loadTrainingRooms(), 200);
+    } else if (targetScreen) {
       // 모든 화면 숨기기
       document.querySelectorAll('.screen').forEach(screen => {
         if (screen.id !== 'trainingRoomScreen' && screen.id !== 'splashScreen') {
