@@ -207,7 +207,7 @@
 .hv2__panel .hv2__quick button { padding: 6px 0; }
 
 /* 홈 2 위 오버레이 창: 그룹 훈련 방 목록·세션·기기 설정(화면을 창처럼) */
-.screen.hv2-ov { position: fixed !important; inset: 0 !important; z-index: 100010 !important; display: flex !important; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: rgba(16, 35, 61, .5) !important; overflow: hidden !important; }
+.screen.hv2-ov { position: fixed !important; inset: 0 !important; z-index: 100010 !important; display: flex !important; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: rgba(16, 35, 61, .5) !important; background-image: none !important; overflow: hidden !important; }
 .screen.hv2-ov .basecamp-background-image { display: none !important; }
 .screen.hv2-ov .connection-main-container { width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 20px; background: #fff; margin: 0; padding: 0; }
 .screen.hv2-ov .connection-form-container, .screen.hv2-ov .connection-form-card { max-width: none; width: 100%; box-shadow: none; margin: 0; }
