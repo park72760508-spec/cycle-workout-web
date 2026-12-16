@@ -1216,9 +1216,19 @@
     return '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" aria-hidden="true"><path d="' + FAV_PATH + '" fill="' + (on ? '#f2b01e' : 'none') + '" stroke="' + (on ? '#f2b01e' : '#a9b6c6') + '" stroke-width="1.9" stroke-linejoin="round"/></svg>';
   }
   // 완주 인증: 내 라이딩 기록(summary_polyline)이 코스 출발·도착 500m 이내를 지나고 거리가 ±20% 이내면 완주
-  var doneSet = {};
-  function isDone(c) { return !!doneSet[c.id]; }
+  // 한 번 완주 인증된 코스는 기록이 자동 삭제돼도 남도록 기기에 누적 저장(사용자별)
+  var doneSet = {}, doneKey = '', doneLoaded = false;
+  function doneStore(save) {
+    var u = window.currentUser || {}, k = u.id ? 'ch_cdone:' + u.id : '';
+    if (!k) return;
+    try {
+      if (!doneLoaded || doneKey !== k) { doneKey = k; doneLoaded = true; JSON.parse(localStorage.getItem(k) || '[]').forEach(function (id) { doneSet[id] = 1; }); }
+      if (save) localStorage.setItem(k, JSON.stringify(Object.keys(doneSet)));
+    } catch (e) {}
+  }
+  function isDone(c) { doneStore(false); return !!doneSet[c.id]; }
   function loadDone(courses) {
+    doneStore(false);
     return rpc('fn_my_ride_logs', { p_limit: 1000 }).then(function (r) {
       var rides = ((r && r.rows) || []).filter(function (x) { return x.summary_polyline && Number(x.distance_km) > 0; }).map(function (x) {
         return { km: Number(x.distance_km), pts: decodePoly(x.summary_polyline) };
@@ -1229,6 +1239,7 @@
         if (!km || a[0] == null || b[0] == null) return;
         if (rides.some(function (x) { return Math.abs(x.km - km) <= km * 0.2 && near(x.pts, a[0], a[1]) && near(x.pts, b[0], b[1]); })) doneSet[c.id] = 1;
       });
+      doneStore(true);
     }).catch(function () {});
   }
   function curSp() { return state.sport === 'run' ? 'RUN' : 'CYCLE'; } // 상단 CYCLE/RUN 선택(메뉴를 옮겨도 유지)
