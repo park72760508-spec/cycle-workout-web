@@ -148,7 +148,7 @@
 .hv2wx__temp { font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: #10233d; flex: 0 0 auto; }
 .hv2wx__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .hv2wx__l1 { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 4px; }
-.hv2wx__desc { font-size: 12px; font-weight: 400; color: #10233d; white-space: nowrap; }
+.hv2wx__desc { font-size: 11.5px; font-weight: 400; color: #10233d; white-space: nowrap; }
 .hv2wx__place { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 800; color: #10233d; white-space: nowrap; }
 .hv2wx__ic { --s: 36px; width: var(--s); height: var(--s); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border-radius: calc(var(--s) * .34); background: #eaeff6; color: #6b7c93; }
 .hv2wx__ic svg { width: 62%; height: 62%; }
@@ -156,8 +156,8 @@
 .hv2wx__ic--n { background: #e9ecff; color: #5b63d6; }
 .hv2wx__ic--b { background: #e5efff; color: #2f6bff; }
 .hv2wx__air { display: inline-flex; gap: 0; }
-.hv2wx__chip + .hv2wx__chip::before { content: '|'; color: #d3dae4; margin: 0 5px; font-weight: 300; }
-.hv2wx__chip { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: #4b5d76; white-space: nowrap; }
+.hv2wx__chip + .hv2wx__chip::before { content: '|'; color: #d3dae4; margin: 0 3px; font-weight: 300; }
+.hv2wx__chip { display: inline-flex; align-items: center; gap: 2px; font-size: 10.5px; color: #4b5d76; white-space: nowrap; }
 .hv2wx__chip i { width: 8px; height: 8px; border-radius: 50%; background: #c3cedd; }
 .hv2wx__chip--g1 i { background: #3b82f6; } .hv2wx__chip--g2 i { background: #22c55e; } .hv2wx__chip--g3 i { background: #f97316; } .hv2wx__chip--g4 i { background: #ef4444; }
 .hv2wx__chip--u1 i { background: #22c55e; } .hv2wx__chip--u2 i { background: #eab308; } .hv2wx__chip--u3 i { background: #f97316; } .hv2wx__chip--u4 i { background: #ef4444; } .hv2wx__chip--u5 i { background: #a855f7; }
