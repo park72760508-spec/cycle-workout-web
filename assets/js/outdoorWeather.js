@@ -188,7 +188,7 @@
           var it = c.it, k = kindOf(it, c.hour), lbl = c.hour + '시';
           if (c.tomorrow && first) { first = false; lbl = '내일 ' + lbl; }
           return '<div class="hv2wx__cell' + (idx === 0 ? ' is-now' : '') + '" role="listitem"><span class="hv2wx__h">' + lbl + '</span>' +
-            '<span class="hv2wx__wt">' + (k ? ico(k, 20) : '') + '<span class="hv2wx__t">' + (it && it.tempC != null ? Math.round(it.tempC) + '°' : '-') + '</span></span></div>';
+            '<span class="hv2wx__wt">' + (k ? ico(k, 26) : '') + '<span class="hv2wx__t">' + (it && it.tempC != null ? Math.round(it.tempC) + '°' : '-') + '</span></span></div>';
         }).join('') + '</div>';
     } else if (S.loc === 'ask') {
       W = '<button type="button" class="hv2wx__ask" data-hv="wxloc">' + ico('sun', 36) + '<span><b>우리 동네 날씨 보기</b><small>위치를 허용하면 지금 날씨와 미세먼지를 알려 드려요</small></span></button>';
