@@ -62,3 +62,4 @@
 :is(#performanceDashboardScreen, #runDashboardScreen) :is([style*="linear-gradient(rgba(124, 58, 237"], [style*="linear-gradient(rgba(168, 85, 247"]) { background-image: none !important; background-color: #fff !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) button[style*="linear-gradient(135deg, rgba(124, 58, 237"] { background-image: none !important; background-color: var(--hv-tint) !important; color: var(--hv-ink) !important; border-color: var(--hv-a) !important; box-shadow: none !important; }
 .competition-header-create-btn { background: #1f6bff !important; background-image: none !important; box-shadow: none !important; }
+#competitionScreen:has(.competition-sport-tab[data-comp-sport="run"][aria-selected="true"]) .competition-header-create-btn { background: #e8590c !important; }
