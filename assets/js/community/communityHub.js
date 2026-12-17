@@ -750,7 +750,7 @@
     { id: 'free', cls: 'free', label: '자유', svg: NAVS + '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.3A8 8 0 1121 12z"/></svg>' },
     { id: 'qna', cls: 'qna', label: 'Q&A', svg: NAVS + '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .9c0 1.7-2.5 2-2.5 3.6M12 17h.01"/></svg>' },
     { id: 'review', cls: 'review', label: '후기', svg: NAVS + '<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/></svg>' }
-  ].concat(TABS.filter(function (t) { return t.id === 'route'; }));
+  ].concat(TABS.filter(function (t) { return t.id === 'route' || t.id === 'affiliate'; }));
   function goHome() { if (typeof window.showScreen === 'function') window.showScreen('sportCategoryScreen'); }
   function navHtml(t, activeId) {
     if (t.id === 'home') return '<div class="open-riding-bottom-glass-nav__slot"><button type="button" class="open-riding-bottom-glass-nav__btn" data-tab="home" aria-label="홈으로 이동"><svg class="open-riding-bottom-glass-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span class="open-riding-bottom-glass-nav__label">홈</span></button></div>';
@@ -1953,9 +1953,8 @@
     var secAff = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>제휴할인</h2><button type="button" class="ch-ico" data-act="affl" aria-label="제휴할인 전체" title="제휴할인 전체"><img src="assets/img/deal.png" alt="" width="22" height="22" /></button></div>' +
       affsHtml(state.cache.affs, tab === 'affiliate' ? 20 : 5) + '</section>';
     var dsp = state.dealSport || curSp();
-    var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2><span class="ch-seg" role="tablist" aria-label="종목">' +
-      ['CYCLE', 'RUN'].map(function (sp) { return '<button type="button" role="tab" data-act="deal-sport" data-sport="' + sp + '" aria-selected="' + (dsp === sp) + '">' + sp + '</button>'; }).join('') + '</span>' +
-      (isAdm ? '<button type="button" data-act="deal-admin">수집 관리</button>' : '') + '</div>' + dealsHtml(dsp) + '</section>';
+    var secDeal = tab === 'route' ? '' : '<section class="ch-sec"><div class="ch-sec__head"><h2>할인 정보</h2>' +
+      (isAdm ? '<button type="button" class="ch-draw-lbl" data-act="deal-admin">수집하기</button>' : '') + '</div>' + dealsHtml(dsp) + '</section>';
     var secItems = '<section class="ch-sec"><div class="ch-sec__head"><h2>방금 올라온 매물</h2><button type="button" class="ch-ico ch-tile--market" data-act="market" aria-label="중고랜드 전체" title="중고랜드 전체"><i class="ch-tile__mask" aria-hidden="true"></i></button></div>' + itemsHtml(items) + '</section>';
     var talkOn = tab === 'route';
     var secQna = talkOn ? '<section class="ch-sec"><div class="ch-sec__head"><h2>Q&amp;A</h2><button type="button" data-act="write" data-type="qna">질문하기</button></div>' + subChipsHtml() + threadsHtml('qna', state.cache.threads[tkey('qna')], state.cache.more[tkey('qna')]) + '</section>' : '';
