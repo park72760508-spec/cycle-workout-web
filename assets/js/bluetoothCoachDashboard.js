@@ -1786,6 +1786,8 @@ function updatePowerMeterDataFromFirebase(trackId, userData) {
   // 사용자 기기가 자기 계기판에 표시하는 목표값 — 아래 궤적 계산이 targetPower 를 Coach FTP×% 로
   // 덮어쓰므로 원본을 따로 보관(휴대폰 Coach 화면은 사용자 화면과 같은 이 값을 표시)
   powerMeter.reportedTargetPower = targetPower;
+  // 수신 시각(내 시계 기준) — 같은 lastUpdate 가 재전달되는 경우(재접속·REST 재조회)는 새 수신으로 보지 않는다
+  if (userData.lastUpdate == null || userData.lastUpdate !== powerMeter.lastUpdateTime) powerMeter.__rxAt = Date.now();
   powerMeter.lastUpdateTime = userData.lastUpdate || Date.now();
   
   // 파워값 업데이트 (네트워크 단절 감지 포함)
@@ -4958,5 +4960,31 @@ if (typeof window !== 'undefined') window.confirmCoachPcClearSlots = confirmCoac
     }).catch(function (e) {
       console.warn('[Bluetooth Coach] 제어 인계 확인 실패:', e);
     }).finally(function () { busy = false; });
+  }, 1000);
+})();
+
+
+/*
+ * 2026-12-17: 참가자 데이터가 일정 시간 끊기면 마지막 값을 남기지 않고 파워·RPM 을 0 으로(PC·휴대폰 Coach 공통, 휴대폰은 같은 pm 값을 읽음).
+ * 참가자 앱은 값이 같아도 5초마다 하트비트를 보내므로 기준은 그보다 긴 7초. 새 값이 오면 update 함수가 그대로 복구한다.
+ */
+(function bluetoothCoachStaleZero() {
+  var STALE_MS = 7000;
+  setInterval(function () {
+    try {
+      var S = window.bluetoothCoachState;
+      if (!S || !Array.isArray(S.powerMeters)) return;
+      var now = Date.now();
+      S.powerMeters.forEach(function (pm) {
+        if (!pm || !pm.userName || !pm.__rxAt || now - pm.__rxAt <= STALE_MS) return;
+        if (!((Number(pm.currentPower) || 0) > 0 || (Number(pm.cadence) || 0) > 0)) return;
+        pm.cadence = 0;
+        pm.lastCadenceUpdateTime = 0;
+        if (typeof updatePowerMeterNeedle === 'function') updatePowerMeterNeedle(pm.id, 0); else pm.currentPower = 0;
+        pm.currentPower = 0;
+        var c = document.getElementById('cadence-value-' + pm.id);
+        if (c) c.textContent = '0';
+      });
+    } catch (e) {}
   }, 1000);
 })();
