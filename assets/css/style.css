@@ -41522,3 +41522,7 @@ html.is-app-android { --stv-sat: 0px; }
 #registerScreen .auth-submit-btn:active { background: #1856d0; }
 #registerScreen .auth-register-btn { height: 52px; border: 1.5px solid #c9d5e5; border-radius: 16px; background: #fff; color: #10233d; font-size: 16px; font-weight: 700; width: 100%; margin-top: 0; }
 #registerScreen button:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
+
+/* 이벤트 안내 슬라이드: 점 대신 숫자 페이지 표시 */
+.launch-notice-slider-dots i { display: none; }
+.launch-notice-page-num { font-size: 14px; font-weight: 800; color: #4b5d76; min-width: 48px; text-align: center; letter-spacing: .02em; }
