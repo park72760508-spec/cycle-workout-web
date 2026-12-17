@@ -35,3 +35,6 @@
 :is(#stelvioRankingScreen, #runningRankingScreen) [class*="border-violet"], :is(#stelvioRankingScreen, #runningRankingScreen) .rounded[style*="109, 40, 217"] { border-color: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) span.inline-block.w-3.h-2.rounded { background-color: rgba(var(--hv-rgb), .3) !important; border-color: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) .text-\[10px\].font-bold[style*="124, 58, 237"] { color: var(--hv-ink) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-star-svg--filled, :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-star-svg--filled path { color: var(--hv-a) !important; fill: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) div[style*="124, 58, 237"] { border-color: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) span[style*="124, 58, 237"] { color: var(--hv-ink) !important; }
