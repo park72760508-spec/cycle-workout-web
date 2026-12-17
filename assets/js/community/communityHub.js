@@ -1925,7 +1925,10 @@
     return false;
   }
 
-  function renderBody() { if ($('chBody')) renderLoungeBody(); renderHost(); }
+  function renderBody() {
+    if ($('chBody')) renderLoungeBody(); renderHost();
+    var fab = $('chFab'); if (fab) fab.hidden = state.tab === 'review' && state.rev.open >= 0; // 후기 상세에서는 글쓰기 숨김
+  }
   function renderLoungeBody() {
     var tab = state.tab;
     var showCourse = tab === 'route';

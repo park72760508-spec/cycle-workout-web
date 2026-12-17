@@ -879,3 +879,4 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 #communityHubScreen[data-sport="run"] .ch-btn--ghost { box-shadow: inset 0 0 0 1.5px #ffd0b8; }
 #communityHubScreen[data-sport="run"] :is(#chNavRoot) .open-riding-bottom-glass-nav__btn--active { color: #e8590c; background-color: rgba(255, 106, 42, .12); }
 #communityHubScreen[data-sport="run"] .ch-seg__thumb { box-shadow: 0 0 0 2px #ff6a2a, 0 4px 10px rgba(255, 106, 42, .24); }
+.ch-fab[hidden] { display: none; }
