@@ -2594,9 +2594,11 @@ function updateTrainingStatus(status) {
   
   // 2026-11-19: 관찰자(휴대폰 Coach 등) 보간 시계 — 수신 지터와 무관하게 1초씩 진행
   try { if (window.StelvioLiveClock && !window.bluetoothCoachState.startTime) { (window.__coachObsClock = window.__coachObsClock || new window.StelvioLiveClock()).feed({ state: firebaseState, elapsedTime: status.elapsedTime, segmentIndex: status.segmentIndex, segmentElapsedSec: status.segmentElapsedSec }); } } catch (eC) {}
+  // 보간 시계가 구동 중이면 표시값은 시계(100ms 렌더러)가 단독으로 쓴다 — 수신값을 그대로 덮어쓰면 20,19,20,18 처럼 되돌아간다(2026-12-17)
+  const obsSmooth = !window.bluetoothCoachState.startTime && firebaseState === 'running' && !!(window.__coachObsClock && window.__coachObsClock.ready() && window.__coachObsClock.segElapsed() != null);
   // 경과시간 업데이트 (워크아웃이 있을 때만)
   if (status.elapsedTime !== undefined && hasWorkout) {
-    window.bluetoothCoachState.totalElapsedTime = status.elapsedTime || 0;
+    if (!obsSmooth) window.bluetoothCoachState.totalElapsedTime = status.elapsedTime || 0;
     updateScoreboard();
   } else if (!hasWorkout) {
     // 워크아웃이 없으면 경과시간 초기화
@@ -2609,7 +2611,7 @@ function updateTrainingStatus(status) {
   
   // 다른 Coach 화면이 진행 중인 훈련을 보는 경우(이 화면은 타이머 미구동): 상태의 구간 내 경과로 랩카운트다운 계산
   const isObserver = !window.bluetoothCoachState.startTime;
-  if (isObserver && hasWorkout && currentWorkout.segments && (firebaseState === 'running' || firebaseState === 'paused')) {
+  if (isObserver && !obsSmooth && hasWorkout && currentWorkout.segments && (firebaseState === 'running' || firebaseState === 'paused')) {
     const seg = currentWorkout.segments[window.bluetoothCoachState.currentSegmentIndex || 0];
     if (seg) {
       const dur = Number(seg.duration_sec || seg.duration || 0) || 0;
@@ -2631,7 +2633,7 @@ function updateTrainingStatus(status) {
   }
 
   // 랩카운트다운 업데이트 (워크아웃이 있을 때만)
-  if (status.lapCountdown !== undefined && hasWorkout) {
+  if (status.lapCountdown !== undefined && hasWorkout && !obsSmooth) {
     const countdownEl = document.getElementById('bluetoothCoachLapCountdown');
     if (countdownEl) {
       const minutes = Math.floor(status.lapCountdown / 60);
