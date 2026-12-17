@@ -28,8 +28,8 @@ function monthHrApiToGrowthSlot(api) {
 }
 
 /** 최근 1개월 심박: 구간별 dataKey (그래프·선택 버튼 톤은 40분 보라색 일괄) */
-var MONTH_HR_CHART_COLOR = '#a855f7';
-var MONTH_HR_BTN_ACTIVE = '#a855f7';
+var MONTH_HR_CHART_COLOR = '#1f6bff';
+var MONTH_HR_BTN_ACTIVE = '#1f6bff';
 var MONTH_HR_BTN_INACTIVE = '#9ca3af';
 var MONTH_HR_CURVE_ITEMS = [
   { api: 'max', dataKey: 'hrmax', label: 'Max' },
@@ -137,7 +137,7 @@ function buildMonthHeartRateCurveData(intervalHR, intervalMMP) {
 }
 
 // ——— 최근 1개월 심박: 클릭 가이드 + 프로스티드 배지 (RiderPowerProfileTrendCharts PowerProfileMonthCurveChart와 동일 토큰) ———
-var HR_PP_REF_LINE = '#7c3aed';
+var HR_PP_REF_LINE = '#1f6bff';
 /** 참가자 분포 Tooltip cursor 와 동일 */
 var HR_CHART_TOOLTIP_CURSOR = { stroke: '#b87333', strokeWidth: 1, strokeDasharray: '4 4' };
 var HR_PP_REF_STROKE_W = 3;

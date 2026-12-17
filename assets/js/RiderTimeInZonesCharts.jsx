@@ -292,14 +292,14 @@ function PowerTimeInZonesChart(props) {
             {Tooltip ? (
               <Tooltip
                 content={function() { return null; }}
-                cursor={{ stroke: selColor || '#7c3aed', strokeWidth: 1.5, strokeDasharray: ZONE_REF_DASH, fill: 'rgba(0,0,0,0.03)' }}
+                cursor={{ stroke: selColor || '#1f6bff', strokeWidth: 1.5, strokeDasharray: ZONE_REF_DASH, fill: 'rgba(0,0,0,0.03)' }}
                 isAnimationActive={false}
               />
             ) : null}
             {selName && ReferenceLine ? (
               <ReferenceLine
                 x={selName}
-                stroke={selColor || '#7c3aed'}
+                stroke={selColor || '#1f6bff'}
                 strokeWidth={ZONE_REF_STROKE_W}
                 strokeDasharray={ZONE_REF_DASH}
                 strokeOpacity={0.85}
@@ -459,14 +459,14 @@ function HRTimeInZonesChart(props) {
             {Tooltip ? (
               <Tooltip
                 content={function() { return null; }}
-                cursor={{ stroke: selColor || '#7c3aed', strokeWidth: 1.5, strokeDasharray: ZONE_REF_DASH, fill: 'rgba(0,0,0,0.03)' }}
+                cursor={{ stroke: selColor || '#1f6bff', strokeWidth: 1.5, strokeDasharray: ZONE_REF_DASH, fill: 'rgba(0,0,0,0.03)' }}
                 isAnimationActive={false}
               />
             ) : null}
             {selName && ReferenceLine ? (
               <ReferenceLine
                 x={selName}
-                stroke={selColor || '#7c3aed'}
+                stroke={selColor || '#1f6bff'}
                 strokeWidth={ZONE_REF_STROKE_W}
                 strokeDasharray={ZONE_REF_DASH}
                 strokeOpacity={0.85}

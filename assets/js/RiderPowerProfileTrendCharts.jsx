@@ -97,8 +97,8 @@ function buildMonthPowerCurveData(intervalMMP, intervalHR) {
 }
 
 /** 최근 1개월 파워 그래프: 구간별 API키·dataKey (그래프·선택 버튼 톤은 40분 보라색 일괄) */
-var MONTH_POWER_CHART_COLOR = '#a855f7';
-var MONTH_POWER_BTN_ACTIVE = '#a855f7';
+var MONTH_POWER_CHART_COLOR = '#1f6bff';
+var MONTH_POWER_BTN_ACTIVE = '#1f6bff';
 var MONTH_POWER_BTN_INACTIVE = '#9ca3af';
 var MONTH_POWER_CURVE_ITEMS = [
   { api: 'max', dataKey: 'powermax', label: 'Max' },
@@ -214,7 +214,7 @@ function PowerProfileCurveChart(props) {
 }
 
 // ========== 최근 1개월 파워 (Stelvio 참가자분포 MeBadge·ReferenceLine과 동일 톤, 상단 고정 판넬 + 클릭 점선, 호버 툴팁 없음) ==========
-var PP_REF_LINE = '#7c3aed';
+var PP_REF_LINE = '#1f6bff';
 /** 참가자 분포 Tooltip cursor 와 동일(브론즈 가이드) */
 var PP_CHART_TOOLTIP_CURSOR = { stroke: '#b87333', strokeWidth: 1, strokeDasharray: '4 4' };
 /** Stelvio StelvioRankingDistributionChart: MeBadge 테두리·강조색 + ReferenceLine */
