@@ -929,6 +929,7 @@
 
   function renderLounge() {
     $('chLounge').innerHTML = NAV_TABS.map(function (t) { return navHtml(t); }).join('');
+    var hub = $('communityHubScreen'); if (hub) hub.dataset.sport = state.sport === 'run' ? 'run' : 'cycle';
     var sg = $('chSeg');
     if (sg) {
       sg.dataset.s = state.sport === 'run' ? 'run' : 'cycle';
