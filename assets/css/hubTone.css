@@ -38,3 +38,5 @@
 :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-star-svg--filled, :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-star-svg--filled path { color: var(--hv-a) !important; fill: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) div[style*="124, 58, 237"] { border-color: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) span[style*="124, 58, 237"] { color: var(--hv-ink) !important; }
+.stelvio-octagon-sidebar-col { display: none !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .recharts-wrapper line[stroke="#7c3aed"] { stroke: var(--hv-a) !important; }
