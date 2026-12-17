@@ -767,6 +767,7 @@
     var el = $('communityHubScreen');
     if (!el || el.__chReady) return el;
     el.__chReady = true;
+    el.style.setProperty('padding-top', '0', 'important'); // 공통 .screen.active 의 위쪽 패딩(!important)을 없애 고정 헤더가 맨 위에 붙게
     el.innerHTML =
       '<div class="ch-wrap">' +
         '<div class="ch-fixed"><div class="ch-top"><button type="button" class="ch-back" id="chBack" aria-label="뒤로 가기">' +

@@ -888,7 +888,3 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 #communityHubScreen .ch-draw i { background: var(--ch-tool); }
 #communityHubScreen .ch-draw__pen { display: none; }
 #communityHubScreen .ch-sec__head .ch-draw-lbl { height: 44px; padding: 0 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; color: var(--ch-tool); font-size: 13.5px; font-weight: 800; }
-
-/* 화면(.screen.active)이 위쪽 패딩을 !important 로 넣어, sticky 가 그 패딩만큼 아래에서 멈춰 스크롤 내용이 비쳐 보임 → 패딩만큼 위로 붙인다 */
-#communityHubScreen .ch-fixed { top: calc(-1 * max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)))); padding-top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px))); }
-#communityHubScreen .ch-fixed .ch-top { padding-top: 10px; }
