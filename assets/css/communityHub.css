@@ -334,7 +334,7 @@
 /* 이번 주 자랑: 첫 장 = 지도·정보·내용 카드, 이어지는 장 = 첨부 사진이 카드 전체를 채움 */
 .ch-rec__media { position: relative; }
 .ch-rec--sl { position: relative; }
-.ch-rec__slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+.ch-rec__slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: auto; }
 .ch-rec__slides::-webkit-scrollbar { display: none; }
 .ch-rec__slides > * { flex: 0 0 100%; scroll-snap-align: start; position: relative; min-width: 0; }
 .ch-rec--sl .ch-rec__body { padding-bottom: 26px; }
