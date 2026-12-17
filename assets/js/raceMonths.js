@@ -1,6 +1,6 @@
 /* 월별 대회 카드 (홈 2 · 대회 화면 공용, 2026-12-17)
  * 12개월 카드(좌우 스크롤) → 누르면 아래로 그 달 대회 목록(5개씩 페이지) → 누르면 접수 사이트.
- * 데이터는 communityHub.js 의 window.stelvioRaceData(sport) 를 쓴다. CYCLE = 파랑, RUN = 주황 톤.
+ * 데이터는 communityHub.js 의 window.stelvioRaceData(sport) 를 쓴다. CYCLE·RUN 모두 파랑 톤.
  * mount(el, key, getSport, opts): key 별로 펼친 달·페이지를 기억해 화면이 다시 그려져도 유지. */
 (function () {
   'use strict';

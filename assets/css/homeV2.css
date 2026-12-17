@@ -227,7 +227,6 @@
 
 /* 월별 대회 카드 (raceMonths.js): CYCLE 파랑 / RUN 주황 */
 .rm { --rm-c: #1f6bff; --rm-bg: #eaf1ff; --rm-ink: #1f5fd6; }
-.rm--run { --rm-c: #f2670a; --rm-bg: #fff1e6; --rm-ink: #c4500a; }
 .rm__strip { display: flex; gap: 10px; overflow-x: auto; margin: 4px -18px 0; padding: 8px 18px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .rm__strip::-webkit-scrollbar { display: none; }
 .rm__card { flex: 0 0 auto; width: 58px; border: 0; border-radius: 14px; background: var(--rm-bg); padding: 0 0 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; overflow: hidden; cursor: pointer; color: var(--rm-ink); box-shadow: inset 0 0 0 1px transparent; }

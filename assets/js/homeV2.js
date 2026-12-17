@@ -265,7 +265,7 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
-    var raceRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">대회</em><button type="button" class="hv2__more" data-hv="comp">대회 화면</button></div><div id="hv2Races"></div></div>';
+    var raceRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">대회</em><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></div>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
