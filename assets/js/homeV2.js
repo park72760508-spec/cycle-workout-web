@@ -40,6 +40,7 @@
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
   var CAT_AGE = { Assoluto: '선수부', Bianco: '30대 이하', Rosa: '40대', Infinito: '50대', Leggenda: '60대 이상' };
   var gc = null, gcAt = 0, gcRun = null, gcRunAt = 0;
+  var mkItems = {}, mkReq = {};
   var dealsOpen = false, dealCat = '', dealPg = 0;
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
 
@@ -263,8 +264,18 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
+    var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
+    if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
+      mkReq[mcat] = 1;
+      window.stelvioHomeMarket(mcat).then(function (r) { mkItems[mcat] = r; }).catch(function () { mkItems[mcat] = []; }).then(function () { render(); });
+    }
+    var marketRow = !ml || !ml.length ? '' : '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">중고랜드</em><button type="button" class="hv2__more" data-hv="market">더보기</button></div><div class="hv2__deals" role="list" aria-label="중고랜드 미거래 상품">' + ml.map(function (x) {
+      return '<button type="button" class="hv2__deal" role="listitem" data-hv="mitem" data-id="' + esc(x.id) + '" aria-label="' + esc(x.title || '') + '">' +
+        '<span class="hv2__deal__pic"><img src="' + esc(x.img || 'assets/img/profile-placeholder.svg') + '"' + (x.full && x.full !== x.img ? ' data-full="' + esc(x.full) + '" onerror="this.onerror=null;this.src=this.dataset.full"' : ' onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"') + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' +
+        '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
+    }).join('') + '</div></div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
-      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + '</section>';
+      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
@@ -370,6 +381,7 @@
     wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
+    mitem: function (b) { window.__marketFromHub = false; if (typeof window.openMarketItemDetail === 'function') window.openMarketItemDetail(b.dataset.id); else call('navigateToMarketLand'); },
     dealsmore: function () { dealsOpen = !dealsOpen; dealPg = 0; if (!dealsOpen) dealCat = ''; render(); var w = document.querySelector('#homeV2Screen .hv2__dealwrap'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'nearest' }); },
     dealcat: function (b) { dealCat = b.dataset.cat || ''; dealPg = 0; render(); },
     dealpg: function (b) { dealPg = Math.max(0, dealPg + Number(b.dataset.d || 0)); render(); },
