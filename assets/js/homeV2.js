@@ -40,6 +40,7 @@
   var sport = (function () { try { return localStorage.getItem('stelvio_home_sport') === 'RUN' ? 'RUN' : 'CYCLE'; } catch (e) { return 'CYCLE'; } })();
   var CAT_AGE = { Assoluto: '선수부', Bianco: '30대 이하', Rosa: '40대', Infinito: '50대', Leggenda: '60대 이상' };
   var gc = null, gcAt = 0, gcRun = null, gcRunAt = 0;
+  var PGS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', PG_L = PGS + '<path d="M15 6l-6 6 6 6"/></svg>', PG_R = PGS + '<path d="M9 6l6 6-6 6"/></svg>';
   var mkItems = {}, mkReq = {};
   var dealsOpen = false, dealCat = '', dealPg = 0;
   var week = null, poll = null, news = null, loaded = false, rank = null, deals = null;
@@ -249,7 +250,7 @@
       var list = cat ? all.filter(function (d) { return (DCAT[d.category] ? d.category : 'other') === cat; }) : all;
       var PER = 5, pages = Math.max(1, Math.ceil(list.length / PER)), pg = Math.min(dealPg, pages - 1);
       var pageList = list.slice(pg * PER, pg * PER + PER);
-      var pager = pages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="dealpg" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">‹</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-hv="dealpg" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">›</button></div>';
+      var pager = pages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="dealpg" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-hv="dealpg" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
       var chip = function (k, label, n) { return '<button type="button" class="hv2__dchip" data-hv="dealcat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + label + ' ' + n + '</button>'; };
       dealRow = '<div class="hv2__dealwrap is-open"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">접기</button></div>' +
         (all.length ? (keys.length > 1 ? '<div class="hv2__dchips" role="group" aria-label="품목">' + chip('', '전체', all.length) + keys.map(function (k) { return chip(k, DCAT[k], cnt[k]); }).join('') + '</div>' : '') +
@@ -264,6 +265,7 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
+    var raceRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">대회</em><button type="button" class="hv2__more" data-hv="comp">대회 화면</button></div><div id="hv2Races"></div></div>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
@@ -275,7 +277,7 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
-      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + dealRow + marketRow + '</section>';
+      (news === null ? '<p class="hv2__empty">불러오는 중…</p>' : news.length ? '<ul class="hv2__news">' + news.map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><em>이야기</em><span>' + esc(t.title || '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="hv2__empty">아직 새 이야기가 없어요.</p>') + raceRow + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
@@ -297,6 +299,7 @@
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + courseCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
+    if (window.stelvioRaceMonths && $('hv2Races')) window.stelvioRaceMonths.mount($('hv2Races'), 'home', function () { return sport; }, { onStelvio: function () { actions.comp(); } });
     wxLocate(false);
   }
 

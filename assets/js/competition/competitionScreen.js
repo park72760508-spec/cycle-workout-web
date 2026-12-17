@@ -857,5 +857,29 @@
 
   window.competitionScreenInit = function () {
     renderCompetitionList();
+    mountRaceMonths();
   };
+
+  /* 대회 신청: 현재 기준 12개월 월별 카드 (홈 2 와 같은 raceMonths.js). 탭(CYCLE=파랑 / RUN=주황)을 따라감 */
+  function raceSport() {
+    var t = document.querySelector('#competitionScreen .competition-sport-tab[aria-selected="true"]');
+    return t && t.dataset.compSport === 'run' ? 'RUN' : 'CYCLE';
+  }
+  function mountRaceMonths() {
+    var el = document.getElementById('competitionRaceMonths');
+    if (!el || !window.stelvioRaceMonths) return;
+    var adm = false;
+    try { adm = typeof window.isStelvioAdminGrade === 'function' && window.isStelvioAdminGrade(String(typeof window.getLoginUserGrade === 'function' ? window.getLoginUserGrade() : '')); } catch (e) {}
+    var b = document.getElementById('competitionRaceAdminBtn');
+    if (b) { b.hidden = !adm; if (!b.__bound) { b.__bound = true; b.addEventListener('click', function () { if (typeof window.stelvioOpenRaceAdmin === 'function') window.stelvioOpenRaceAdmin(); }); } }
+    window.stelvioRaceMonths.mount(el, 'comp', raceSport, { onStelvio: function () {
+      var c = document.getElementById('competitionListContainer'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#competitionScreen .competition-sport-tab')) setTimeout(mountRaceMonths, 60); });
+  (function watch() {
+    var scr = document.getElementById('competitionScreen');
+    if (!scr) { document.addEventListener('DOMContentLoaded', watch); return; }
+    new MutationObserver(function () { if (scr.classList.contains('active')) mountRaceMonths(); }).observe(scr, { attributes: true, attributeFilter: ['class'] });
+  })();
 })();

@@ -1294,6 +1294,7 @@
   }
   // 홈 2 코스 영역: 4개씩 페이지 나누기(할인 정보 더보기와 같은 스타일). 필터·보기 방식이 바뀌면 1페이지로
   var inHost = false;
+  var PGS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', PG_L = PGS + '<path d="M15 6l-6 6 6 6"/></svg>', PG_R = PGS + '<path d="M9 6l6 6-6 6"/></svg>';
   function pagedRows(list, sp, sig) {
     if (!inHost) return list.map(function (c) { return courseRow(c, sp); }).join('');
     var PER = 4, pages = Math.max(1, Math.ceil(list.length / PER));
@@ -1301,7 +1302,7 @@
     var pg = Math.min(state.cPage || 0, pages - 1); state.cPage = pg;
     var html = list.slice(pg * PER, pg * PER + PER).map(function (c) { return courseRow(c, sp); }).join('');
     if (pages < 2) return html;
-    return html + '<div class="hv2__dpager"><button type="button" data-act="cpage" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">‹</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-act="cpage" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">›</button></div>';
+    return html + '<div class="hv2__dpager"><button type="button" data-act="cpage" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-act="cpage" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
   }
   function courseRow(c, sp) {
     var km = (Number(c.distance_m) || 0) / 1000, open = String(state.openCourse) === String(c.id);
@@ -1435,6 +1436,30 @@
     if (o != null || c != null) return '접수중';
     return '일정 확인';
   }
+  // 대회 데이터 공개: 홈 2·대회 화면의 월별 카드(assets/js/raceMonths.js)가 같은 소스를 쓴다
+  function raceMonths(sport) {
+    var rows = [];
+    (state.cache.comps || []).forEach(function (c) {
+      rows.push({ k: 'st', sport: c.category === 'CYCLE' ? 'CYCLE' : 'RUN', title: c.title || c.name || '대회', ms: c._ms, place: c.location || '', st: compStatus(c) });
+    });
+    (state.cache.races || []).forEach(function (r) {
+      rows.push({ k: 'ext', id: r.id, sport: r.sport === 'cycle' ? 'CYCLE' : 'RUN', title: r.title, ms: dayMs(r.race_date), place: r.region || '', st: extStatus(r), url: r.url });
+    });
+    rows = rows.filter(function (x) { return x.ms != null && (!sport || x.sport === sport); }).sort(function (a, b) { return a.ms - b.ms; });
+    var months = [], by = {}, now = new Date();
+    for (var i = 0; i < 12; i++) { var m0 = new Date(now.getFullYear(), now.getMonth() + i, 1), k0 = m0.getFullYear() + '-' + (m0.getMonth() + 1); by[k0] = { key: k0, y: m0.getFullYear(), m: m0.getMonth() + 1, list: [] }; months.push(by[k0]); }
+    var from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    rows.forEach(function (x) { if (x.ms < from) return; var d = new Date(x.ms), key = d.getFullYear() + '-' + (d.getMonth() + 1); if (by[key]) by[key].list.push(x); });
+    return months;
+  }
+  window.stelvioRaceData = function (sport) {
+    shell(); loadComps(); loadRaces();
+    return new Promise(function (res) {
+      var n = 0;
+      (function w() { if ((state.cache.comps && state.cache.races) || ++n > 80) res(raceMonths(sport)); else setTimeout(w, 250); })();
+    });
+  };
+  window.stelvioOpenRaceAdmin = function () { window.openCommunityHub('comp'); setTimeout(openRaceAdmin, 200); };
   // STELVIO 대회 + 외부 대회 → 월별 카드(누르면 펼침)
   function racesHtml(sport) {
     if (!state.cache.comps || !state.cache.races) return '<div class="ch-empty">불러오는 중…</div>';
@@ -1478,6 +1503,7 @@
         }).join('') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
+  window.stelvioOpenUrl = function (u) { openUrl(u); };
   function openUrl(url) {
     if (!/^https?:\/\//.test(url || '')) { toast('공식 링크가 아직 없어요. 대회명으로 검색해 주세요.'); return; }
     var rn = window.ReactNativeWebView;
