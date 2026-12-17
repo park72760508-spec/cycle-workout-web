@@ -1,0 +1,23 @@
+/* 랭킹보드·기록·분석·라이딩 모임 화면 — 홈2 디자인 톤(파랑 / RUN 오렌지)으로 통일. 배치·기능은 그대로, 색만 덮어쓴다. */
+:root { --hv-a: #1f6bff; --hv-a2: #3aa8ff; --hv-ink: #1f5fd6; --hv-tint: #eef4fd; --hv-line: #cfe0fb; --hv-rgb: 31, 107, 255; }
+#runningRankingScreen, #runTrainingJournalScreen, #runDashboardScreen { --hv-a: #e8590c; --hv-a2: #ff8a3d; --hv-ink: #c4500a; --hv-tint: #fff1e6; --hv-line: #ffd9bf; --hv-rgb: 232, 89, 12; }
+#stelvioRankingScreen, #runningRankingScreen, #trainingJournalScreen, #runTrainingJournalScreen, #performanceDashboardScreen, #runDashboardScreen, #openRidingRoomScreen { background: #f4f7fb !important; color: #10233d; }
+.stelvio-duration-tab.active, .ranking-search-toggle-btn, .stelvio-back-to-top-btn, .stelvio-ranking-board-entry-btn, .open-riding-header-create-btn {
+  background-image: linear-gradient(135deg, var(--hv-a) 0%, var(--hv-a2) 100%) !important; box-shadow: 0 4px 12px rgba(var(--hv-rgb), .3) !important; }
+.stelvio-hero-card { background: var(--hv-tint) !important; border: 1px solid var(--hv-line) !important; border-radius: 16px !important; box-shadow: none !important; }
+.source-tab.is-active { border-color: var(--hv-a) !important; background: var(--hv-tint) !important; color: var(--hv-ink) !important; box-shadow: 0 0 0 1px var(--hv-a) !important; }
+.source-tab.is-active .source-tab-name, .source-tab.is-active .source-tab-value { color: var(--hv-ink) !important; }
+.DashboardDetailTabs .stelvio-detail-tab-btn.is-active { background-color: var(--hv-a) !important; }
+.stelvio-category-header-unit { color: var(--hv-ink) !important; }
+.stelvio-rank-group-star--solo, .stelvio-rank-star-svg--filled { color: var(--hv-a) !important; }
+.open-riding-calendar-nav-btn { color: var(--hv-ink) !important; border-color: var(--hv-line) !important; box-shadow: none !important; }
+:is(#openRidingBottomGlassNavRoot, #globalHubBottomGlassNavRoot) .open-riding-bottom-glass-nav__btn--active { color: #1f5fd6 !important; background-color: rgba(31, 107, 255, .1) !important; }
+:is(#openRidingBottomGlassNavRoot, #globalHubBottomGlassNavRoot) .global-hub-glass-nav-edge__blob { color: #1f6bff !important; }
+.open-riding-bottom-glass-nav__badge { background-color: #1f6bff !important; }
+/* 라이딩 모임(Tailwind violet 계열) */
+#openRidingRoomScreen .bg-violet-600 { background-color: var(--hv-a) !important; }
+#openRidingRoomScreen .border-violet-600 { border-color: var(--hv-a) !important; }
+#openRidingRoomScreen [class*="border-violet-2"], #openRidingRoomScreen [class*="border-violet-3"] { border-color: var(--hv-line) !important; }
+#openRidingRoomScreen [class*="bg-violet-200"] { background-color: rgba(var(--hv-rgb), .14) !important; }
+#openRidingRoomScreen [class*="text-violet"] { color: var(--hv-ink) !important; }
+#openRidingRoomScreen [class*="ring-violet"] { --tw-ring-color: rgba(var(--hv-rgb), .35) !important; }

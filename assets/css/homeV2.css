@@ -1,9 +1,9 @@
 /* 메인 홈 2 (새 디자인) — 기존 #sportCategoryScreen 은 그대로 두고 별도 화면으로 구성 */
-#homeV2Screen { padding: 0 !important; background: #f3f4fb; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; color: #1a2240; }
+#homeV2Screen { padding: 0 !important; background: #f4f7fb; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; color: #10233d; }
 #homeV2Screen.active { display: flex !important; flex-direction: column; height: var(--vvh, 100dvh); overflow: hidden; z-index: 1000; position: relative; }
 #homeV2Screen .hv2__scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px 24px; max-width: 460px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 #homeV2Screen button, #homeV2Screen a { font-family: inherit; }
-#homeV2Screen button:focus-visible, #homeV2Screen a:focus-visible { outline: 3px solid #b3a4ff; outline-offset: 2px; }
+#homeV2Screen button:focus-visible, #homeV2Screen a:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
 .hv2__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hv2__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hv2__logo { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; object-fit: contain; }
@@ -11,9 +11,9 @@
 .hv2__name { margin: 2px 0 0; font-size: 18px; word-break: keep-all; font-weight: 900; line-height: 1.25; }
 /* 종목 전환: 트랙 위를 달리는 사선 엠블럼 — 선택 칸이 속도감 있게 미끄러진다 */
 .hv2__seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; height: 58px; padding: 5px; border-radius: 18px; overflow: hidden; isolation: isolate;
-  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 10px, transparent 10px 22px), linear-gradient(180deg, #2e2870, #1d1952); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); }
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 10px, transparent 10px 22px), linear-gradient(180deg, #12335f, #0b2142); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); }
 .hv2__thumb { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 14px; transform: translateX(0) skewX(-14deg);
-  background: linear-gradient(120deg, #667eea 0%, #764ba2 60%, #a07be0 100%); box-shadow: 0 6px 16px rgba(106, 82, 217, .55), inset 0 1px 0 rgba(255, 255, 255, .45);
+  background: linear-gradient(120deg, #1f6bff 0%, #3aa8ff 60%, #7fe0ff 100%); box-shadow: 0 6px 16px rgba(31, 107, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .45);
   transition: transform .34s cubic-bezier(.2, .9, .25, 1.15), background .3s ease, box-shadow .3s ease; }
 .hv2__thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .22) 0 3px, transparent 3px 14px); mix-blend-mode: soft-light; }
 .hv2__seg[data-s="RUN"] .hv2__thumb { transform: translateX(calc(100% + 0px)) skewX(-14deg); background: linear-gradient(120deg, #ff5a1f 0%, #ff8a3d 60%, #ffc15c 100%); box-shadow: 0 6px 16px rgba(255, 90, 31, .55), inset 0 1px 0 rgba(255, 255, 255, .45); }
@@ -24,71 +24,71 @@
 .hv2__seg button:active { transform: scale(.96); }
 @keyframes hv2-dash { from { transform: translateX(-10px); opacity: .3; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hv2__thumb { transition: none; } .hv2__seg button[aria-selected="true"] svg { animation: none; } }
-.hv2__week { margin-top: 14px; border-radius: 24px; background: #2a2466; color: #fff; padding: 18px 20px; }
-.hv2__week h2 { margin: 0; font-size: 13px; font-weight: 500; color: #cbc3f6; }
+.hv2__week { margin-top: 14px; border-radius: 24px; background: #0e2a4f; color: #fff; padding: 18px 20px; }
+.hv2__week h2 { margin: 0; font-size: 13px; font-weight: 500; color: #a9c4e6; }
 .hv2__big { margin: 4px 0 0; font-size: 34px; font-weight: 900; line-height: 1.1; }
 .hv2__big small { font-size: 17px; font-weight: 700; margin-left: 2px; }
-.hv2__cmp { margin: 4px 0 0; font-size: 13px; color: #e6e0fb; }
-.hv2__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #4a4392; }
-.hv2__stats span { display: block; font-size: 12px; color: #cbc3f6; }
+.hv2__cmp { margin: 4px 0 0; font-size: 13px; color: #d4e3f6; }
+.hv2__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #284b78; }
+.hv2__stats span { display: block; font-size: 12px; color: #a9c4e6; }
 .hv2__stats b { display: block; font-size: 18px; font-weight: 700; margin-top: 2px; }
-.hv2__bar { height: 8px; border-radius: 4px; background: #463f8c; margin-top: 12px; overflow: hidden; }
-.hv2__bar i { display: block; height: 100%; border-radius: 4px; background: #a99bff; }
+.hv2__bar { height: 8px; border-radius: 4px; background: #24456f; margin-top: 12px; overflow: hidden; }
+.hv2__bar i { display: block; height: 100%; border-radius: 4px; background: #4fb3ff; }
 .hv2__run .hv2__bar i { background: #ff7a3d; }
 .hv2__go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .hv2__go button { height: 64px; border: 0; border-radius: 18px; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
-.hv2__go .is-main { background: #6a52d9; color: #fff; }
+.hv2__go .is-main { background: #1f6bff; color: #fff; }
 .hv2__run .hv2__go .is-main { background: #e8590c; }
-.hv2__go .is-sub { background: #fff; color: #1a2240; border: 1.5px solid #c9d5e5; }
+.hv2__go .is-sub { background: #fff; color: #10233d; border: 1.5px solid #c9d5e5; }
 .hv2__quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
-.hv2__quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 6px 0; color: #1a2240; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 44px; }
+.hv2__quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 6px 0; color: #10233d; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 44px; }
 .hv2__quick i { width: 52px; height: 52px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; display: flex; align-items: center; justify-content: center; }
 .hv2__card { margin-top: 12px; background: #fff; border-radius: 20px; padding: 16px 18px; }
 .hv2__card h2 { margin: 0; font-size: 17px; font-weight: 900; }
 .hv2__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hv2__more { border: 0; background: transparent; color: #5b3fc8; font-size: 14px; min-height: 44px; padding: 0 4px; cursor: pointer; }
-.hv2__rank { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; border: 0; background: #f1edff; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; color: #1a2240; min-height: 56px; }
+.hv2__more { border: 0; background: transparent; color: #1f5fd6; font-size: 14px; min-height: 44px; padding: 0 4px; cursor: pointer; }
+.hv2__rank { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; border: 0; background: #eef4fd; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; color: #10233d; min-height: 56px; }
 .hv2__rank b { font-size: 15px; } .hv2__rank span { font-size: 13px; color: #4b5d76; display: block; margin-top: 2px; }
 .hv2__poll q { display: block; margin: 8px 0 10px; font-size: 15px; color: #33465f; quotes: none; }
 .hv2__opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.hv2__opts button { min-height: 44px; border: 1.5px solid #c9d5e5; border-radius: 12px; background: #fff; font-size: 14px; color: #1a2240; cursor: pointer; padding: 6px 8px; }
+.hv2__opts button { min-height: 44px; border: 1.5px solid #c9d5e5; border-radius: 12px; background: #fff; font-size: 14px; color: #10233d; cursor: pointer; padding: 6px 8px; }
 .hv2__news { list-style: none; margin: 0; padding: 0; }
-.hv2__news li button { width: 100%; display: flex; gap: 10px; align-items: center; min-height: 52px; border: 0; border-top: 1px solid #edf1f6; background: transparent; text-align: left; font-size: 15px; color: #1a2240; cursor: pointer; padding: 0; }
-.hv2__news em { font-style: normal; font-size: 12px; font-weight: 700; color: #5b3fc8; background: #ebe6fb; border-radius: 8px; padding: 3px 8px; flex-shrink: 0; }
+.hv2__news li button { width: 100%; display: flex; gap: 10px; align-items: center; min-height: 52px; border: 0; border-top: 1px solid #edf1f6; background: transparent; text-align: left; font-size: 15px; color: #10233d; cursor: pointer; padding: 0; }
+.hv2__news em { font-style: normal; font-size: 12px; font-weight: 700; color: #1f5fd6; background: #e6eefb; border-radius: 8px; padding: 3px 8px; flex-shrink: 0; }
 .hv2__news span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hv2__empty { margin: 8px 0 4px; font-size: 14px; color: #56687f; }
 .hv2__login { margin-top: 14px; }
-.hv2__login button { width: 100%; height: 56px; border: 0; border-radius: 16px; background: #6a52d9; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.hv2__login button { width: 100%; height: 56px; border: 0; border-radius: 16px; background: #1f6bff; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
 /* 하단 탭 */
 .hv2__tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fff; border-top: 1px solid #e1e8f1; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
 .hv2__tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border: 0; background: transparent; color: #5a6b82; font-size: 12px; font-weight: 700; cursor: pointer; }
-.hv2__tabs button[aria-current="page"] { color: #5b3fc8; }
-.hv2__tabs .is-start i { width: 48px; height: 48px; margin-top: -22px; border-radius: 24px; background: #6a52d9; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(106, 82, 217, .35); }
+.hv2__tabs button[aria-current="page"] { color: #1f5fd6; }
+.hv2__tabs .is-start i { width: 48px; height: 48px; margin-top: -22px; border-radius: 24px; background: #1f6bff; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(31, 107, 255, .35); }
 /* 시작·MY 시트 */
 .hv2__sheet { position: fixed; inset: 0; z-index: 100000; display: none; align-items: flex-end; justify-content: center; background: rgba(16, 35, 61, .45); }
 .hv2__sheet.is-open { display: flex; }
 .hv2__panel { width: 100%; max-width: 460px; background: #fff; border-radius: 24px 24px 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
 .hv2__panel h2 { margin: 0 0 8px; font-size: 18px; font-weight: 900; }
-.hv2__panel button.item { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; border: 0; border-top: 1px solid #edf1f6; background: transparent; font-size: 16px; color: #1a2240; text-align: left; cursor: pointer; padding: 0; }
+.hv2__panel button.item { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; border: 0; border-top: 1px solid #edf1f6; background: transparent; font-size: 16px; color: #10233d; text-align: left; cursor: pointer; padding: 0; }
 .hv2__panel button.item:first-of-type { border-top: 0; }
-.hv2__panel .close { margin-top: 8px; width: 100%; min-height: 48px; border: 1.5px solid #c9d5e5; border-radius: 14px; background: #fff; font-size: 15px; font-weight: 700; color: #1a2240; cursor: pointer; }
+.hv2__panel .close { margin-top: 8px; width: 100%; min-height: 48px; border: 1.5px solid #c9d5e5; border-radius: 14px; background: #fff; font-size: 15px; font-weight: 700; color: #10233d; cursor: pointer; }
 
 /* 하단 탭: 가운데 시작 버튼이 스크롤 영역에 가려 잘리지 않도록 탭바를 위로 올리고 둥근 받침을 둔다 */
 .hv2__tabs { position: relative; z-index: 6; overflow: visible; padding-top: 12px; }
-.hv2__tabs .is-start i { margin-top: -30px; box-shadow: 0 0 0 6px #f3f4fb, 0 6px 14px rgba(106, 82, 217, .4); position: relative; z-index: 7; }
+.hv2__tabs .is-start i { margin-top: -30px; box-shadow: 0 0 0 6px #f4f7fb, 0 6px 14px rgba(31, 107, 255, .4); position: relative; z-index: 7; }
 .hv2__tabs .is-start { padding-top: 0; }
 /* 내 순위 */
-.hv2__rank--me strong { font-size: 30px; font-weight: 900; color: #6a52d9; min-width: 56px; line-height: 1; }
+.hv2__rank--me strong { font-size: 30px; font-weight: 900; color: #1f6bff; min-width: 56px; line-height: 1; }
 .hv2__rank--me strong small { font-size: 15px; margin-left: 1px; }
 .hv2__rank--me div { flex: 1; }
 .hv2__rank--me i { font-style: normal; font-size: 14px; font-weight: 900; }
 .hv2__rank--me i.up { color: #d9480f; } .hv2__rank--me i.down { color: #1c64f2; }
 /* 광장 카드 맨 아래: 할인 상품 가로 스크롤(아바타 크기 사진 + 빨강 할인 배지 + 가격) */
 .hv2__dealwrap { border-top: 1px solid #edf1f6; padding-top: 14px; margin-top: 2px; }
-.hv2__dealtag { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #5b3fc8; background: #ebe6fb; border-radius: 8px; padding: 3px 8px; }
+.hv2__dealtag { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #1f5fd6; background: #e6eefb; border-radius: 8px; padding: 3px 8px; }
 .hv2__deals { display: flex; gap: 14px; overflow-x: auto; margin: 4px -18px -4px; padding: 10px 18px 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
 .hv2__deals::-webkit-scrollbar { display: none; }
-.hv2__deal { flex: 0 0 auto; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; cursor: pointer; scroll-snap-align: start; color: #1a2240; }
+.hv2__deal { flex: 0 0 auto; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; cursor: pointer; scroll-snap-align: start; color: #10233d; }
 .hv2__deal__pic { position: relative; width: 56px; height: 56px; }
 .hv2__deal__pic img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #eef2f7; box-shadow: 0 0 0 1.5px #e1e8f1; }
 .hv2__deal__pic em { position: absolute; right: -8px; bottom: -4px; min-width: 30px; padding: 2px 5px; border-radius: 10px; background: #e5242b; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1.25; text-align: center; box-shadow: 0 0 0 2px #fff; }
@@ -107,18 +107,18 @@
 
 /* 상단 바: 알림(광장) · 종목 탭 · 내 아바타. 밝은 알약 탭 + 선택 칸이 미끄러진다 */
 .hv2__top { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
-.hv2__ibtn { width: 44px; height: 44px; border: 0; background: transparent; color: #1a2240; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
+.hv2__ibtn { width: 44px; height: 44px; border: 0; background: transparent; color: #10233d; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
 .hv2__ibtn svg { width: 26px; height: 26px; }
 .hv2__avatar { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #e3e9f2; cursor: pointer; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #dbe4ef; }
 .hv2__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hv2__tabwrap { position: relative; justify-self: center; width: 100%; max-width: 230px; }
 .hv2__top .hv2__seg { margin: 0; height: 44px; padding: 3px; border-radius: 999px; overflow: visible; background: #e6ebf3; box-shadow: none; }
-.hv2__top .hv2__thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; transform: none; background: #fff; box-shadow: 0 0 0 2px #6a52d9, 0 4px 10px rgba(47, 107, 255, .22); transition: transform .3s cubic-bezier(.2, .9, .25, 1.1), box-shadow .3s ease; }
+.hv2__top .hv2__thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; transform: none; background: #fff; box-shadow: 0 0 0 2px #2f6bff, 0 4px 10px rgba(47, 107, 255, .22); transition: transform .3s cubic-bezier(.2, .9, .25, 1.1), box-shadow .3s ease; }
 .hv2__top .hv2__thumb::after { display: none; }
 .hv2__top .hv2__seg[data-s="RUN"] .hv2__thumb { transform: translateX(100%); background: #fff; box-shadow: 0 0 0 2px #ff6a2a, 0 4px 10px rgba(255, 106, 42, .24); }
 .hv2__top .hv2__seg button { color: #7d8aa0; font-style: normal; font-size: 15px; font-weight: 800; letter-spacing: 0; text-shadow: none; }
 .hv2__top .hv2__seg button span { font-style: normal; }
-.hv2__top .hv2__seg button[aria-selected="true"] { color: #6a52d9; text-shadow: none; }
+.hv2__top .hv2__seg button[aria-selected="true"] { color: #2f6bff; text-shadow: none; }
 .hv2__top .hv2__seg[data-s="RUN"] button[aria-selected="true"] { color: #ff6a2a; }
 /* 이벤트: 탭 오른쪽 위에 살짝 걸친 사선 칩 */
 .hv2__top .hv2__event { position: absolute; top: -13px; right: -10px; z-index: 3; min-height: 0; height: 20px; padding: 0 8px 0 6px; gap: 4px; font-size: 11px; font-weight: 900; transform: rotate(-8deg); box-shadow: 0 3px 8px rgba(239, 59, 45, .3); }
@@ -129,7 +129,7 @@
 .hv2__top + .hv2__login, .hv2__top + .hv2__week { margin-top: 18px; }
 
 /* 홈 2 코스 영역: 라운지(.ch-*) 스타일을 그대로 쓰기 위한 변수·버튼 초기화 */
-.ch-host { --ch-bg: #f5f8fc; --ch-card: #fff; --ch-ink: #0f1b2d; --ch-sub: #667589; --ch-line: #e2e9f1; --ch-brand: #6a52d9; --ch-cycle: #6a52d9; --ch-run: #ff7a3d; --ch-gold: #b8924a; color: var(--ch-ink); }
+.ch-host { --ch-bg: #f5f8fc; --ch-card: #fff; --ch-ink: #0f1b2d; --ch-sub: #667589; --ch-line: #e2e9f1; --ch-brand: #2f6bff; --ch-cycle: #2f6bff; --ch-run: #ff7a3d; --ch-gold: #b8924a; color: var(--ch-ink); }
 :where(.ch-host) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .hv2__run .ch-host { --ch-brand: #ff6a2a; }
 
@@ -145,16 +145,16 @@
 /* ===== 홈 2 오늘의 날씨 카드(루트맵 날씨와 같은 데이터, 펼친 상태·컴팩트) ===== */
 .hv2wx { padding: 11px 12px 9px; display: flex; flex-direction: column; gap: 7px; }
 .hv2wx__top { display: flex; align-items: center; gap: 6px; }
-.hv2wx__temp { font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: #1a2240; flex: 0 0 auto; }
+.hv2wx__temp { font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: #10233d; flex: 0 0 auto; }
 .hv2wx__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .hv2wx__l1 { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 4px; }
-.hv2wx__desc { font-size: 11.5px; font-weight: 400; color: #1a2240; white-space: nowrap; }
-.hv2wx__place { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 800; color: #1a2240; white-space: nowrap; }
+.hv2wx__desc { font-size: 11.5px; font-weight: 400; color: #10233d; white-space: nowrap; }
+.hv2wx__place { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 800; color: #10233d; white-space: nowrap; }
 .hv2wx__ic { --s: 36px; width: var(--s); height: var(--s); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border-radius: calc(var(--s) * .34); background: #eaeff6; color: #6b7c93; }
 .hv2wx__ic svg { width: 62%; height: 62%; }
 .hv2wx__ic--a { background: #fff3d6; color: #e8890c; }
-.hv2wx__ic--n { background: #ebe6fb; color: #5b63d6; }
-.hv2wx__ic--b { background: #e5efff; color: #6a52d9; }
+.hv2wx__ic--n { background: #e9ecff; color: #5b63d6; }
+.hv2wx__ic--b { background: #e5efff; color: #2f6bff; }
 .hv2wx__air { display: inline-flex; gap: 0; }
 .hv2wx__chip + .hv2wx__chip::before { content: '|'; color: #d3dae4; margin: 0 3px; font-weight: 300; }
 .hv2wx__chip { display: inline-flex; align-items: center; gap: 2px; font-size: 10.5px; color: #4b5d76; white-space: nowrap; }
@@ -164,12 +164,12 @@
 .hv2wx__hours { display: flex; gap: 2px; overflow-x: auto; margin: 0 -12px; padding: 0 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; border-top: 1px solid #edf1f7; padding-top: 6px; }
 .hv2wx__hours::-webkit-scrollbar { display: none; }
 .hv2wx__cell { flex: 0 0 auto; min-width: 50px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 4px; border-radius: 10px; }
-.hv2wx__cell.is-now { background: #eee9ff; }
+.hv2wx__cell.is-now { background: #e8f0ff; }
 .hv2wx__h { font-size: 10.5px; color: #4b5d76; white-space: nowrap; }
 .hv2wx__wt { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.hv2wx__t { font-size: 12.5px; line-height: 1.1; font-weight: 800; color: #1a2240; }
+.hv2wx__t { font-size: 12.5px; line-height: 1.1; font-weight: 800; color: #10233d; }
 .hv2wx__msg { margin: 0; padding: 8px 0; font-size: 13.5px; color: #4b5d76; }
-.hv2wx__ask { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: #f1edff; border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; color: #1a2240; }
+.hv2wx__ask { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: #eef4fd; border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; color: #10233d; }
 .hv2wx__ask b { display: block; font-size: 15px; } .hv2wx__ask small { display: block; margin-top: 2px; font-size: 12.5px; color: #4b5d76; }
 
 .hv2wx__tg { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #eef2f8; color: #4b5d76; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
@@ -180,17 +180,17 @@
 /* 홈 2 > 실시간 대중교통: 루트맵 화면은 숨기고 노선 팝업만 오버레이 */
 #outdoorRideScreen.outd-transit-only { display: block !important; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; min-height: 0 !important; visibility: hidden; opacity: 1 !important; transform: none !important; background: transparent !important; pointer-events: none; z-index: 100100 !important; }
 #outdoorRideScreen.outd-transit-only .outd-favpop { visibility: visible; pointer-events: auto; }
-.hv2__sico { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; display: inline-flex; align-items: center; justify-content: center; color: #1a2240; }
+.hv2__sico { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; display: inline-flex; align-items: center; justify-content: center; color: #10233d; }
 .hv2__sico svg { width: 22px; height: 22px; }
 .hv2__panel button.item:has(.hv2__sico) { min-height: 60px; }
 
 .hv2__dchips { display: flex; gap: 6px; overflow-x: auto; margin: 8px -18px 0; padding: 0 18px 4px; scrollbar-width: none; }
 .hv2__dchips::-webkit-scrollbar { display: none; }
 .hv2__dchip { flex: 0 0 auto; border: 0; border-radius: 999px; background: #eef2f8; color: #4b5d76; font-size: 13px; font-weight: 600; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
-.hv2__dchip[aria-pressed="true"] { background: #6a52d9; color: #fff; }
+.hv2__dchip[aria-pressed="true"] { background: #1f6bff; color: #fff; }
 .hv2__dlist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
 .hv2__dlist li + li { border-top: 1px solid #edf1f6; }
-.hv2__ditem { width: 100%; display: flex; align-items: center; gap: 14px; border: 0; background: transparent; padding: 10px 0; text-align: left; cursor: pointer; color: #1a2240; }
+.hv2__ditem { width: 100%; display: flex; align-items: center; gap: 14px; border: 0; background: transparent; padding: 10px 0; text-align: left; cursor: pointer; color: #10233d; }
 .hv2__ditem .hv2__deal__pic { flex: 0 0 auto; width: 64px; height: 64px; }
 .hv2__ditem .hv2__deal__pic img { width: 64px; height: 64px; }
 .hv2__ditem__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -198,11 +198,11 @@
 .hv2__ditem__t strong { font-size: 14px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hv2__ditem__p { font-size: 14px; font-weight: 800; }
 .hv2__ditem__p s { font-size: 12px; font-weight: 400; color: #9aa7b8; margin-left: 4px; }
-.hv2__dfold { width: 100%; margin-top: 6px; min-height: 44px; border: 0; border-radius: 12px; background: #f1edff; color: #5b3fc8; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hv2__dfold { width: 100%; margin-top: 6px; min-height: 44px; border: 0; border-radius: 12px; background: #eef4fd; color: #1f5fd6; font-size: 14px; font-weight: 700; cursor: pointer; }
 .hv2__dpager { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 6px; }
-.hv2__dpager button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef2f8; color: #1a2240; font-size: 22px; line-height: 1; cursor: pointer; }
+.hv2__dpager button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef2f8; color: #10233d; font-size: 22px; line-height: 1; cursor: pointer; }
 .hv2__dpager button:disabled { opacity: .35; cursor: default; }
-.hv2__dpager span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .hv2__dpager b { color: #1a2240; }
+.hv2__dpager span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .hv2__dpager b { color: #10233d; }
 .hv2__quick--sheet { margin-top: 8px; }
 .hv2__panel .hv2__quick button { padding: 6px 0; }
 
@@ -222,11 +222,11 @@
 .pgr button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #eef2f8; color: #4b5d76; cursor: pointer; transition: background .15s; }
 .pgr button:active:not(:disabled) { background: #dde6f3; }
 .pgr button:disabled { opacity: .35; cursor: default; }
-.pgr span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .pgr b { color: #1a2240; }
+.pgr span { font-size: 14px; color: #4b5d76; min-width: 56px; text-align: center; } .pgr b { color: #10233d; }
 .launch-notice-slider-arrow svg { display: block; }
 
 /* 월별 대회 카드 (raceMonths.js): CYCLE 파랑 / RUN 주황 */
-.rm { --rm-c: #6a52d9; --rm-bg: #eee9ff; --rm-ink: #5b3fc8; }
+.rm { --rm-c: #1f6bff; --rm-bg: #eaf1ff; --rm-ink: #1f5fd6; }
 .rm__strip { display: flex; gap: 10px; overflow-x: auto; margin: 4px -18px 0; padding: 8px 18px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .rm__strip::-webkit-scrollbar { display: none; }
 .rm__card { flex: 0 0 auto; width: 58px; border: 0; border-radius: 14px; background: var(--rm-bg); padding: 0 0 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; overflow: hidden; cursor: pointer; color: var(--rm-ink); box-shadow: inset 0 0 0 1px transparent; }
@@ -238,7 +238,7 @@
 .rm__card.is-off b { font-weight: 600; }
 .rm__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
 .rm__list li + li { border-top: 1px solid #edf1f6; }
-.rm__item { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; border: 0; background: transparent; padding: 10px 0; text-align: left; cursor: pointer; color: #1a2240; }
+.rm__item { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; border: 0; background: transparent; padding: 10px 0; text-align: left; cursor: pointer; color: #10233d; }
 .rm__day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--rm-bg); color: var(--rm-ink); line-height: 1.05; }
 .rm__day b { font-size: 17px; font-weight: 900; } .rm__day small { font-size: 10.5px; font-weight: 700; }
 .rm__t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -247,7 +247,7 @@
 .rm__st { font-size: 11.5px; font-weight: 800; color: var(--rm-ink); background: var(--rm-bg); border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
 .rm__msg { margin: 10px 0; font-size: 13px; color: #6b7c93; }
 /* 대회 화면 섹션 */
-.competition-races { margin: 14px 16px 4px; padding: 14px 16px 10px; border-radius: 18px; background: #fff; box-shadow: 0 1px 0 #e1e8f1; color: #1a2240; }
+.competition-races { margin: 14px 16px 4px; padding: 14px 16px 10px; border-radius: 18px; background: #fff; box-shadow: 0 1px 0 #e1e8f1; color: #10233d; }
 .competition-races__head { display: flex; align-items: center; justify-content: space-between; }
 .competition-races__head h3 { margin: 0; font-size: 17px; font-weight: 900; }
 .competition-races__admin { border: 0; background: #eef2f8; color: #4b5d76; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
