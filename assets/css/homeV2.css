@@ -270,3 +270,11 @@
 .hv2__rev { background: transparent; padding: 4px 0 8px; margin: 0; }
 .hv2__rev .ch-rec { box-shadow: 0 1px 0 #dbe4ef, 0 0 0 1px #edf1f6; }
 .hv2__rev .ch-rec__foot { display: none; }
+
+/* 새 소식 글 목록: 컴팩트(행 높이 최소) + 점선 구분 */
+.hv2__dealwrap .hv2__news li button { min-height: 32px; padding: 5px 0; font-size: 14px; border-top: 1px dotted #c9d5e5; line-height: 1.25; }
+.hv2__dealwrap .hv2__news li:first-child button { border-top: 0; }
+.hv2__dealwrap .hv2__news li + li > button { border-top: 1px dotted #c9d5e5; }
+.hv2__dealwrap .hv2__news .hv2__rev { border-top: 1px dotted #c9d5e5; }
+.hv2__dealwrap .hv2__row:has(+ .hv2__news) .hv2__more { min-height: 32px; }
+.hv2__dealwrap .hv2__row:has(+ .hv2__news) { margin-bottom: 2px; }
