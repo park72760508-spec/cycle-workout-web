@@ -1818,6 +1818,17 @@
     try { host.innerHTML = coursesHtml(state.cache.courses); } finally { state.tab = t; inHost = false; }
     drawKakaoMap();
   }
+  // 홈 2 '중고랜드 미거래 상품' 한 줄 목록용
+  window.stelvioHomeMarket = function (cat) {
+    return loadSvc().then(function (sv) {
+      return sv.listMarketItems({ category: cat || undefined, status: 'ON_SALE', limit: 20 }).then(function (rows) {
+        return (rows || []).map(function (it) {
+          var full = (it.images && it.images[0]) || '';
+          return { id: it.id, title: it.title, price: it.price, img: full ? (sv.marketThumbUrl ? sv.marketThumbUrl(full) : full) : '', full: full };
+        });
+      });
+    });
+  };
   window.stelvioHomeCourses = {
     mount: function (el, sport) {
       if (!el) return;
