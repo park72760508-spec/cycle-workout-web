@@ -281,7 +281,7 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
-    var raceRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">대회</em><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></div>';
+    var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></section>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
@@ -307,7 +307,7 @@
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
       boardRow('자유', 'morefree', news, '아직 새 글이 없어요.', threadRows(news)) +
       boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) +
-      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows) + raceRow + dealRow + marketRow + '</section>';
+      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows) + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
@@ -327,7 +327,7 @@
       '<nav class="hv2__quick" aria-label="바로가기">' +
       [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market'],
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
-      rankCard + courseCard + pollCard + newsCard;
+      rankCard + courseCard + raceCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
     if (window.stelvioRaceMonths && $('hv2Races')) window.stelvioRaceMonths.mount($('hv2Races'), 'home', function () { return sport; }, { onStelvio: function () { actions.comp(); } });
     wxLocate(false);
