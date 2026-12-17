@@ -23,3 +23,15 @@
 #openRidingRoomScreen [class*="ring-violet"] { --tw-ring-color: rgba(var(--hv-rgb), .35) !important; }
 .stelvio-ranking-board-entry-btn, .stelvio-ranking-board-entry-btn * { color: #fff !important; }
 .global-back-to-top-btn, [class*="back-to-top"] { background: var(--hv-a) !important; background-image: none !important; box-shadow: none !important; }
+/* 랭킹보드 추가 — 구간/평속 Max·분 칩, 헵타곤, 참가자 분포, 별·아바타 링 */
+:is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-group-metric-chip.active { background: var(--hv-a) !important; background-image: none !important; border-color: var(--hv-a) !important; color: #fff !important; box-shadow: none !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-avatar-btn { box-shadow: 0 0 0 1px rgba(var(--hv-rgb), .35) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) :is(.stelvio-rank-group-star, .stelvio-rank-friend-star)--solo, :is(#stelvioRankingScreen, #runningRankingScreen) span[class*="rank-"][class*="star--solo"] { color: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) svg path[fill^="url(#stelvio-hept-fill"] { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) svg tspan[style*="124, 58, 237"] { fill: var(--hv-ink) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) svg linearGradient[id^="stelvio-dist"] stop { stop-color: var(--hv-a) !important; stop-opacity: .12 !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .recharts-area-curve { stroke: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) [class*="text-violet"] { color: var(--hv-ink) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) [class*="border-violet"], :is(#stelvioRankingScreen, #runningRankingScreen) .rounded[style*="109, 40, 217"] { border-color: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) span.inline-block.w-3.h-2.rounded { background-color: rgba(var(--hv-rgb), .3) !important; border-color: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .text-\[10px\].font-bold[style*="124, 58, 237"] { color: var(--hv-ink) !important; }
