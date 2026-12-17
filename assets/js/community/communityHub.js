@@ -157,6 +157,8 @@
   }
 
 
+  window.stelvioReviewCardHtml = function (r) { return recCardHtml(r, -1, true); }; // 홈 2 새 소식 후기 펼침용
+
   // 사진은 중고랜드와 같은 market-images 버킷의 "<내 uid>/community/" 폴더에 올린다(가로 800px JPEG로 줄임)
   function uploadPhotos(files, onProgress) {
     if (!files || !files.length) return Promise.resolve([]);

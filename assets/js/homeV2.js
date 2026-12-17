@@ -293,21 +293,21 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     var boardRow = function (label, more, list, empty, rows) {
-      return '<div class="hv2__sub"><h3>' + label + '</h3><button type="button" class="hv2__more" data-hv="' + more + '">더보기</button></div>' +
-        (list === null ? '<p class="hv2__empty">불러오는 중…</p>' : list.length ? '<ul class="hv2__news">' + rows + '</ul>' : '<p class="hv2__empty">' + empty + '</p>');
+      return '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">' + label + '</em><button type="button" class="hv2__more" data-hv="' + more + '">더보기</button></div>' +
+        (list === null ? '<p class="hv2__empty">불러오는 중…</p>' : list.length ? '<ul class="hv2__news">' + rows + '</ul>' : '<p class="hv2__empty">' + empty + '</p>') + '</div>';
     };
     var threadRows = function (l) { return (l || []).map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><span>' + esc(t.title || '') + '</span></button></li>'; }).join(''); };
     var revRows = (newsR || []).map(function (r) {
       var open = Number(newsRopen) === Number(r.id);
       var d = [r.distance_km ? Number(r.distance_km).toFixed(1) + 'km' : '', r.duration_sec ? Math.floor(r.duration_sec / 60) + '분' : '', r.avg_speed_kmh ? Number(r.avg_speed_kmh).toFixed(1) + 'km/h' : ''].filter(Boolean).join(' · ');
       return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span>' + esc(r.title || '') + '</span></button>' +
-        (open ? '<div class="hv2__rev"><small>' + esc(r.owner_name || '') + (r.activity_date ? ' · ' + esc(String(r.activity_date).slice(0, 10)) : '') + '</small>' + (d ? '<b>' + d + '</b>' : '') +
-          (r.comment ? '<p>' + esc(r.comment) + '</p>' : '') + '<button type="button" class="hv2__more" data-hv="newsrevgo">후기에서 자세히 보기</button></div>' : '') + '</li>';
+        (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
+          '<button type="button" class="hv2__more" data-hv="newsrevgo">후기에서 댓글 보기</button></div>' : '') + '</li>';
     }).join('');
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
       boardRow('자유', 'morefree', news, '아직 새 글이 없어요.', threadRows(news)) +
-      '<hr class="hv2__hr">' + boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) +
-      '<hr class="hv2__hr">' + boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows) + raceRow + dealRow + marketRow + '</section>';
+      boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) +
+      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows) + raceRow + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }

@@ -266,3 +266,7 @@
 .hv2__rev b { display: block; margin-top: 4px; font-size: 14px; }
 .hv2__rev p { margin: 6px 0 2px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 .hv2__run .hv2__more { color: #c4500a; }
+.hv2__dealwrap .hv2__news { margin-top: 2px; }
+.hv2__rev { background: transparent; padding: 4px 0 8px; margin: 0; }
+.hv2__rev .ch-rec { box-shadow: 0 1px 0 #dbe4ef, 0 0 0 1px #edf1f6; }
+.hv2__rev .ch-rec__foot { display: none; }
