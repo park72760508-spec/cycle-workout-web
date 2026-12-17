@@ -40,3 +40,22 @@
 :is(#stelvioRankingScreen, #runningRankingScreen) span[style*="124, 58, 237"] { color: var(--hv-ink) !important; }
 .stelvio-octagon-sidebar-col { display: none !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) .recharts-wrapper line[stroke="#7c3aed"] { stroke: var(--hv-a) !important; }
+:is(#trainingJournalScreen, #runTrainingJournalScreen) h1 > img { display: none !important; }
+/* 분석(대시보드) — 탭 아이콘, 차트, 팻말, 기간 탭 등 남은 보라톤 */
+:is(#performanceDashboardScreen, #runDashboardScreen) .stelvio-detail-tabs-track { border-color: var(--hv-line) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) .stelvio-detail-tab-btn:not(.is-active) svg { color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) .to-purple-600, :is(#performanceDashboardScreen, #runDashboardScreen) span[style*="118, 75, 162"] { background-image: none !important; background-color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) .bg-violet-600 { background-color: var(--hv-a) !important; border-color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) button[class*="ring-purple"] { background-color: var(--hv-a) !important; border-color: var(--hv-a) !important; --tw-ring-color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) [style*="solid rgb(124, 58, 237)"] { border-color: var(--hv-a) !important; background-image: none !important; background-color: #fff !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) button[style*="solid rgb(124, 58, 237)"] { color: var(--hv-ink) !important; background-color: var(--hv-tint) !important; box-shadow: none !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) div[style*="color: rgb(124, 58, 237)"] { color: var(--hv-ink) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) span[style*="background-color: rgb(168, 85, 247)"] { background-color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) span[style*="rgba(124, 58, 237"] { color: rgba(var(--hv-rgb), .65) !important; border-color: rgba(var(--hv-rgb), .4) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) span.inline-block.w-3.h-2.rounded { background-color: rgba(var(--hv-rgb), .3) !important; border-color: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) [class*="text-violet"] { color: var(--hv-ink) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg path[fill^="url(#stelvio-hept-fill"] { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg tspan[style*="124, 58, 237"] { fill: var(--hv-ink) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg :is([stroke*="a855f7" i], [stroke*="8b5cf6" i], [stroke*="7c3aed" i], [stroke*="168, 85, 247"], [stroke*="124, 58, 237"]) { stroke: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg :is([fill*="a855f7" i], [fill*="8b5cf6" i], [fill*="7c3aed" i], [fill*="168, 85, 247"], [fill*="124, 58, 237"]) { fill: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg stop:is([stop-color*="a855f7" i], [stop-color*="8b5cf6" i], [stop-color*="7c3aed" i], [stop-color*="168, 85, 247"]) { stop-color: var(--hv-a) !important; stop-opacity: .12 !important; }
