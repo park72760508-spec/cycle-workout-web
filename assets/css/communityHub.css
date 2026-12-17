@@ -880,3 +880,11 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 #communityHubScreen[data-sport="run"] :is(#chNavRoot) .open-riding-bottom-glass-nav__btn--active { color: #e8590c; background-color: rgba(255, 106, 42, .12); }
 #communityHubScreen[data-sport="run"] .ch-seg__thumb { box-shadow: 0 0 0 2px #ff6a2a, 0 4px 10px rgba(255, 106, 42, .24); }
 .ch-fab[hidden] { display: none; }
+
+/* 코스 헤더 도구: 홈2 바로가기 아이콘 톤(흰 둥근 사각 + 얇은 테두리, 종목색 아이콘) */
+#communityHubScreen { --ch-tool: #1f6bff; }
+#communityHubScreen[data-sport="run"] { --ch-tool: #e8590c; }
+#communityHubScreen .ch-draw, #communityHubScreen .ch-up { width: 44px; height: 44px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; color: var(--ch-tool); }
+#communityHubScreen .ch-draw i { background: var(--ch-tool); }
+#communityHubScreen .ch-draw__pen { display: none; }
+#communityHubScreen .ch-sec__head .ch-draw-lbl { height: 44px; padding: 0 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; color: var(--ch-tool); font-size: 13.5px; font-weight: 800; }
