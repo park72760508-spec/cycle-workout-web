@@ -252,3 +252,6 @@
 .competition-races__head h3 { margin: 0; font-size: 17px; font-weight: 900; }
 .competition-races__admin { border: 0; background: #eef2f8; color: #4b5d76; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .competition-races .rm__strip { margin: 4px -16px 0; padding-left: 16px; padding-right: 16px; }
+/* RUN 은 오렌지 톤: 월별 대회 카드 + 라운지 새 소식의 대회·할인 정보·중고랜드 라벨 */
+.rm--run { --rm-c: #f2670a; --rm-bg: #fff1e6; --rm-ink: #c4500a; }
+.hv2__run .hv2__dealtag { color: #c4500a; background: #ffeadb; }
