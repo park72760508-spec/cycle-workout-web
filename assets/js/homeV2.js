@@ -248,7 +248,7 @@
         '<div><b>종합 점수 ' + (Math.round(g.score * 10) / 10) + ' / ' + (run ? 600 : 100) + '점</b>' + (g.catRank ? '<span>' + esc(g.cat ? g.cat + (CAT_AGE[g.cat] ? '(' + CAT_AGE[g.cat] + ')' : '') : '카테고리') + ' 부문 ' + g.catRank + '위 ' + chi(g.catChg) + '</span>' : '') + '</div></button>';
     }
     rankCard += '</section>';
-    var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">전체 보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
+    var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">더보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
     var pollCard = '';
     if (poll && poll.question) {
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
