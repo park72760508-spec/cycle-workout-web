@@ -43,7 +43,7 @@
   var PGS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', PG_L = PGS + '<path d="M15 6l-6 6 6 6"/></svg>', PG_R = PGS + '<path d="M9 6l6 6-6 6"/></svg>';
   var mkItems = {}, mkReq = {};
   var dealsOpen = false, dealCat = '', dealPg = 0;
-  var week = null, poll = null, news = null, newsQ = null, newsR = null, newsRopen = 0, newsSp = '', loaded = false, rank = null, deals = null;
+  var week = null, poll = null, news = null, newsQ = null, newsR = null, newsRopen = 0, newsRcm = {}, newsSp = '', loaded = false, rank = null, deals = null;
 
   // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
   var mk = { deals: 0, alerts: 0 }, mkAt = 0;
@@ -176,7 +176,7 @@
   // 라운지 새 소식: 자유·Q&A 최신 5개 + 후기 5개(종목별). 종목을 바꾸면 다시 불러온다
   function loadNews() {
     var sp = sport === 'RUN' ? 'run' : 'cycle';
-    newsSp = sp; news = newsQ = newsR = null; newsRopen = 0;
+    newsSp = sp; news = newsQ = newsR = null; newsRopen = 0; newsRcm = {};
     var ok = function () { return newsSp === sp; };
     ['talk', 'qna'].forEach(function (ty) {
       rpc('fn_community_thread_list', { p_type: ty, p_board: sp, p_sub: null, p_limit: 5, p_offset: 0 })
@@ -297,12 +297,16 @@
         (list === null ? '<p class="hv2__empty">불러오는 중…</p>' : list.length ? '<ul class="hv2__news">' + rows + '</ul>' : '<p class="hv2__empty">' + empty + '</p>') + '</div>';
     };
     var threadRows = function (l) { return (l || []).map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><span>' + esc(t.title || '') + '</span></button></li>'; }).join(''); };
+    var cmHtml = function (id) {
+      var c = newsRcm[id];
+      return c && c.length ? '<ul class="hv2__cm">' + c.map(function (m) { return '<li><b>' + esc(m.owner_name || '') + '</b> ' + esc(m.body || '') + '</li>'; }).join('') + '</ul>' : '';
+    };
     var revRows = (newsR || []).map(function (r) {
       var open = Number(newsRopen) === Number(r.id);
       var d = [r.distance_km ? Number(r.distance_km).toFixed(1) + 'km' : '', r.duration_sec ? Math.floor(r.duration_sec / 60) + '분' : '', r.avg_speed_kmh ? Number(r.avg_speed_kmh).toFixed(1) + 'km/h' : ''].filter(Boolean).join(' · ');
       return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span>' + esc(r.title || '') + '</span></button>' +
         (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
-          '<button type="button" class="hv2__more" data-hv="newsrevgo">후기에서 댓글 보기</button></div>' : '') + '</li>';
+          cmHtml(r.id) + '</div>' : '') + '</li>';
     }).join('');
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2><button type="button" class="hv2__more" data-hv="plaza">라운지 가기</button></div>' +
       boardRow('자유', 'morefree', news, '아직 새 글이 없어요.', threadRows(news)) +
@@ -414,8 +418,10 @@
     morefree: function () { call('openCommunityHub', 'free', sport === 'RUN' ? 'run' : 'cycle'); },
     moreqna: function () { call('openCommunityHub', 'qna', sport === 'RUN' ? 'run' : 'cycle'); },
     morerev: function () { call('openCommunityHub', 'review', sport === 'RUN' ? 'run' : 'cycle'); },
-    newsrevgo: function () { call('openCommunityHub', 'review', sport === 'RUN' ? 'run' : 'cycle'); },
-    newsrev: function (b) { var id = Number(b.dataset.id); newsRopen = newsRopen === id ? 0 : id; render(); },
+    newsrev: function (b) {
+      var id = Number(b.dataset.id); newsRopen = newsRopen === id ? 0 : id; render();
+      if (newsRopen && newsRcm[id] === undefined) { newsRcm[id] = null; rpc('fn_community_post_comments', { p_post_id: id }).then(function (r) { newsRcm[id] = (r && r.success && r.comments) || []; if (newsRopen === id) render(); }).catch(function () { newsRcm[id] = []; }); }
+    },
     wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
     deals: function () { call('openCommunityHub', 'affiliate'); },
