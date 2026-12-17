@@ -2069,8 +2069,9 @@
     window.openCommunityHub(tab);
     openThread(Number(id), true);
   };
-  window.openCommunityHub = function (tab) {
+  window.openCommunityHub = function (tab, sp) {
     shell();
+    if (sp === 'cycle' || sp === 'run') state.sport = sp;
     var tb = typeof tab === 'string' ? tab : '';
     if (tb === 'cycle' || tb === 'run') { state.sport = tb; tb = 'free'; } // 홈 2 등에서 종목으로 열면 그 종목의 자유 탭
     state.tab = ['free', 'qna', 'review', 'route', 'comp', 'market', 'affiliate'].indexOf(tb) >= 0 ? tb : 'free';

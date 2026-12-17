@@ -255,3 +255,14 @@
 /* RUN 은 오렌지 톤: 월별 대회 카드 + 라운지 새 소식의 대회·할인 정보·중고랜드 라벨 */
 .rm--run { --rm-c: #f2670a; --rm-bg: #fff1e6; --rm-ink: #c4500a; }
 .hv2__run .hv2__dealtag { color: #c4500a; background: #ffeadb; }
+
+/* 라운지 새 소식: 자유 · Q&A · 후기 */
+.hv2__sub { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.hv2__sub h3 { margin: 0; font-size: 15px; font-weight: 800; color: #10233d; }
+.hv2__hr { border: 0; border-top: 1px solid #e3e9f1; margin: 10px 0 6px; }
+.hv2__news li button[aria-expanded="true"] { font-weight: 800; }
+.hv2__rev { padding: 2px 4px 12px; font-size: 14px; color: #10233d; background: #f6f9fe; border-radius: 12px; margin: 2px 0 8px; padding: 10px 12px; }
+.hv2__rev small { display: block; color: #667589; font-size: 12.5px; }
+.hv2__rev b { display: block; margin-top: 4px; font-size: 14px; }
+.hv2__rev p { margin: 6px 0 2px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.hv2__run .hv2__more { color: #c4500a; }
