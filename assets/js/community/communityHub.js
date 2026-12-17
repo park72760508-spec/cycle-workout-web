@@ -741,7 +741,7 @@
       '" aria-pressed="' + (t.id === state.tab) + '">' + art + '<b>' + t.label + '</b><small>' + t.sub + '</small></button>';
   }
 
-  var NAV_LABEL = { affiliate: '제휴/할인' };
+  var NAV_LABEL = { affiliate: '제휴/할인', route: '코스맵' };
   // 하단 네비: 홈 + 루트맵·대회·중고랜드·제휴(CYCLE/RUN 은 상단 탭으로 이동)
   var NAVS = '<svg class="open-riding-bottom-glass-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var NAV_TABS = [{ id: 'home', cls: 'home', label: '홈' },
@@ -758,7 +758,7 @@
       : '<i class="ch-tile__mask ch-navico" aria-hidden="true"></i>';
     return '<div class="open-riding-bottom-glass-nav__slot"><button type="button" class="open-riding-bottom-glass-nav__btn ch-tile--' + t.cls +
       (on ? ' open-riding-bottom-glass-nav__btn--active' : '') + '" data-tab="' + t.id + '" aria-pressed="' + on +
-      '" aria-label="' + t.label + '">' + art + '<span class="open-riding-bottom-glass-nav__label">' + (NAV_LABEL[t.id] || t.label) + '</span></button></div>';
+      '" aria-label="' + (NAV_LABEL[t.id] || t.label) + '">' + art + '<span class="open-riding-bottom-glass-nav__label">' + (NAV_LABEL[t.id] || t.label) + '</span></button></div>';
   }
 
   function shell() {
