@@ -21,3 +21,5 @@
 #openRidingRoomScreen [class*="bg-violet-200"] { background-color: rgba(var(--hv-rgb), .14) !important; }
 #openRidingRoomScreen [class*="text-violet"] { color: var(--hv-ink) !important; }
 #openRidingRoomScreen [class*="ring-violet"] { --tw-ring-color: rgba(var(--hv-rgb), .35) !important; }
+.stelvio-ranking-board-entry-btn, .stelvio-ranking-board-entry-btn * { color: #fff !important; }
+.global-back-to-top-btn, [class*="back-to-top"] { background-image: linear-gradient(135deg, var(--hv-a) 0%, var(--hv-a2) 100%) !important; box-shadow: 0 4px 12px rgba(var(--hv-rgb), .3) !important; }
