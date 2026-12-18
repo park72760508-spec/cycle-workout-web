@@ -295,3 +295,8 @@
 /* 대회·할인 정보·중고랜드 가로 스크롤 카드: 블럭 안쪽 여백 안에서만 보이게(좌우로 삐져나오지 않음) */
 .hv2__deals { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 .hv2__dealwrap .rm__strip, #hv2Races .rm__strip { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+
+/* 할인 정보 품목 탭: 블럭 안쪽 여백 안에서만 스크롤 */
+.hv2__dchips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+/* 상단 이벤트 배지 숨김 */
+.hv2__event { display: none !important; }
