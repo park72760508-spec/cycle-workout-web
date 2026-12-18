@@ -25,7 +25,7 @@
 .global-back-to-top-btn, [class*="back-to-top"] { background: var(--hv-a) !important; background-image: none !important; box-shadow: none !important; }
 /* 랭킹보드 추가 — 구간/평속 Max·분 칩, 헵타곤, 참가자 분포, 별·아바타 링 */
 :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-group-metric-chip.active { background: var(--hv-a) !important; background-image: none !important; border-color: var(--hv-a) !important; color: #fff !important; box-shadow: none !important; }
-:is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-avatar-btn { box-shadow: 0 0 0 1px rgba(var(--hv-rgb), .35) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-avatar-btn { box-shadow: 0 0 0 1px rgba(31, 107, 255, .35) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) :is(.stelvio-rank-group-star, .stelvio-rank-friend-star)--solo, :is(#stelvioRankingScreen, #runningRankingScreen) span[class*="rank-"][class*="star--solo"] { color: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) svg path[fill^="url(#stelvio-hept-fill"] { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) svg tspan[style*="124, 58, 237"] { fill: var(--hv-ink) !important; }
@@ -63,3 +63,6 @@
 :is(#performanceDashboardScreen, #runDashboardScreen) button[style*="linear-gradient(135deg, rgba(124, 58, 237"] { background-image: none !important; background-color: var(--hv-tint) !important; color: var(--hv-ink) !important; border-color: var(--hv-a) !important; box-shadow: none !important; }
 .competition-header-create-btn { background: #1f6bff !important; background-image: none !important; box-shadow: none !important; }
 #competitionScreen:has(.competition-sport-tab[data-comp-sport="run"][aria-selected="true"]) .competition-header-create-btn { background: #e8590c !important; }
+/* 클럽 상세: 라이딩 모임 캘린더·멤버 등 카드 헤더 — 홈2 CYCLE 톤(연한 파랑, 그라데이션 없음) */
+#openRidingRoomScreen .bg-violet-100.border-b { background: #e6eefb !important; background-image: none !important; border-bottom-color: #cfe0fb !important; }
+#openRidingRoomScreen .bg-violet-100.border-b:hover { background: #dce8fb !important; }

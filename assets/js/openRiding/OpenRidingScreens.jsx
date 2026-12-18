@@ -8974,8 +8974,8 @@ function OpenRidingGroupCalendarSection(props) {
                   width: '32px',
                   height: '32px',
                   background: active ? '#ffffff' : 'rgba(255,255,255,0.55)',
-                  border: active ? '2px solid #7c3aed' : '1px solid rgba(124,58,237,0.25)',
-                  boxShadow: active ? '0 1px 4px rgba(124,58,237,0.35)' : 'none'
+                  border: active ? '2px solid #1f6bff' : '1px solid rgba(31,107,255,0.25)',
+                  boxShadow: active ? '0 1px 4px rgba(31,107,255,0.35)' : 'none'
                 }}
                 onClick={function () { setPanelTab(t.key); }}
                 title={t.label}

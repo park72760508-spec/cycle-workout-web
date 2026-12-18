@@ -383,15 +383,15 @@
 }
 
 #runTrainingJournalScreen .run-journal-metric-pill:hover {
-  border-color: #c4b5fd;
-  color: #7c3aed;
+  border-color: #ffd9bf;
+  color: #c4500a;
 }
 
 #runTrainingJournalScreen .run-journal-metric-pill.is-active {
   border-color: transparent;
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  background: #e8590c;
   color: #fff;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.28);
+  box-shadow: none;
 }
 
 #runTrainingJournalScreen .run-journal-yearly-chart-canvas-wrap {
@@ -416,7 +416,7 @@
   flex-direction: column;
   align-items: center;
   background: rgba(255, 255, 255, 0.96);
-  border: 1.5px solid rgba(124, 58, 237, 0.45);
+  border: 1.5px solid rgba(232, 89, 12, 0.55);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   padding: 4px 14px;

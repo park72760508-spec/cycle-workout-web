@@ -14,8 +14,8 @@
   var useMemo = R.useMemo;
 
   var MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
-  var BAR_COLOR_ACTIVE = 'rgba(124, 58, 237, 0.95)';
-  var BAR_COLOR_DIM = 'rgba(167, 139, 250, 0.45)';
+  var BAR_COLOR_ACTIVE = 'rgba(232, 89, 12, 0.95)';
+  var BAR_COLOR_DIM = 'rgba(255, 138, 61, 0.40)';
 
   var METRICS = [
     { id: 'duration', label: '시간', dataKey: 'hours' },
@@ -224,7 +224,7 @@
                   Tooltip
                     ? R.createElement(Tooltip, {
                       content: function () { return null; },
-                      cursor: { fill: 'rgba(124, 58, 237, 0.06)' },
+                      cursor: { fill: 'rgba(232, 89, 12, 0.06)' },
                       isAnimationActive: false,
                     })
                     : null,
