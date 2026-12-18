@@ -124,7 +124,7 @@ function getOpenRidingMoimCopy(category) {
     navMoimLabel: isRun ? '러닝' : '라이딩',
     navGroupsLabel: isRun ? '크루' : '클럽',
     navMoimAria: isRun ? '러닝 크루 달력' : '라이딩 모임 달력',
-    navHomeAria: isRun ? 'RUN 메인으로 이동' : '메인으로 이동',
+    navHomeAria: isRun ? 'RUN 홈으로 이동' : '홈으로 이동',
     navMenuAria: isRun ? '러닝 크루 하단 메뉴' : '라이딩 모임 하단 메뉴',
     homeScreenId: isRun ? 'runBasecampScreen' : 'basecampScreen',
     groupsListTitle: isRun ? '크루 리스트' : '클럽 리스트',
@@ -4677,7 +4677,7 @@ function OpenRidingBottomGlassNav(props) {
       <OpenRidingGlassNavSlot>
         <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label={navHomeAria}>
           {iconHome()}
-          <span className="open-riding-bottom-glass-nav__label">메인</span>
+          <span className="open-riding-bottom-glass-nav__label">홈</span>
         </button>
       </OpenRidingGlassNavSlot>
       <OpenRidingGlassNavSlot>
@@ -4781,9 +4781,9 @@ function OpenRidingDetailGlassNav(props) {
   var innerContent = (
     <>
       <OpenRidingGlassNavSlot>
-        <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label="메인으로 이동">
+        <button type="button" className={openRidingGlassNavBtnClass(false)} onClick={onHome} aria-label="홈으로 이동">
           {iconHomeNav()}
-          <span className="open-riding-bottom-glass-nav__label">메인</span>
+          <span className="open-riding-bottom-glass-nav__label">홈</span>
         </button>
       </OpenRidingGlassNavSlot>
       <OpenRidingGlassNavSlot>
