@@ -284,3 +284,10 @@
 #hvRace + .hv2__racecnt { margin-right: auto; margin-left: 8px; }
 .hv2__racecnt[hidden] { display: none; }
 .hv2__more.hv2__plus { min-width: 44px; font-size: 26px; font-weight: 300; line-height: 1; padding: 0 6px; text-align: right; }
+
+/* + / − 버튼: 테두리 없는 원형, Q&A 라벨(.hv2__dealtag)과 같은 연한 배경색 */
+.hv2__more.hv2__plus { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50%; background: #e6eefb; color: #1f5fd6; font-size: 20px; font-weight: 500; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-align: center; flex-shrink: 0; }
+.hv2__run .hv2__more.hv2__plus { background: #ffeadb; color: #c4500a; }
+/* 하단 탭: RUN 선택 시 시작 버튼·현재 탭 오렌지 */
+.hv2__run ~ .hv2__tabs .is-start i { background: #e8590c; box-shadow: 0 0 0 6px #f4f7fb, 0 6px 14px rgba(232, 89, 12, .4); }
+.hv2__run ~ .hv2__tabs button[aria-current="page"] { color: #c4500a; }
