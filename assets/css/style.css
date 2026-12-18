@@ -41529,3 +41529,6 @@ html.is-app-android { --stv-sat: 0px; }
 
 /* 라이딩 모임·클럽·친구 관리·맞춤 필터(러닝 크루 포함): 헤더 위 여백 제거 — 화면 위쪽 패딩은 index.html 인라인 0, 노치만 헤더가 확보 */
 #openRidingRoomScreen .open-riding-inner-header { padding-top: calc(var(--stv-sat, env(safe-area-inset-top, 0px)) + 4px); }
+
+/* 폰의 글자 크기(텍스트 확대) 설정에 따라 디자인이 흐트러지지 않도록 전 화면 고정 (iOS·웹뷰). 안드로이드 앱은 WebView textZoom=100 */
+html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
