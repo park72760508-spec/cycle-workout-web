@@ -281,3 +281,5 @@
 .hv2__cm { list-style: none; margin: 6px 0 0; padding: 8px 10px; background: #f6f9fe; border-radius: 12px; }
 .hv2__cm li { font-size: 13px; line-height: 1.4; padding: 3px 0; color: #10233d; word-break: break-word; }
 .hv2__cm li b { color: #667589; margin-right: 4px; }
+#hvRace + .hv2__racecnt { margin-right: auto; margin-left: 8px; }
+.hv2__racecnt[hidden] { display: none; }

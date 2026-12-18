@@ -281,7 +281,7 @@
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
-    var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></section>';
+    var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><em class="hv2__dealtag hv2__racecnt" id="hv2RaceCnt" hidden></em><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></section>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
@@ -333,7 +333,7 @@
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
       rankCard + courseCard + raceCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
-    if (window.stelvioRaceMonths && $('hv2Races')) window.stelvioRaceMonths.mount($('hv2Races'), 'home', function () { return sport; }, { onStelvio: function () { actions.comp(); } });
+    if (window.stelvioRaceMonths && $('hv2Races')) window.stelvioRaceMonths.mount($('hv2Races'), 'home', function () { return sport; }, { onStelvio: function () { actions.comp(); }, onCount: function (n) { var c = $('hv2RaceCnt'); if (c) { c.textContent = '수집 ' + n + '건'; c.hidden = !n; } } });
     wxLocate(false);
   }
 

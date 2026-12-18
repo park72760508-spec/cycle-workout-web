@@ -32,6 +32,7 @@
       return;
     }
     var cur = null;
+    if (opts && opts.onCount) opts.onCount(d.reduce(function (t, m) { return t + m.list.length; }, 0));
     var strip = d.map(function (m) {
       var n = m.list.length, on = st.open === m.key && n > 0;
       if (on) cur = m;
