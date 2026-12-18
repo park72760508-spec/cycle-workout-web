@@ -248,7 +248,7 @@
         '<div><b>종합 점수 ' + (Math.round(g.score * 10) / 10) + ' / ' + (run ? 600 : 100) + '점</b>' + (g.catRank ? '<span>' + esc(g.cat ? g.cat + (CAT_AGE[g.cat] ? '(' + CAT_AGE[g.cat] + ')' : '') : '카테고리') + ' 부문 ' + g.catRank + '위 ' + chi(g.catChg) + '</span>' : '') + '</div></button>';
     }
     rankCard += '</section>';
-    var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more" data-hv="courses">더보기</button></div><div class="ch-host" id="hv2Courses"></div></section>';
+    var courseCard = '<section class="hv2__card" aria-labelledby="hvCourse"><div class="hv2__row"><h2 id="hvCourse">' + (run ? 'RUN' : 'CYCLE') + ' 코스</h2><button type="button" class="hv2__more hv2__plus" data-hv="courses" aria-label="더보기">+</button></div><div class="ch-host" id="hv2Courses"></div></section>';
     var pollCard = '';
     if (poll && poll.question) {
       pollCard = '<section class="hv2__card hv2__poll" aria-labelledby="hvPoll"><h2 id="hvPoll">오늘의 질문</h2><q>' + esc(poll.question) + '</q><div class="hv2__opts">' +
@@ -268,32 +268,32 @@
       var pageList = list.slice(pg * PER, pg * PER + PER);
       var pager = pages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="dealpg" data-d="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-hv="dealpg" data-d="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
       var chip = function (k, label, n) { return '<button type="button" class="hv2__dchip" data-hv="dealcat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + label + ' ' + n + '</button>'; };
-      dealRow = '<div class="hv2__dealwrap is-open"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">접기</button></div>' +
+      dealRow = '<div class="hv2__dealwrap is-open"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more hv2__plus" data-hv="dealsmore" aria-label="접기">−</button></div>' +
         (all.length ? (keys.length > 1 ? '<div class="hv2__dchips" role="group" aria-label="품목">' + chip('', '전체', all.length) + keys.map(function (k) { return chip(k, DCAT[k], cnt[k]); }).join('') + '</div>' : '') +
         '<ul class="hv2__dlist">' + pageList.map(function (x) {
           return '<li><button type="button" class="hv2__ditem" data-hv="deal" data-url="' + esc(x.url) + '"><span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
             '<span class="hv2__ditem__t">' + (x.brand ? '<small>' + esc(x.brand) + '</small>' : '') + '<strong>' + esc(x.title || '') + '</strong><span class="hv2__ditem__p">' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + (x.orig_price ? ' <s>' + Number(x.orig_price).toLocaleString('ko-KR') + '원</s>' : '') + '</span></span></button></li>';
         }).join('') + '</ul>' + pager : '<p class="hv2__empty">지금 진행 중인 할인 정보가 없어요.</p>') + '</div>';
     } else if (dl.length) {
-      dealRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more" data-hv="dealsmore">더보기</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
+      dealRow = '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">할인 정보</em><button type="button" class="hv2__more hv2__plus" data-hv="dealsmore" aria-label="더보기">+</button></div><div class="hv2__deals" role="list" aria-label="할인 정보">' + dl.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="deal" data-url="' + esc(x.url) + '" aria-label="' + esc((x.title || '') + ' ' + x.discount_pct + '% 할인') + '">' +
         '<span class="hv2__deal__pic"><img src="' + esc(x.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"><em>' + x.discount_pct + '%</em></span>' +
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     }
-    var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><em class="hv2__dealtag hv2__racecnt" id="hv2RaceCnt" hidden></em><button type="button" class="hv2__more" data-hv="comp">더보기</button></div><div id="hv2Races"></div></section>';
+    var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><em class="hv2__dealtag hv2__racecnt" id="hv2RaceCnt" hidden></em><button type="button" class="hv2__more hv2__plus" data-hv="comp" aria-label="더보기">+</button></div><div id="hv2Races"></div></section>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
       window.stelvioHomeMarket(mcat).then(function (r) { mkItems[mcat] = r; }).catch(function () { mkItems[mcat] = []; }).then(function () { render(); });
     }
-    var marketRow = !ml || !ml.length ? '' : '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">중고랜드</em><button type="button" class="hv2__more" data-hv="market">더보기</button></div><div class="hv2__deals" role="list" aria-label="중고랜드 미거래 상품">' + ml.map(function (x) {
+    var marketRow = !ml || !ml.length ? '' : '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">중고랜드</em><button type="button" class="hv2__more hv2__plus" data-hv="market" aria-label="더보기">+</button></div><div class="hv2__deals" role="list" aria-label="중고랜드 미거래 상품">' + ml.map(function (x) {
       return '<button type="button" class="hv2__deal" role="listitem" data-hv="mitem" data-id="' + esc(x.id) + '" aria-label="' + esc(x.title || '') + '">' +
         '<span class="hv2__deal__pic"><img src="' + esc(x.img || 'assets/img/profile-placeholder.svg') + '"' + (x.full && x.full !== x.img ? ' data-full="' + esc(x.full) + '" onerror="this.onerror=null;this.src=this.dataset.full"' : ' onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"') + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' +
         '<b>' + (x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '') + '</b></button>';
     }).join('') + '</div></div>';
     var boardRow = function (label, more, list, empty, rows) {
-      return '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">' + label + '</em><button type="button" class="hv2__more" data-hv="' + more + '">더보기</button></div>' +
+      return '<div class="hv2__dealwrap"><div class="hv2__row"><em class="hv2__dealtag">' + label + '</em><button type="button" class="hv2__more hv2__plus" data-hv="' + more + '" aria-label="더보기">+</button></div>' +
         (list === null ? '<p class="hv2__empty">불러오는 중…</p>' : list.length ? '<ul class="hv2__news">' + rows + '</ul>' : '<p class="hv2__empty">' + empty + '</p>') + '</div>';
     };
     var threadRows = function (l) { return (l || []).map(function (t) { return '<li><button type="button" data-hv="news" data-id="' + esc(t.id) + '"><span>' + esc(t.title || '') + '</span></button></li>'; }).join(''); };

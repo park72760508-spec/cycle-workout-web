@@ -283,3 +283,4 @@
 .hv2__cm li b { color: #667589; margin-right: 4px; }
 #hvRace + .hv2__racecnt { margin-right: auto; margin-left: 8px; }
 .hv2__racecnt[hidden] { display: none; }
+.hv2__more.hv2__plus { min-width: 44px; font-size: 26px; font-weight: 300; line-height: 1; padding: 0 6px; text-align: right; }
