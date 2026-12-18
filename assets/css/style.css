@@ -41532,3 +41532,5 @@ html.is-app-android { --stv-sat: 0px; }
 
 /* 폰의 글자 크기(텍스트 확대) 설정에 따라 디자인이 흐트러지지 않도록 전 화면 고정 (iOS·웹뷰). 안드로이드 앱은 WebView textZoom=100 */
 html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* 상속 누락·개별 화면(홈2 하단 탭, 랭킹·모임·기록·대시보드·대회·제휴·중고랜드)까지 확실히 고정 */
+*, *::before, *::after { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
