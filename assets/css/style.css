@@ -41534,3 +41534,6 @@ html.is-app-android { --stv-sat: 0px; }
 html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* 상속 누락·개별 화면(홈2 하단 탭, 랭킹·모임·기록·대시보드·대회·제휴·중고랜드)까지 확실히 고정 */
 *, *::before, *::after { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* 루트맵 상단 날씨 정보 숨김 */
+#outdWeather { display: none !important; }

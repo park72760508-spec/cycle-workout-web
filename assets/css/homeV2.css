@@ -291,3 +291,7 @@
 /* 하단 탭: RUN 선택 시 시작 버튼·현재 탭 오렌지 */
 .hv2__run ~ .hv2__tabs .is-start i { background: #e8590c; box-shadow: 0 0 0 6px #f4f7fb, 0 6px 14px rgba(232, 89, 12, .4); }
 .hv2__run ~ .hv2__tabs button[aria-current="page"] { color: #c4500a; }
+
+/* 대회·할인 정보·중고랜드 가로 스크롤 카드: 블럭 안쪽 여백 안에서만 보이게(좌우로 삐져나오지 않음) */
+.hv2__deals { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+.hv2__dealwrap .rm__strip, #hv2Races .rm__strip { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
