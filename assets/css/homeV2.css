@@ -353,4 +353,4 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #trainingReadyScreen.hv2-ov.active > .connection-main-container { background: #f4f7fb !important; border-radius: 20px; padding: 8px 4px !important; }
 #trainingReadyScreen .connection-form-card > .training-ready-workout-block, #trainingReadyScreen .connection-form-card > .training-ready-select-dashboard { padding: 16px 16px !important; }
 /* 훈련 준비 > 훈련화면 선택: 홈 2 선 아이콘 */
-#trainingReadyScreen .hv2-devico { width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #1f5fd6; display: inline-flex; align-items: center; justify-content: center; margin: 8px auto 4px; box-shadow: 0 2px 8px rgba(31, 107, 255, .12); }
+#trainingReadyScreen .btn-device i.hv2-devico { font-style: normal; flex: none; position: static !important; width: 64px !important; height: 64px !important; min-width: 64px; padding: 0 !important; border-radius: 50%; background: #fff; color: #1f5fd6; display: inline-flex; align-items: center; justify-content: center; margin: 8px auto 4px; box-shadow: 0 2px 8px rgba(31, 107, 255, .12); }
