@@ -17078,7 +17078,19 @@ function updateTrainingReadyScreenWithWorkout(workout) {
           wrap.className = 'training-ready-card';
           wrap.style.opacity = '0';
           wrap.style.transition = 'opacity 0.4s ease';
-          wrap.innerHTML = renderWorkoutCard(workout, {}, {}, '2');
+          if (typeof window.stelvioWorkoutBarsHtml === 'function') {
+            // 홈 2 워크아웃 카드 디자인(제목·카테고리/시간/TSS·막대 그래프·구간 요약)
+            wrap.classList.add('hv2-wk');
+            var hwMin = Math.round((Number(workout.total_seconds) || workout.segments.reduce(function (n, g) { return n + (Number(g.duration_sec) || 0); }, 0)) / 60);
+            var hwCat = typeof getWorkoutCategoryId === 'function' ? getWorkoutCategoryId(workout) : '';
+            var hwFlow = typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(workout, 0) : '';
+            wrap.innerHTML = '<div class="hv2-wk__card"><div class="hv2-wk__title">' + escapeHtml(String(workout.title || '제목 없음')) + '</div>' +
+              '<div class="hv2-wk__meta">' + escapeHtml((hwCat && hwCat !== '기타' ? hwCat + ' · ' : '') + hwMin + '분 · TSS ' + (Number(estimateWorkoutTSS(workout)) || 0)) + '</div>' +
+              '<div class="hv2-wk__bars">' + window.stelvioWorkoutBarsHtml(workout) + '</div>' +
+              (hwFlow ? '<div class="hv2-wk__flow">' + escapeHtml(hwFlow) + '</div>' : '') + '</div>';
+          } else {
+            wrap.innerHTML = renderWorkoutCard(workout, {}, {}, '2');
+          }
           const card = wrap.querySelector('.workout-card');
           if (card) {
             // 버튼·카드 클릭 동작 제거 (미리보기 블럭 클릭 = 워크아웃 다시 선택)
