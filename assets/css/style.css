@@ -41554,3 +41554,7 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
   .cb.is-min .cb-body, .cb.is-min .cb-route, .cb.is-min .cb-find { visibility: hidden; transition: visibility 0s linear 1s; }
 }
 @media (prefers-reduced-motion: reduce) { .cb-sheet { transition: none !important; } }
+.cb-src__hd { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.cb-src__hd h3 { margin: 0 auto 0 0; white-space: nowrap; }
+.cb-src__hd select { min-width: 0; max-width: 34%; height: 34px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 6px; font-size: 13px; background: #fff; color: #0f172a; }
+.cb-src__hd select:disabled { opacity: .5; }

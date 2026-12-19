@@ -842,6 +842,12 @@
     if (!m) {
       m = document.createElement('div'); m.className = 'cb-src'; m.hidden = true;
       m.addEventListener('click', onSrcClick);
+      m.addEventListener('change', function (e) {
+        var sel = e.target.closest && e.target.closest('[data-cb-pf]'); if (!sel || !cb.pubF) return;
+        cb.pubF[sel.getAttribute('data-cb-pf')] = sel.value;
+        if (sel.getAttribute('data-cb-pf') === 'sido') cb.pubF.sigungu = '';
+        renderFavs(true);
+      });
       cb.el.appendChild(m);
     }
     return m;
@@ -856,19 +862,34 @@
   }
   function showFavs(pub) {
     var H = pub ? '공개 코스' : '내 즐겨찾기';
+    cb.pubF = { sido: '', sigungu: '' };
     srcCard('<h3>' + H + '</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     var f = pub ? API().publicCourses : API().myCourses;
     (typeof f === 'function' ? f() : Promise.reject(new Error(H + '를 불러오지 못했어요'))).then(function (list) {
-      cb.favs = list || [];
-      srcCard('<h3>' + H + '</h3>' + (cb.favs.length
-        ? '<ul class="cb-src__list">' + cb.favs.map(function (c, i) {
-          return '<li><button type="button" data-cb-fav="' + i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button></li>';
-        }).join('') + '</ul>'
-        : '<p class="cb-muted">' + (pub ? '공개된 코스가 아직 없어요.' : '저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.') + '</p>') +
-        '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+      cb.favs = list || []; renderFavs(pub);
     }, function (e) {
       srcCard('<h3>' + H + '</h3><p class="cb-muted">' + esc((e && e.message) || H + '를 불러오지 못했어요') + '</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     });
+  }
+  /** 목록 그리기. 공개 코스는 제목 줄에 시도·시군구 필터(목록에 있는 지역만 고를 수 있음) */
+  function renderFavs(pub) {
+    var H = pub ? '공개 코스' : '내 즐겨찾기', F = cb.pubF, all = cb.favs, head = '<h3>' + H + '</h3>';
+    if (pub) {
+      var uniq = function (a) { return a.filter(function (v, i) { return v && a.indexOf(v) === i; }).sort(); };
+      var sidos = uniq(all.map(function (c) { return c.sido; }));
+      var sigs = uniq(all.filter(function (c) { return !F.sido || c.sido === F.sido; }).map(function (c) { return c.sigungu; }));
+      var opt = function (arr, cur, all0) { return '<option value="">' + all0 + '</option>' + arr.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); };
+      head = '<div class="cb-src__hd"><h3>' + H + '</h3><select data-cb-pf="sido" aria-label="시도">' + opt(sidos, F.sido, '시도 전체') + '</select>' +
+        '<select data-cb-pf="sigungu" aria-label="시군구"' + (F.sido ? '' : ' disabled') + '>' + opt(sigs, F.sigungu, '시군구 전체') + '</select></div>';
+    }
+    var rows = all.map(function (c, i) { return { c: c, i: i }; }).filter(function (r) { return !pub || ((!F.sido || r.c.sido === F.sido) && (!F.sigungu || r.c.sigungu === F.sigungu)); });
+    srcCard(head + (rows.length
+      ? '<ul class="cb-src__list">' + rows.map(function (r) {
+        var c = r.c;
+        return '<li><button type="button" data-cb-fav="' + r.i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button></li>';
+      }).join('') + '</ul>'
+      : '<p class="cb-muted">' + (pub ? (all.length ? '이 지역에서 출발하는 공개 코스가 없어요.' : '공개된 코스가 아직 없어요.') : '저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.') + '</p>') +
+      '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
   }
   function onSrcClick(e) {
     var m = srcBox(), b = e.target.closest && e.target.closest('[data-cb-src],[data-cb-fav]');
