@@ -40,22 +40,25 @@
     return LOADING;
   }
 
+  /* 나의 훈련 목록(Claude 워크아웃)과 같은 막대 그래프: claudeWorkoutRecommend.js 의 barsHtml 재사용 */
+  function bars(w) { return typeof window.stelvioWorkoutBarsHtml === 'function' ? window.stelvioWorkoutBarsHtml(w) : ''; }
   function drawGraphs(el, page) {
     page.forEach(function (w) {
-      var g = el.querySelector('[data-wk-g="' + w.id + '"]');
-      if (!g) return;
-      var paint = function () { if (g.isConnected) window.renderSegmentedWorkoutGraph(g, w.segments, { maxHeight: 100 }); };
-      if (Array.isArray(w.segments) && w.segments.length) return paint();
-      g.innerHTML = '<div class="segmented-workout-graph-empty">그래프 불러오는 중…</div>';
+      if (Array.isArray(w.segments)) return;
       window.apiGetWorkoutSegments(w.id).then(function (s) {
         w.segments = Array.isArray(s) ? s : [];
-        if (!w.segments.length) { if (g.isConnected) g.innerHTML = '<div class="segmented-workout-graph-empty">세그먼트 없음</div>'; return; }
-        paint();
-        var f = g.parentNode.querySelector('[data-wk-f]'), m = g.parentNode.querySelector('[data-wk-tss]');
+        var g = el.querySelector('[data-wk-g="' + w.id + '"]');
+        if (!g || !g.isConnected) return;
+        g.innerHTML = bars(w);
+        var f = el.querySelector('[data-wk-f="' + w.id + '"]'), m = el.querySelector('[data-wk-m="' + w.id + '"]');
         if (f && typeof window.buildWorkoutFlowSummary === 'function') f.textContent = window.buildWorkoutFlowSummary(w, 0);
-        if (m) m.textContent = 'TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0);
-      }, function () { if (g.isConnected) g.innerHTML = '<div class="segmented-workout-graph-empty">그래프를 불러오지 못했어요</div>'; });
+        if (m) m.textContent = metaText(w);
+      }, function () {});
     });
+  }
+  function metaText(w) {
+    var min = Math.round((w.total_seconds || w.totalSeconds || 0) / 60) || Number(w.totalMinutes) || Number(w.total_minutes) || 0;
+    return window.getWorkoutCategoryId(w) + ' · ' + min + '분 · TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0);
   }
 
   function render(el) {
@@ -76,13 +79,11 @@
       var all = DATA[cur.k], pages = Math.max(1, Math.ceil(all.length / PER)), pg = Math.min(KEEP.pg, pages - 1); KEEP.pg = pg;
       page = all.slice(pg * PER, pg * PER + PER);
       list = '<ul class="wk__list">' + page.map(function (w) {
-        var min = Math.round((w.total_seconds || w.totalSeconds || 0) / 60) || Number(w.totalMinutes) || Number(w.total_minutes) || 0;
-        var tss = Number(window.estimateWorkoutTSS(w)) || 0;
         var flow = Array.isArray(w.segments) && typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(w, 0) : '';
-        return '<li><div class="workout-card"><div class="workout-card__header"><h3 class="workout-card__title"><span class="workout-card__title-text">' + esc(w.title) + '</span></h3></div>' +
-          '<div class="workout-card__graph" data-wk-g="' + esc(w.id) + '"></div>' +
-          '<div class="workout-card__footer"><span class="workout-card__meta"><span class="workout-card__meta-icon">⏱</span> ' + min + '분</span><span class="workout-card__meta" data-wk-tss>TSS ' + tss + '</span></div>' +
-          '<div class="workout-card__flow"><p class="workout-card__flow-text" data-wk-f>' + esc(flow) + '</p></div></div></li>';
+        return '<li style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;">' +
+          '<div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(w.title) + '</div><div style="font-size:12px;color:#6b7280;" data-wk-m="' + esc(w.id) + '">' + esc(metaText(w)) + '</div></div>' +
+          '<div data-wk-g="' + esc(w.id) + '" style="display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
+          '<div data-wk-f="' + esc(w.id) + '" style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(flow) + '</div></li>';
       }).join('') + '</ul>' + (pages < 2 ? '' : '<div class="pgr"><button type="button" data-wk-pg="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-wk-pg="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + R + '</button></div>');
     }
     var sx = el.querySelector('.rm__strip'), keep = sx ? sx.scrollLeft : 0;

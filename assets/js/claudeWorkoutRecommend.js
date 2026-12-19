@@ -851,6 +851,7 @@
   };
   w.openClaudeRecommendOptions = openOptionsModal;
   w.openClaudeSavedList = openSavedList;
+  w.stelvioWorkoutBarsHtml = barsHtml; // 홈2 워크아웃 블럭이 같은 막대 그래프를 쓴다
   w.startClaudeRecommendFlow = startClaudeFlow;
   /** 분석 화면의 "Claude 추천 워크아웃": 조건 선택 창 없이 바로 1~3순위 표시(하루 1회 규칙 동일) */
   w.startClaudeFromAnalysis = async function (opts) {

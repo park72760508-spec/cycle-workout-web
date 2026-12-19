@@ -314,6 +314,4 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 /* 홈 2 워크아웃 블럭 (homeWorkouts.js) — 유형 카드는 .rm__card 재사용 */
 .wk .wk__card { width: 84px; }
 .wk .wk__card .rm__band { font-size: 11.5px; white-space: nowrap; }
-.wk__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.wk__list .workout-card { border: 1px solid #e3eaf3; border-radius: 14px; background: #fff; overflow: hidden; }
-.wk__list .workout-card__graph { padding: 8px 12px; min-height: 100px; }
+.wk__list { list-style: none; margin: 8px 0 0; padding: 0; }
