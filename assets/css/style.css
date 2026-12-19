@@ -41537,3 +41537,9 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 
 /* 루트맵 상단 날씨 정보 숨김 */
 #outdWeather { display: none !important; }
+
+/* 2026-12-19 루트맵 왼쪽 버튼: 버스·지하철 숨김, 코스맵 불러오기를 즐겨찾기 위에 (아래→위: 길찾기 · 즐겨찾기 · 코스맵 불러오기 · 재탐색 · 초기화) */
+#outdSubwayBtn, #outdBusBtn { display: none !important; }
+#outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-fav-btn#outdCourseLoadBtn { left: 8px; right: auto; bottom: 110px; }
+#outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-reroute-btn { bottom: 158px; }
+#outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-route-reset-btn { bottom: 206px; }
