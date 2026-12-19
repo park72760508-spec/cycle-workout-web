@@ -318,3 +318,4 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 .wk .wk__card.is-off { background: #f1f4f8; color: #a3afbf; }
 .wk .wk__card.is-off .rm__band { background: #e3e9f1; color: #a3afbf; }
 .wk__list { list-style: none; margin: 8px 0 0; padding: 0; }
+.wk .rm__strip { margin: 4px 0 0; padding: 8px 0 6px; }
