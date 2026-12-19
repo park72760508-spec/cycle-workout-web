@@ -303,3 +303,11 @@
 
 /* 상단 빈 띠 제거: style.css 의 .screen.active:not(#…)×20 규칙이 화면 바깥에 안전영역 padding-top 을 또 줘서(스크롤 영역에도 이미 있음) 시계 아래가 비어 보였음. id 반복으로 특이도를 이김 */
 #homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen.screen.active { padding-top: 0 !important; }
+
+/* 훈련 종료 확인(그룹·개인, 모바일): 홈2 CYCLE 버튼 디자인(그라데이션 없음) */
+#stelvioExitConfirmModal .stelvio-exit-confirm-btn, #bluetoothIndividualScreen .indiv-stelvio-exit-confirm-btn { height: 56px; padding: 0 8px; border-radius: 18px !important; font-size: 16px; font-weight: 700; box-shadow: none !important; transform: none !important; }
+#stelvioExitConfirmModal .stelvio-exit-confirm-btn-ok, #bluetoothIndividualScreen .indiv-stelvio-exit-confirm-btn-ok { background: #1f6bff !important; color: #fff !important; border: 0 !important; }
+#stelvioExitConfirmModal .stelvio-exit-confirm-btn-cancel, #bluetoothIndividualScreen .indiv-stelvio-exit-confirm-btn-cancel { background: #fff !important; color: #10233d !important; border: 1.5px solid #c9d5e5 !important; }
+
+/* RUN 기록 Strava 동기화 버튼: 홈2 RUN 버튼 디자인(오렌지, 그라데이션 없음) */
+body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn { height: 56px; padding: 0 24px !important; border-radius: 18px !important; font-size: 16px; font-weight: 700 !important; background: #e8590c !important; color: #fff !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
