@@ -282,6 +282,7 @@
     }).join('') + '</div></div>';
     }
     var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><em class="hv2__dealtag hv2__racecnt" id="hv2RaceCnt" hidden></em><button type="button" class="hv2__more hv2__plus" data-hv="comp" aria-label="더보기">+</button></div><div id="hv2Races"></div></section>';
+    var wkCard = run ? '' : '<section class="hv2__card" aria-labelledby="hvWk"><div class="hv2__row"><h2 id="hvWk">워크아웃</h2></div><div id="hv2Workouts"></div></section>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
@@ -331,8 +332,9 @@
       '<nav class="hv2__quick" aria-label="바로가기">' +
       [['rank', '랭킹보드', 'ranking'], ['crew', run ? '러닝 크루' : '라이딩 모임', run ? 'crew' : 'moim'], ['draw', '코스 그리기', 'draw'], ['cart', '중고랜드', 'market'],
         ['rec', '기록', 'rec'], ['ana', '분석', 'ana'], ['comp', '대회', 'comp'], ['tag', '제휴/할인', 'deals']].map(function (q) { return '<button type="button" data-hv="' + q[2] + '"><i>' + (q[0] === 'draw' ? '<span class="hv2__routeico"></span>' : ic(P[q[0]])) + '</i>' + q[1] + '</button>'; }).join('') + '</nav>' +
-      rankCard + courseCard + raceCard + pollCard + newsCard;
+      rankCard + courseCard + wkCard + raceCard + pollCard + newsCard;
     if (window.stelvioHomeCourses) window.stelvioHomeCourses.mount($('hv2Courses'), sport);
+    if (window.stelvioHomeWorkouts && $('hv2Workouts')) window.stelvioHomeWorkouts.mount($('hv2Workouts'));
     if (window.stelvioRaceMonths && $('hv2Races')) window.stelvioRaceMonths.mount($('hv2Races'), 'home', function () { return sport; }, { onStelvio: function () { actions.comp(); }, onCount: function (n) { var c = $('hv2RaceCnt'); if (c) { c.textContent = '수집 ' + n + '건'; c.hidden = !n; } } });
     wxLocate(false);
   }
