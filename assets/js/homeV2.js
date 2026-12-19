@@ -1,20 +1,10 @@
 /* 메인 홈 2 (새 디자인). 기존 홈(#sportCategoryScreen)은 그대로 두고, 켜져 있을 때만 홈 이동을 이 화면으로 돌린다.
- * 기본: 관리자만 켜짐. 켜기: ?home=2 (이 기기에 기억) · 끄기: ?home=1 · 모두에게 켜려면 DEFAULT_ON 을 true 로. */
+ * 항상 켜짐(모든 기기·사용자). 로그인 후 베이스캠프로 가는 이동도 홈 2 로 돌린다. */
 (function () {
   'use strict';
-  var DEFAULT_ON = true, KEY = 'stelvio_home_v2';
-  try {
-    var q = new URLSearchParams(location.search).get('home');
-    if (q === '2') localStorage.setItem(KEY, '1'); else if (q === '1') localStorage.setItem(KEY, '0');
-  } catch (e) {}
-  // 기본값: 모든 사용자 홈 2. ?home=2 / ?home=1 로 정한 기기별 선택이 있으면 그것이 우선
-  function isAdmin() {
-    try {
-      var g = typeof getLoginUserGrade === 'function' ? String(getLoginUserGrade()) : (typeof getViewerGrade === 'function' ? String(getViewerGrade()) : '2');
-      return typeof window.isStelvioAdminGrade === 'function' ? !!window.isStelvioAdminGrade(g) : g.trim() === '1';
-    } catch (e) { return false; }
-  }
-  function on() { try { var v = localStorage.getItem(KEY); return v === null ? (DEFAULT_ON || isAdmin()) : v === '1'; } catch (e) { return DEFAULT_ON || isAdmin(); } }
+  // 모든 기기·모든 사용자 항상 홈 2 (예전 ?home=1 로 저장된 '끄기' 값은 무시하고 지운다)
+  try { localStorage.removeItem('stelvio_home_v2'); } catch (e) {}
+  function on() { return true; }
   window.stelvioHomeV2On = on;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -489,6 +479,7 @@
         // 오버레이가 아직 안 열렸으면(RPE 선택 중 홈 2 로의 전환 등) 대기 상태 유지, 열린 뒤 다른 화면으로 가면 해제
         if ((ovId || (ovArmed && id !== 'sportCategoryScreen' && id !== 'homeV2Screen')) ) ovClear();
       }
+      if (id === 'basecampScreen' || id === 'runBasecampScreen') id = 'sportCategoryScreen'; // 로그인·복귀가 예전 베이스캠프로 보내도 홈 2 로
       if (id === 'sportCategoryScreen' && on()) {
         var r = cur.call(this, 'homeV2Screen', skip);
         try { onShow(); } catch (e) { console.error(e); }
@@ -504,13 +495,15 @@
 
   // 최초 진입·세션 복구는 showScreen 을 거치지 않고 DOM 으로 기존 홈을 켜기도 한다 → 켜지는 순간 홈 2 로 바꾼다
   function watchOldHome() {
-    var old = document.getElementById('sportCategoryScreen'); if (!old || old.__hv2Watch) return; old.__hv2Watch = true;
-    new MutationObserver(function () {
-      if (on() && old.classList.contains('active') && !window.__hv2Switching) {
-        window.__hv2Switching = true;
-        try { window.showScreen('sportCategoryScreen', true); } finally { setTimeout(function () { window.__hv2Switching = false; }, 300); }
-      }
-    }).observe(old, { attributes: true, attributeFilter: ['class'] });
+    ['sportCategoryScreen', 'basecampScreen', 'runBasecampScreen'].forEach(function (oid) {
+      var old = document.getElementById(oid); if (!old || old.__hv2Watch) return; old.__hv2Watch = true;
+      new MutationObserver(function () {
+        if (on() && old.classList.contains('active') && !window.__hv2Switching) {
+          window.__hv2Switching = true;
+          try { window.showScreen('sportCategoryScreen', true); } finally { setTimeout(function () { window.__hv2Switching = false; }, 300); }
+        }
+      }).observe(old, { attributes: true, attributeFilter: ['class'] });
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOldHome); else watchOldHome();
 })();
