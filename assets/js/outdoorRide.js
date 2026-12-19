@@ -9348,6 +9348,8 @@
         return crsPubItems().map(function (it) { return { url: it.url, title: it.title, km: it.km, owner: it.owner, sido: it.region ? it.region.sido : '', sigungu: it.region ? (it.region.sigungu || '') : '', region: it.region ? [it.region.sido, it.region.sigungu].filter(Boolean).join(' ') : '' }; });
       });
     },
+    /** 코스맵 그리기: 코스 미리보기 지도(루트맵 코스맵 불러오기와 같은 그림) */
+    drawCoursePreview: function (box, url) { crs.open = 'cb:' + url; crsDrawPreview(box, { key: crs.open, url: url }); },
     gpxText: function (url) { return crsGpx(url).then(function (g) { return g.txt; }); },
     placeNameAt: placeNameAt,
     mapCenter: function () { if (!st.map) return null; var c = st.map.getCenter(); return { lat: c.lat, lng: c.lng }; }

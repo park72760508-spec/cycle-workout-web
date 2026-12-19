@@ -862,7 +862,7 @@
   }
   function showFavs(pub) {
     var H = pub ? '공개 코스' : '내 즐겨찾기';
-    cb.pubF = { sido: '', sigungu: '' };
+    cb.pubF = { sido: '', sigungu: '' }; cb.pubMode = !!pub; cb.pubOpen = -1;
     srcCard('<h3>' + H + '</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     var f = pub ? API().publicCourses : API().myCourses;
     (typeof f === 'function' ? f() : Promise.reject(new Error(H + '를 불러오지 못했어요'))).then(function (list) {
@@ -886,21 +886,30 @@
     srcCard(head + (rows.length
       ? '<ul class="cb-src__list">' + rows.map(function (r) {
         var c = r.c;
-        return '<li><button type="button" data-cb-fav="' + r.i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button></li>';
+        var open = pub && cb.pubOpen === r.i;
+        return '<li' + (open ? ' class="is-open"' : '') + '><button type="button" data-cb-fav="' + r.i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button>' +
+          (open ? '<button type="button" class="cb-src__prev" data-cb-use="' + r.i + '" aria-label="이 코스 불러오기"><div class="cb-src__prevmap"></div><span>코스맵을 누르면 이 코스를 불러옵니다</span></button>' : '') + '</li>';
       }).join('') + '</ul>'
       : '<p class="cb-muted">' + (pub ? (all.length ? '이 지역에서 출발하는 공개 코스가 없어요.' : '공개된 코스가 아직 없어요.') : '저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.') + '</p>') +
       '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+    if (pub && cb.pubOpen >= 0 && all[cb.pubOpen]) { // 루트맵 코스맵 불러오기와 같은 미리보기 지도
+      var box = srcBox().querySelector('.cb-src__prevmap'), pv = API().drawCoursePreview;
+      if (box && pv) pv(box, all[cb.pubOpen].url); else if (box) box.textContent = '미리보기를 불러오지 못했어요';
+      var li = box && box.closest('li'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+    }
   }
   function onSrcClick(e) {
-    var m = srcBox(), b = e.target.closest && e.target.closest('[data-cb-src],[data-cb-fav]');
+    var m = srcBox(), b = e.target.closest && e.target.closest('[data-cb-src],[data-cb-fav],[data-cb-use]');
     if (e.target === m || (b && b.getAttribute('data-cb-src') === 'close')) { m.hidden = true; return; }
     if (!b) return;
     var k = b.getAttribute('data-cb-src');
-    if (k === 'back') { openSrc(); return; }
+    if (k === 'back') { cb.pubMode = false; openSrc(); return; }
     if (k === 'file') { m.hidden = true; var fi = cb.el.querySelector('[data-cb-file]'); if (fi) { fi.value = ''; fi.click(); } return; }
     if (k === 'fav') { showFavs(); return; }
     if (k === 'pub') { showFavs(true); return; }
-    var it = cb.favs && cb.favs[Number(b.getAttribute('data-cb-fav'))];
+    var fi0 = b.getAttribute('data-cb-fav');
+    if (fi0 !== null && cb.pubMode) { var n0 = Number(fi0); cb.pubOpen = cb.pubOpen === n0 ? -1 : n0; renderFavs(true); return; } // 공개 코스: 먼저 미리보기
+    var it = cb.favs && cb.favs[Number(fi0 !== null ? fi0 : b.getAttribute('data-cb-use'))];
     if (!it) return;
     b.disabled = true; b.querySelector('span').textContent = '불러오는 중…';
     (API().gpxText ? API().gpxText(it.url) : Promise.reject(new Error('불러오지 못했어요'))).then(function (txt) {
