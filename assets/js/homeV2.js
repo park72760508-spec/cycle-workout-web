@@ -505,12 +505,16 @@
   function watchOldHome() {
     ['sportCategoryScreen', 'basecampScreen', 'runBasecampScreen'].forEach(function (oid) {
       var old = document.getElementById(oid); if (!old || old.__hv2Watch) return; old.__hv2Watch = true;
-      new MutationObserver(function () {
+      var fix = function () {
         if (on() && old.classList.contains('active') && !window.__hv2Switching) {
           window.__hv2Switching = true;
           try { window.showScreen('sportCategoryScreen', true); } finally { setTimeout(function () { window.__hv2Switching = false; }, 300); }
         }
-      }).observe(old, { attributes: true, attributeFilter: ['class'] });
+      };
+      new MutationObserver(fix).observe(old, { attributes: true, attributeFilter: ['class'] });
+      // 이 스크립트(defer)가 켜지기 전에 이미 예전 홈이 켜진 경우·전환이 무시된 경우를 위해 시작 직후 몇 초간 다시 확인
+      fix();
+      var n = 0, iv = setInterval(function () { fix(); if (++n > 40) clearInterval(iv); }, 500);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOldHome); else watchOldHome();
