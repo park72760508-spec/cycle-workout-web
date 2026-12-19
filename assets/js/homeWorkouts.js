@@ -4,13 +4,13 @@
   'use strict';
   var PER = 5, KEEP = { open: null, pg: 0 }, DATA = null, LOADING = null;
   var TYPES = [
-    { k: 'rec', n: 'Recovery', c: '#2fa86b', bg: '#e6f6ee', cat: 'Active Recovery' },
-    { k: 'end', n: 'Endurance', c: '#1f6bff', bg: '#eaf1ff', cat: 'Endurance' },
-    { k: 'ss', n: 'Sweet Spot', c: '#c99a00', bg: '#fff6d6', cat: 'Sweet Spot' },
-    { k: 'tmp', n: 'Tempo', c: '#e8890c', bg: '#fff0dd', cat: 'Tempo' },
-    { k: 'thr', n: 'Threshold', c: '#e5483b', bg: '#ffe9e6', cat: 'Threshold' },
-    { k: 'vo2', n: 'VO2 Max', c: '#b23bd6', bg: '#f6e8fc', cat: 'VO2 Max' },
-    { k: 'ou', n: 'Over-Under', c: '#0f8a9d', bg: '#e1f5f8' }
+    { k: 'rec', n: 'Recovery', cat: 'Active Recovery' },
+    { k: 'end', n: 'Endurance', cat: 'Endurance' },
+    { k: 'ss', n: 'Sweet Spot', cat: 'Sweet Spot' },
+    { k: 'tmp', n: 'Tempo', cat: 'Tempo' },
+    { k: 'thr', n: 'Threshold', cat: 'Threshold' },
+    { k: 'vo2', n: 'VO2 Max', cat: 'VO2 Max' },
+    { k: 'ou', n: 'Over-Under' }
   ];
   var SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var L = SVG + '<path d="M15 6l-6 6 6 6"/></svg>', R = SVG + '<path d="M9 6l6 6-6 6"/></svg>';
@@ -71,7 +71,7 @@
     var strip = TYPES.map(function (t) {
       var n = DATA[t.k].length, on = KEEP.open === t.k && n > 0;
       if (on) cur = t;
-      return '<button type="button" class="rm__card wk__card' + (n ? ' is-on' : ' is-off') + (on ? ' is-sel' : '') + '" data-wk-t="' + t.k + '"' + (n ? ' style="--rm-c:' + t.c + ';--rm-bg:' + t.bg + ';--rm-ink:' + t.c + '"' : ' disabled') + ' aria-expanded="' + on + '">' +
+      return '<button type="button" class="rm__card wk__card' + (n ? ' is-on' : ' is-off') + (on ? ' is-sel' : '') + '" data-wk-t="' + t.k + '"' + (n ? '' : ' disabled') + ' aria-expanded="' + on + '">' +
         '<i class="rm__band">' + t.n + '</i><b>' + (n ? n + '개' : '없음') + '</b></button>';
     }).join('');
     var list = '', page = [];
