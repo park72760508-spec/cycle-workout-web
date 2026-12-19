@@ -4,6 +4,12 @@
   'use strict';
   // 모든 기기·모든 사용자 항상 홈 2 (예전 ?home=1 로 저장된 '끄기' 값은 무시하고 지운다)
   try { localStorage.removeItem('stelvio_home_v2'); } catch (e) {}
+  function isAdmin() {
+    try {
+      var g = typeof getLoginUserGrade === 'function' ? String(getLoginUserGrade()) : (typeof getViewerGrade === 'function' ? String(getViewerGrade()) : '2');
+      return typeof window.isStelvioAdminGrade === 'function' ? !!window.isStelvioAdminGrade(g) : g.trim() === '1';
+    } catch (e) { return false; }
+  }
   function on() { return true; }
   window.stelvioHomeV2On = on;
 
@@ -272,7 +278,7 @@
     }).join('') + '</div></div>';
     }
     var raceCard = '<section class="hv2__card" aria-labelledby="hvRace"><div class="hv2__row"><h2 id="hvRace">대회</h2><em class="hv2__dealtag hv2__racecnt" id="hv2RaceCnt" hidden></em><button type="button" class="hv2__more hv2__plus" data-hv="comp" aria-label="더보기">+</button></div><div id="hv2Races"></div></section>';
-    var wkCard = run ? '' : '<section class="hv2__card" aria-labelledby="hvWk"><div class="hv2__row"><h2 id="hvWk">워크아웃</h2></div><div id="hv2Workouts"></div></section>';
+    var wkCard = run ? '' : '<section class="hv2__card" aria-labelledby="hvWk"><div class="hv2__row"><h2 id="hvWk">워크아웃</h2><button type="button" class="hv2__more hv2__plus" data-hv="train" aria-label="더보기">+</button></div><div id="hv2Workouts"></div></section>';
     var mcat = run ? 'RUN' : 'CYCLE', ml = mkItems[mcat];
     if (ml === undefined && !mkReq[mcat] && window.stelvioHomeMarket) {
       mkReq[mcat] = 1;
