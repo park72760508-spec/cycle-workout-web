@@ -370,8 +370,8 @@
   }
   function syncGaugeMode() {
     var m = gaugeTravel();
-    // 2026-10-30: 눈금은 지금 이동 수단(속도계 아이콘·길찾기 탭에서 고른 수단, 없으면 안내 중 경로) 기준 — 오토바이 ×3(0~180), 자전거·걷기 0~60
-    var max = m === 'moto' ? 180 : 60;
+    // 2026-10-30: 눈금은 지금 이동 수단(속도계 아이콘·길찾기 탭에서 고른 수단, 없으면 안내 중 경로) 기준 — 오토바이 0~180, 자전거 0~60, 걷기 0~30
+    var max = m === 'moto' ? 180 : m === 'walk' ? 30 : 60;
     if (max !== GAUGE_MAX_KMH) { GAUGE_MAX_KMH = max; renderGaugeLabels(); }
     var ico = $('outdGaugeModeIco');
     if (ico && ico.__mode !== m) {
