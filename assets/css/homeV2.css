@@ -300,3 +300,6 @@
 .hv2__dchips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 /* 상단 이벤트 배지 숨김 */
 .hv2__event { display: none !important; }
+
+/* 상단 빈 띠 제거: style.css 의 .screen.active:not(#…)×20 규칙이 화면 바깥에 안전영역 padding-top 을 또 줘서(스크롤 영역에도 이미 있음) 시계 아래가 비어 보였음. id 반복으로 특이도를 이김 */
+#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen#homeV2Screen.screen.active { padding-top: 0 !important; }
