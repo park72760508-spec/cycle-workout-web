@@ -347,7 +347,8 @@
   function settled() { for (var i = 0; i < cb.pts.length - 1; i++) if (!segAt(i)) return false; return cb.pts.length > 1; }
   function scheduleElev() {
     clearTimeout(cb.elevT);
-    if (cb.pts.length < 2) { cb.elev = null; cb.elevKey = ''; return; } // 지도를 비우면 고도표도 함께 초기화
+    var seq = cb.elevSeq = (cb.elevSeq || 0) + 1; // 이미 보낸 고도 요청이 지운 뒤에 도착해도 무시
+    if (cb.pts.length < 2) { var had = !!cb.elev; cb.elev = null; cb.elevKey = ''; if (had) renderPanel(); return; } // 지도를 비우면 고도표도 함께 초기화(패널은 render() 에서 이미 그려진 뒤라 다시 그림)
     if (!settled()) return;
     var f = full();
     var sp = C().simplify(f.latlngs, 500);
@@ -357,6 +358,7 @@
       fetch(C().VALHALLA + '/height', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ range: true, shape: sp.map(function (p) { return { lat: p[0], lon: p[1] }; }) }) })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (j) {
+          if (seq !== cb.elevSeq) return;
           var rh = (j && j.range_height) || [];
           cb.elevKey = k;
           var sm = C().smoothElev(rh.map(function (x) { return x[0]; }), rh.map(function (x) { return x[1]; }), 100);
@@ -365,7 +367,7 @@
           var mn = Math.min.apply(null, sm.h), mx = Math.max.apply(null, sm.h);
           cb.elev = { pts: sp, d: sm.d, h: sm.h, cum: cum, mn: mn, mx: mx, span: Math.max(20, mx - mn) };
           renderPanel();
-        }).catch(function () { cb.elev = null; renderPanel(); });
+        }).catch(function () { if (seq !== cb.elevSeq) return; cb.elev = null; renderPanel(); });
     }, 1000);
   }
   /** GPX 용: 전체 선의 각 점 고도(단순화 표본에서 거리 비율로 보간) */
@@ -862,7 +864,7 @@
   }
   function showFavs(pub) {
     var H = pub ? '공개 코스' : '내 즐겨찾기';
-    cb.pubF = { sido: '', sigungu: '' }; cb.pubMode = !!pub; cb.pubOpen = -1;
+    cb.pubF = { sido: '', sigungu: '' }; cb.pubMode = true; cb.isPubList = !!pub; cb.pubOpen = -1;
     srcCard('<h3>' + H + '</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     var f = pub ? API().publicCourses : API().myCourses;
     (typeof f === 'function' ? f() : Promise.reject(new Error(H + '를 불러오지 못했어요'))).then(function (list) {
@@ -886,13 +888,13 @@
     srcCard(head + (rows.length
       ? '<ul class="cb-src__list">' + rows.map(function (r) {
         var c = r.c;
-        var open = pub && cb.pubOpen === r.i;
+        var open = cb.pubOpen === r.i;
         return '<li' + (open ? ' class="is-open"' : '') + '><button type="button" data-cb-fav="' + r.i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button>' +
           (open ? '<button type="button" class="cb-src__prev" data-cb-use="' + r.i + '" aria-label="이 코스 불러오기"><div class="cb-src__prevmap"></div><span>코스맵을 누르면 이 코스를 불러옵니다</span></button>' : '') + '</li>';
       }).join('') + '</ul>'
       : '<p class="cb-muted">' + (pub ? (all.length ? '이 지역에서 출발하는 공개 코스가 없어요.' : '공개된 코스가 아직 없어요.') : '저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.') + '</p>') +
       '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
-    if (pub && cb.pubOpen >= 0 && all[cb.pubOpen]) { // 루트맵 코스맵 불러오기와 같은 미리보기 지도
+    if (cb.pubOpen >= 0 && all[cb.pubOpen]) { // 루트맵 코스맵 불러오기와 같은 미리보기 지도
       var box = srcBox().querySelector('.cb-src__prevmap'), pv = API().drawCoursePreview;
       if (box && pv) pv(box, all[cb.pubOpen].url); else if (box) box.textContent = '미리보기를 불러오지 못했어요';
       var li = box && box.closest('li'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
@@ -908,7 +910,7 @@
     if (k === 'fav') { showFavs(); return; }
     if (k === 'pub') { showFavs(true); return; }
     var fi0 = b.getAttribute('data-cb-fav');
-    if (fi0 !== null && cb.pubMode) { var n0 = Number(fi0); cb.pubOpen = cb.pubOpen === n0 ? -1 : n0; renderFavs(true); return; } // 공개 코스: 먼저 미리보기
+    if (fi0 !== null && cb.pubMode) { var n0 = Number(fi0); cb.pubOpen = cb.pubOpen === n0 ? -1 : n0; renderFavs(!!cb.isPubList); return; } // 먼저 미리보기
     var it = cb.favs && cb.favs[Number(fi0 !== null ? fi0 : b.getAttribute('data-cb-use'))];
     if (!it) return;
     b.disabled = true; b.querySelector('span').textContent = '불러오는 중…';
