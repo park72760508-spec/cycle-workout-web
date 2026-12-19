@@ -327,3 +327,6 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 .hv2__card:has(#hv2Courses) { position: relative; }
 #hv2Courses .ch-favtab { position: absolute; top: 16px; right: 58px; width: 32px; height: 32px; }
 #hv2Courses .ch-favtab svg { width: 20px; height: 20px; }
+/* 훈련 준비 화면이 홈 2 위 오버레이일 때 가운데 정렬(기존 전체화면용 시작 정렬 규칙을 덮어씀) */
+#trainingReadyScreen.hv2-ov.active { justify-content: center !important; align-items: center !important; }
+#trainingReadyScreen.hv2-ov.active > .connection-main-container { margin: 0 !important; width: 100%; max-width: 480px; }
