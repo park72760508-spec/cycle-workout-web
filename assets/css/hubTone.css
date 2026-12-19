@@ -27,7 +27,7 @@
 :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-group-metric-chip.active { background: var(--hv-a) !important; background-image: none !important; border-color: var(--hv-a) !important; color: #fff !important; box-shadow: none !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) .stelvio-rank-avatar-btn { box-shadow: 0 0 0 1px rgba(31, 107, 255, .35) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) :is(.stelvio-rank-group-star, .stelvio-rank-friend-star)--solo, :is(#stelvioRankingScreen, #runningRankingScreen) span[class*="rank-"][class*="star--solo"] { color: var(--hv-a) !important; }
-:is(#stelvioRankingScreen, #runningRankingScreen) svg path[fill^="url(#stelvio-hept-fill"] { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
+:is(#stelvioRankingScreen, #runningRankingScreen) svg path:is([fill^="url(#stelvio-hept-fill"], [fill^="url(#stelvio-spd-hept-fill"]) { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) svg tspan[style*="124, 58, 237"] { fill: var(--hv-ink) !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) svg linearGradient[id^="stelvio-dist"] stop { stop-color: var(--hv-a) !important; stop-opacity: .12 !important; }
 :is(#stelvioRankingScreen, #runningRankingScreen) .recharts-area-curve { stroke: var(--hv-a) !important; }
@@ -54,7 +54,7 @@
 :is(#performanceDashboardScreen, #runDashboardScreen) span[style*="rgba(124, 58, 237"] { color: rgba(var(--hv-rgb), .65) !important; border-color: rgba(var(--hv-rgb), .4) !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) span.inline-block.w-3.h-2.rounded { background-color: rgba(var(--hv-rgb), .3) !important; border-color: var(--hv-a) !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) [class*="text-violet"] { color: var(--hv-ink) !important; }
-:is(#performanceDashboardScreen, #runDashboardScreen) svg path[fill^="url(#stelvio-hept-fill"] { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
+:is(#performanceDashboardScreen, #runDashboardScreen) svg path:is([fill^="url(#stelvio-hept-fill"], [fill^="url(#stelvio-spd-hept-fill"]) { fill: rgba(var(--hv-rgb), .16) !important; stroke: var(--hv-a) !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) svg tspan[style*="124, 58, 237"] { fill: var(--hv-ink) !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) svg :is([stroke*="a855f7" i], [stroke*="8b5cf6" i], [stroke*="7c3aed" i], [stroke*="168, 85, 247"], [stroke*="124, 58, 237"]) { stroke: var(--hv-a) !important; }
 :is(#performanceDashboardScreen, #runDashboardScreen) svg :is([fill*="a855f7" i], [fill*="8b5cf6" i], [fill*="7c3aed" i], [fill*="168, 85, 247"], [fill*="124, 58, 237"]) { fill: var(--hv-a) !important; }
