@@ -15,22 +15,7 @@
   var SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var L = SVG + '<path d="M15 6l-6 6 6 6"/></svg>', R = SVG + '<path d="M9 6l6 6-6 6"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /* 난이도(별 1~5): 사이클 2.0~4.5 W/kg 라이더를 기준으로 부하(TSS)와 강도(IF)를 합쳐 5단계. 1=2.0 W/kg 급 입문 ~ 5=4.5 W/kg 급 상급.
-   * shortcut: 임계값은 아래 상수 한 곳 — 실제 완수 데이터가 쌓이면 보정 */
-  var DCOL = ['#59b98b', '#9ccb5a', '#f2c23c', '#f08c3c', '#e5574b'], DLAB = ['입문', '초급', '중급', '상급', '최상급'];
-  var STAR = 'M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8L8 13.6l-4.3-4 5.8-.7z';
-  function level(w) {
-    var tss = Number(window.estimateWorkoutTSS(w)) || 0, hr = (Number(w.total_seconds || w.totalSeconds) || (Number(w.totalMinutes || w.total_minutes) || 0) * 60) / 3600;
-    var IF = hr > 0 ? Math.sqrt(tss / (100 * hr)) : 0, c = function (x) { return Math.max(0, Math.min(1, x)); };
-    return 1 + Math.round(4 * (0.5 * c((tss - 30) / 100) + 0.5 * c((IF - 0.6) / 0.5)));
-  }
-  function diffHtml(w) {
-    var n = level(w), col = DCOL[n - 1];
-    return '<span role="img" aria-label="난이도 ' + DLAB[n - 1] + ' (5단계 중 ' + n + ')" title="난이도 ' + DLAB[n - 1] + '" style="display:inline-flex;gap:1px;flex:none;">' + [1, 2, 3, 4, 5].map(function (i) {
-      return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="' + STAR + '" fill="' + (i <= n ? col : 'none') + '" stroke="' + (i <= n ? col : '#cfd6e0') + '" stroke-width="1.9" stroke-linejoin="round"/></svg>';
-    }).join('') + '</span>';
-  }
-  window.stelvioWorkoutDifficultyHtml = diffHtml;
+  function diffHtml(w) { return typeof window.stelvioWorkoutDifficultyHtml === 'function' ? window.stelvioWorkoutDifficultyHtml(w) : ''; } // 난이도: workoutDifficulty.js
   var OU = /over\s*[-/]?\s*under|오버\s*[-/]?\s*언더/i;
 
   function group(all) {

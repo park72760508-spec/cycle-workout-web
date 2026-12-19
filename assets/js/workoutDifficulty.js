@@ -1,106 +1,66 @@
-/**
- * 워크아웃 훈련 난이도(별 1~5) — 아마추어(FTP 2.0~4.0 W/kg) 기준. 순수 함수(브라우저·Node 테스트 공용).
- *
- * 세그먼트의 목표 %FTP 만으로 판별한다(개인 FTP 와 무관 — 같은 워크아웃은 누구에게나 같은 별 수).
- * 세 가지 축을 각각 1~5 로 매긴 뒤 가중 평균:
- *  1) 강도 IF (40%)   : 4제곱 평균 %FTP(정규화 파워와 같은 방식) ÷ 100.
- *                       아마추어가 1시간을 버틸 수 있는 한계가 IF 0.85~0.90 부근이라 이 구간을 4~5단계로 둔다.
- *  2) 고강도 누적 (35%): 강도별 가중 분 — 템포 82~87% ×0.25, 스위트스팟 88~94% ×0.5, 역치 95~105% ×1,
- *                       VO2max 106~120% ×1.6, 무산소 120% 초과 ×2.2 를 합산.
- *                       아마추어는 역치 누적 20분·VO2max 누적 12~15분 부근에서 한계에 닿고,
- *                       SST 30분(=15점)도 확실히 "힘든" 세션이라 4·12·22·32 경계로 나눈다.
- *  3) 부하 TSS (25%)  : 시간(h) × IF² × 100. 주 300~500 TSS 를 소화하는 아마추어의 한 세션 기준.
- */
-(function (root) {
+/* 워크아웃 난이도(별 1~5) — 사이클 운동생리학 모델 (2026-12-19)
+ * 입력은 세그먼트(%FTP)뿐이라 사용자 FTP·체중과 무관하게 같은 워크아웃은 같은 등급이다.
+ * 네 가지 근거를 합친다:
+ *  A 부하      TSS = 시간(h) × IF² × 100 (Coggan). IF = NP/FTP, NP = 30초 이동평균 4제곱 평균의 4제곱근 → 평균이 아닌 NP 라
+ *              짧은 고강도 인터벌이 평균 강도에 묻히지 않는다.
+ *  B 강도      IF 자체(0.55 이하 회복 ~ 0.95 이상 = 최상).
+ *  C W′ 소진   임계파워(CP≈FTP) 위로 쓴 무산소 작업량을 Skiba(2012) W′bal 모델로 시뮬레이션 — 회복 시상수 τ=546·e^(−0.01·ΔCP)+316초.
+ *              VO2max·무산소 인터벌처럼 TSS 는 낮아도 매우 힘든 세션을 잡아낸다. W′ = 80 FTP·초(≈ CP 250W 에 20kJ).
+ *  D 임계 체류  FTP 88% 이상(스윗스팟~임계~그 위)에 머문 시간 — 대사 부하가 누적되는 구간(75분 = 만점).
+ * 점수 S = .20A + .30B + .25C + .25D → 임계값으로 5단계. 단계는 라이더 W/kg 기준(2.0~4.5)에 대응:
+ *  ★1 2.0 · ★2 2.6 · ★3 3.2 · ★4 3.8 · ★5 4.5 W/kg 이상이 완수 가능한 권장 수준.
+ * shortcut: 가중치·임계값은 문헌 기반 추정치(아래 상수). 실제 완수·RPE 데이터가 쌓이면 보정. */
+(function () {
   'use strict';
-
-  /** %FTP → 고강도 누적 가중치 */
-  function hardWeight(p) {
-    if (p > 120) return 2.2;
-    if (p > 105) return 1.6;
-    if (p >= 95) return 1;
-    if (p >= 88) return 0.5;
-    if (p >= 82) return 0.25;
-    return 0;
+  var WP = 80, CP_REF_W = 250, W = { A: .20, B: .30, C: .25, D: .25 }, CUT = [.15, .28, .43, .58];
+  var LV = [
+    { name: '입문', wkg: '2.0', col: '#59b98b' }, { name: '초급', wkg: '2.6', col: '#9ccb5a' }, { name: '중급', wkg: '3.2', col: '#f2c23c' },
+    { name: '상급', wkg: '3.8', col: '#f08c3c' }, { name: '최상급', wkg: '4.5', col: '#e5574b' }
+  ];
+  var STAR = 'M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8L8 13.6l-4.3-4 5.8-.7z';
+  function clamp(x) { return Math.max(0, Math.min(1, x)); }
+  function dur(s) { var d = Number(s.duration_sec) || Number(s.duration) || 0; return d > 0 ? Math.floor(d) : 0; }
+  function pct(s) {
+    var f = typeof window.getSegmentFtpPercentForPreview === 'function' ? window.getSegmentFtpPercentForPreview(s) : (Number(s.target_value) || 0);
+    return f > 0 ? f : 50; // 파워 목표가 없는 구간(케이던스 등)은 가벼운 주행으로 본다
   }
-
-  function num(v) {
-    var n = Number(String(v == null ? '' : v).trim());
-    return isFinite(n) ? n : NaN;
-  }
-
-  /** 난이도 판별용 대표 %FTP — 구간(ftp_pctz)은 중앙값, dual 은 앞값(FTP%), 램프는 시작·끝 평균, rpm 전용은 60% */
-  function segmentPct(seg) {
-    if (!seg) return NaN;
-    var type = String(seg.target_type || 'ftp_pct').toLowerCase();
-    if (type === 'cadence_rpm') return 60;
-    var raw = seg.target_value;
-    var pct;
-    if (type === 'ftp_pctz' || type === 'dual') {
-      var parts = String(raw == null ? '' : raw).split(/[~/]/).map(num).filter(function (n) { return isFinite(n); });
-      if (!parts.length) return NaN;
-      pct = type === 'ftp_pctz' && parts.length >= 2 ? (parts[0] + parts[1]) / 2 : parts[0];
-    } else {
-      pct = num(raw);
+  /** @returns {null|{stars,score,tss,IF,depth,dwellMin,level}} 세그먼트가 없으면 null */
+  function compute(w) {
+    var segs = w && w.segments;
+    if (!Array.isArray(segs) || !segs.length) return null;
+    var key = segs.length + ':' + segs.reduce(function (n, s) { return n + dur(s) + (Number(s.target_value) || 0); }, 0);
+    if (w.__diff && w.__diffKey === key) return w.__diff;
+    var p = [];
+    segs.forEach(function (s) {
+      var d = dur(s); if (!d) return;
+      var a = pct(s) / 100, r = Number(s.ramp_to_value), b = r > 0 ? r / 100 : a;
+      for (var i = 0; i < d && p.length < 21600; i++) p.push(d > 1 ? a + (b - a) * (i / (d - 1)) : a);
+    });
+    if (p.length < 60) return null;
+    // NP: 30초 이동평균의 4제곱 평균
+    var sum = 0, q = 0, n = 0, bal = WP, minBal = WP, dwell = 0;
+    for (var t = 0; t < p.length; t++) {
+      sum += p[t]; if (t >= 30) sum -= p[t - 30];
+      if (t >= 29) { var m = sum / 30; q += m * m * m * m; n++; }
+      if (p[t] >= .88) dwell++;
+      if (p[t] > 1) bal -= p[t] - 1;
+      else { var tau = 546 * Math.exp(-.01 * (1 - p[t]) * CP_REF_W) + 316; bal += (WP - bal) * (1 - Math.exp(-1 / tau)); }
+      if (bal < minBal) minBal = bal;
     }
-    if (!(pct > 0)) return NaN;
-    if (seg.ramp === 'linear') {
-      var to = num(seg.ramp_to_value);
-      if (to > 0) pct = (pct + to) / 2;
-    }
-    return pct;
+    var IF = n ? Math.pow(q / n, .25) : 0, tss = p.length / 3600 * IF * IF * 100, depth = clamp(1 - minBal / WP), dwellMin = dwell / 60;
+    var score = W.A * clamp((tss - 25) / 135) + W.B * clamp((IF - .55) / .40) + W.C * depth + W.D * clamp(dwellMin / 75);
+    var stars = 1; CUT.forEach(function (c) { if (score >= c) stars++; });
+    var out = { stars: stars, score: score, tss: Math.round(tss), IF: IF, depth: depth, dwellMin: Math.round(dwellMin), level: LV[stars - 1] };
+    w.__diff = out; w.__diffKey = key;
+    return out;
   }
-
-  function segmentSec(seg) {
-    var d = Number(seg && (seg.duration_sec != null ? seg.duration_sec : seg.duration));
-    return isFinite(d) && d > 0 ? d : 0;
+  function html(w, size) {
+    var d = compute(w); if (!d) return '';
+    var sz = size || 15, L = d.level, tip = '난이도 ' + L.name + ' · 권장 ' + L.wkg + ' W/kg 이상';
+    return '<span role="img" aria-label="' + tip + ' (5단계 중 ' + d.stars + ')" title="' + tip + '" style="display:inline-flex;gap:1px;flex:none;">' + [1, 2, 3, 4, 5].map(function (i) {
+      return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true"><path d="' + STAR + '" fill="' + (i <= d.stars ? L.col : 'none') + '" stroke="' + (i <= d.stars ? L.col : '#cfd6e0') + '" stroke-width="1.9" stroke-linejoin="round"/></svg>';
+    }).join('') + '</span>';
   }
-
-  function band(v, cuts) {
-    // cuts: 오름차순 경계 4개 → 1~5
-    for (var i = 0; i < cuts.length; i++) if (v < cuts[i]) return i + 1;
-    return 5;
-  }
-
-  /**
-   * @param {object[]} segments
-   * @returns {{ stars: number, if: number, tss: number, hardLoad: number,
-   *   parts: { intensity: number, density: number, load: number } } | null}
-   */
-  function computeWorkoutDifficulty(segments) {
-    if (!Array.isArray(segments) || !segments.length) return null;
-    var total = 0;
-    var p4 = 0;
-    var hardLoad = 0;
-    for (var i = 0; i < segments.length; i++) {
-      var d = segmentSec(segments[i]);
-      if (!d) continue;
-      var p = segmentPct(segments[i]);
-      if (!(p > 0)) p = 50;
-      total += d;
-      p4 += d * Math.pow(p / 100, 4);
-      hardLoad += (d / 60) * hardWeight(p);
-    }
-    if (!total) return null;
-    var IF = Math.pow(p4 / total, 0.25);
-    var tss = (total / 3600) * IF * IF * 100;
-
-    var intensity = band(IF, [0.7, 0.77, 0.84, 0.9]);
-    var density = band(hardLoad, [4, 12, 22, 32]);
-    var load = band(tss, [40, 60, 80, 100]);
-
-    var stars = Math.round(0.4 * intensity + 0.35 * density + 0.25 * load);
-    stars = Math.max(1, Math.min(5, stars));
-    return {
-      stars: stars,
-      if: Math.round(IF * 100) / 100,
-      tss: Math.round(tss),
-      hardLoad: Math.round(hardLoad * 10) / 10,
-      parts: { intensity: intensity, density: density, load: load }
-    };
-  }
-
-  var api = { computeWorkoutDifficulty: computeWorkoutDifficulty, segmentPct: segmentPct };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.stelvioWorkoutDifficulty = api;
-})(typeof window !== 'undefined' ? window : null);
+  window.stelvioWorkoutDifficulty = compute;
+  window.stelvioWorkoutDifficultyHtml = html;
+})();
