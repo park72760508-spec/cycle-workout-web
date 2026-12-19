@@ -893,3 +893,6 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 .ch-dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 10px; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; background: rgba(15, 27, 45, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .ch-dots i { width: 6px; height: 6px; border: 0; background: rgba(255, 255, 255, .55); box-shadow: none; transition: width .2s, background .2s; }
 .ch-dots i.on { width: 16px; border-radius: 3px; background: #fff; }
+
+/* 할인 정보: 품목 탭·상품 리스트가 화면 끝까지 삐져나오지 않고 섹션 여백 안에서만 스크롤 */
+.ch-rail--in, .ch-dcats--in { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding: 0; }

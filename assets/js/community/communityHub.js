@@ -1567,11 +1567,11 @@
     var cnt = {}; list.forEach(function (d) { var k = DEAL_CATS[d.category] ? d.category : 'other'; cnt[k] = (cnt[k] || 0) + 1; });
     var keys = Object.keys(DEAL_CATS).filter(function (k) { return cnt[k]; });
     var cat = cnt[state.dealCat] ? state.dealCat : '';
-    var chips = keys.length < 2 ? '' : '<div class="ch-dcats" role="group" aria-label="품목">' +
+    var chips = keys.length < 2 ? '' : '<div class="ch-dcats ch-dcats--in" role="group" aria-label="품목">' +
       '<button type="button" class="ch-chip" data-act="deal-cat" data-cat="" aria-pressed="' + (cat === '') + '">전체 ' + list.length + '</button>' +
       keys.map(function (k) { return '<button type="button" class="ch-chip" data-act="deal-cat" data-cat="' + k + '" aria-pressed="' + (cat === k) + '">' + DEAL_CATS[k] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
     if (cat) list = list.filter(function (d) { return (DEAL_CATS[d.category] ? d.category : 'other') === cat; });
-    return chips + '<div class="ch-rail">' + list.map(function (d) {
+    return chips + '<div class="ch-rail ch-rail--in">' + list.map(function (d) {
       return '<button type="button" class="ch-item ch-deal" data-act="deal-open" data-url="' + esc(d.url) + '">' +
         '<span class="ch-deal__pic"><img class="ch-item__img" src="' + esc(d.image_url || 'assets/img/profile-placeholder.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'" />' +
         '<i class="ch-deal__pct">' + d.discount_pct + '%</i></span>' +
