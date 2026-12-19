@@ -62,6 +62,30 @@
     return window.getWorkoutCategoryId(w) + ' · ' + min + '분 · TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0);
   }
 
+  /* 그래프 선택 → 컨디션별 강도 보정(RPE) 창 → 확인하면 훈련 준비 화면에 선택한 워크아웃이 올라간다(일정 시작과 같은 흐름) */
+  var picking = false;
+  async function pick(id) {
+    if (picking || !DATA) return;
+    var w = null;
+    Object.keys(DATA).some(function (k) { w = DATA[k].find(function (x) { return String(x.id) === String(id); }) || null; return w; });
+    if (!w || typeof window.selectWorkoutForTrainingReady !== 'function' || typeof window.showRPEModal !== 'function') { if (typeof window.selectWorkout === 'function') window.selectWorkout(id); return; }
+    picking = true;
+    if (typeof window.stelvioShowSpinner === 'function') window.stelvioShowSpinner('워크아웃을 불러오는 중...', 15000);
+    try {
+      if (!(w.segments && w.segments.length)) w.segments = await window.apiGetWorkoutSegments(w.id);
+      if (!w.segments || !w.segments.length) { if (typeof window.showToast === 'function') window.showToast('워크아웃 구간 정보를 불러올 수 없습니다.'); return; }
+      await window.selectWorkoutForTrainingReady(w, { skipToast: true });
+      window.rpeModalSource = 'solo';
+      window.showRPEModal('solo');
+    } catch (e) {
+      console.error('[홈2 워크아웃] 선택 실패', e);
+      if (typeof window.showToast === 'function') window.showToast('워크아웃 선택 중 오류가 발생했습니다.');
+    } finally {
+      picking = false;
+      if (typeof window.stelvioHideSpinner === 'function') window.stelvioHideSpinner(0);
+    }
+  }
+
   function render(el) {
     if (!DATA) {
       el.innerHTML = '<p class="rm__msg">워크아웃을 불러오는 중…</p>';
@@ -101,7 +125,7 @@
         el.__wkBound = true;
         el.addEventListener('click', function (e) {
           var u = e.target.closest('[data-wk-use]');
-          if (u) { if (typeof window.selectWorkout === 'function') window.selectWorkout(u.dataset.wkUse); return; } // 워크아웃 목록과 같은 흐름: 선택 → 컨디션 강도 보정 → 훈련 준비
+          if (u) { pick(u.dataset.wkUse); return; }
           var t = e.target.closest('[data-wk-t]'), p = e.target.closest('[data-wk-pg]');
           if (t) { KEEP.open = KEEP.open === t.dataset.wkT ? null : t.dataset.wkT; KEEP.pg = 0; }
           else if (p) KEEP.pg = Math.max(0, KEEP.pg + Number(p.dataset.wkPg));
