@@ -322,3 +322,7 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 .wk .rm__strip { margin: 4px 0 0; padding: 8px 0 6px; }
 /* 훈련 준비 ↔ 홈 2 이동: 화면 페이드(0.3s)가 '이전' 버튼이 늦게 동작하는 것처럼 보이던 문제 → 즉시 전환 */
 #trainingReadyScreen, #homeV2Screen { transition: none !important; }
+/* 코스 블럭: 즐겨찾기 별을 제목 줄의 + 왼쪽에 같은 라인으로 */
+.hv2__card:has(#hv2Courses) { position: relative; }
+#hv2Courses .ch-favtab { position: absolute; top: 16px; right: 58px; width: 32px; height: 32px; }
+#hv2Courses .ch-favtab svg { width: 20px; height: 20px; }
