@@ -66,3 +66,5 @@
 /* 클럽 상세: 라이딩 모임 캘린더·멤버 등 카드 헤더 — 홈2 CYCLE 톤(연한 파랑, 그라데이션 없음) */
 #openRidingRoomScreen .bg-violet-100.border-b { background: #e6eefb !important; background-image: none !important; border-bottom-color: #cfe0fb !important; }
 #openRidingRoomScreen .bg-violet-100.border-b:hover { background: #dce8fb !important; }
+/* 캘린더 헤더 + 버튼 — 홈2 원형 버튼. 헤더가 연한 파랑이라 채움은 흰색 */
+#openRidingRoomScreen .stelvio-plus-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; background: #fff; color: #1f5fd6; box-shadow: none; }

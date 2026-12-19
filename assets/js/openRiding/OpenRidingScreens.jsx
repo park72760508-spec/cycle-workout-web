@@ -8990,20 +8990,13 @@ function OpenRidingGroupCalendarSection(props) {
           ptState.canManage || canManageMissionHint ? (
             <button
               type="button"
-              className="open-riding-action-btn shrink-0 inline-flex items-center justify-center rounded-full border-0 text-white"
-              style={{
-                background: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
-                width: '32px',
-                height: '32px',
-                minWidth: '32px',
-                minHeight: '32px'
-              }}
+              className="open-riding-action-btn stelvio-plus-btn shrink-0 inline-flex items-center justify-center rounded-full border-0"
               onClick={function () { setPtFormOpen(true); }}
               title="개인레슨 지정"
               aria-label="개인레슨 지정"
             >
               <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M12 4v16m8-8H4" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           ) : null
@@ -9011,44 +9004,27 @@ function OpenRidingGroupCalendarSection(props) {
           (missionState.data ? missionState.data.canManage : canManageMissionHint) ? (
             <button
               type="button"
-              className="open-riding-action-btn shrink-0 inline-flex items-center justify-center rounded-full border-0 text-white"
-              style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                width: '32px',
-                height: '32px',
-                minWidth: '32px',
-                minHeight: '32px'
-              }}
+              className="open-riding-action-btn stelvio-plus-btn shrink-0 inline-flex items-center justify-center rounded-full border-0"
               onClick={function () { if (missionState.data) { setMissionFormMode('create'); setMissionFormOpen(true); } }}
               title="새 미션 만들기"
               aria-label="새 미션 만들기"
             >
               <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M12 4v16m8-8H4" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           ) : null
         ) : canCreate ? (
           <button
             type="button"
-            className="open-riding-action-btn shrink-0 inline-flex items-center justify-center rounded-full border-0 text-white disabled:opacity-50"
-            /* .open-riding-action-btn에 min-width/min-height:48px가 걸려 있어 Tailwind 크기
-               클래스로는 안 줄어든다 — 인라인 스타일로 덮어써서 캘린더 모임 배지 원(32px,
-               openRidingCalBadgeCircleStyle)과 동일한 크기로 맞춘다(2026-08). */
-            style={{
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              width: '32px',
-              height: '32px',
-              minWidth: '32px',
-              minHeight: '32px'
-            }}
+            className="open-riding-action-btn stelvio-plus-btn shrink-0 inline-flex items-center justify-center rounded-full border-0 disabled:opacity-50"
             disabled={createBusy}
             onClick={onCreateClick}
             title={moimCopy.groupDetailCreateBtn}
             aria-label={moimCopy.groupDetailCreateBtn}
           >
             <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M12 4v16m8-8H4" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v16m8-8H4" />
             </svg>
           </button>
         ) : null}
