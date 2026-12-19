@@ -83,7 +83,7 @@
         var flow = Array.isArray(w.segments) && typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(w, 0) : '';
         return '<li style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;">' +
           '<div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(w.title) + '</div><div style="font-size:12px;color:#6b7280;" data-wk-m="' + esc(w.id) + '">' + esc(metaText(w)) + '</div></div>' +
-          '<div data-wk-g="' + esc(w.id) + '" style="display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
+          '<div data-wk-g="' + esc(w.id) + '" data-wk-use="' + esc(w.id) + '" role="button" tabindex="0" title="그래프를 누르면 이 워크아웃으로 훈련을 준비해요" aria-label="이 워크아웃으로 훈련 준비" style="cursor:pointer;display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
           '<div data-wk-f="' + esc(w.id) + '" style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(flow) + '</div></li>';
       }).join('') + '</ul>' + (pages < 2 ? '' : '<div class="pgr"><button type="button" data-wk-pg="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-wk-pg="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + R + '</button></div>');
     }
@@ -100,6 +100,8 @@
       if (!el.__wkBound) {
         el.__wkBound = true;
         el.addEventListener('click', function (e) {
+          var u = e.target.closest('[data-wk-use]');
+          if (u) { if (typeof window.selectWorkout === 'function') window.selectWorkout(u.dataset.wkUse); return; } // 워크아웃 목록과 같은 흐름: 선택 → 컨디션 강도 보정 → 훈련 준비
           var t = e.target.closest('[data-wk-t]'), p = e.target.closest('[data-wk-pg]');
           if (t) { KEEP.open = KEEP.open === t.dataset.wkT ? null : t.dataset.wkT; KEEP.pg = 0; }
           else if (p) KEEP.pg = Math.max(0, KEEP.pg + Number(p.dataset.wkPg));
