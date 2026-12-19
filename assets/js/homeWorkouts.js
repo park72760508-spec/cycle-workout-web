@@ -4,13 +4,13 @@
   'use strict';
   var PER = 5, KEEP = { open: null, pg: 0 }, DATA = null, LOADING = null;
   var TYPES = [
-    { k: 'rec', n: 'Recovery', cat: 'Active Recovery' },
-    { k: 'end', n: 'Endurance', cat: 'Endurance' },
-    { k: 'ss', n: 'Sweet Spot', cat: 'Sweet Spot' },
-    { k: 'tmp', n: 'Tempo', cat: 'Tempo' },
-    { k: 'thr', n: 'Threshold', cat: 'Threshold' },
-    { k: 'vo2', n: 'VO2 Max', cat: 'VO2 Max' },
-    { k: 'ou', n: 'Over-Under' }
+    { k: 'rec', b: '#dcebe2', bg: '#f1f7f3', c: '#4f7a62', n: 'Recovery', cat: 'Active Recovery' },
+    { k: 'end', b: '#dbe5f2', bg: '#f1f5fa', c: '#4f6c92', n: 'Endurance', cat: 'Endurance' },
+    { k: 'ss', b: '#efe8cf', bg: '#f9f6ea', c: '#85763a', n: 'Sweet Spot', cat: 'Sweet Spot' },
+    { k: 'tmp', b: '#f0e0d0', bg: '#faf4ee', c: '#8f6a47', n: 'Tempo', cat: 'Tempo' },
+    { k: 'thr', b: '#efdad7', bg: '#faf1f0', c: '#8f5650', n: 'Threshold', cat: 'Threshold' },
+    { k: 'vo2', b: '#e6deef', bg: '#f5f2f9', c: '#6e5a8a', n: 'VO2 Max', cat: 'VO2 Max' },
+    { k: 'ou', b: '#d7e9eb', bg: '#eff6f7', c: '#4b7f86', n: 'Over-Under' }
   ];
   var SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var L = SVG + '<path d="M15 6l-6 6 6 6"/></svg>', R = SVG + '<path d="M9 6l6 6-6 6"/></svg>';
@@ -44,7 +44,8 @@
   function bars(w) { return typeof window.stelvioWorkoutBarsHtml === 'function' ? window.stelvioWorkoutBarsHtml(w) : ''; }
   function drawGraphs(el, page) {
     page.forEach(function (w) {
-      if (Array.isArray(w.segments)) return;
+      if (w.segments && w.segments.length || w.__segTried) return;
+      w.__segTried = true;
       window.apiGetWorkoutSegments(w.id).then(function (s) {
         w.segments = Array.isArray(s) ? s : [];
         var g = el.querySelector('[data-wk-g="' + w.id + '"]');
@@ -71,7 +72,7 @@
     var strip = TYPES.map(function (t) {
       var n = DATA[t.k].length, on = KEEP.open === t.k && n > 0;
       if (on) cur = t;
-      return '<button type="button" class="rm__card wk__card' + (n ? ' is-on' : ' is-off') + (on ? ' is-sel' : '') + '" data-wk-t="' + t.k + '"' + (n ? '' : ' disabled') + ' aria-expanded="' + on + '">' +
+      return '<button type="button" class="rm__card wk__card' + (n ? ' is-on' : ' is-off') + (on ? ' is-sel' : '') + '" data-wk-t="' + t.k + '"' + (n ? ' style="--wk-b:' + t.b + ';--wk-bg:' + t.bg + ';--wk-c:' + t.c + '"' : ' disabled') + ' aria-expanded="' + on + '">' +
         '<i class="rm__band">' + t.n + '</i><b>' + (n ? n + '개' : '없음') + '</b></button>';
     }).join('');
     var list = '', page = [];
