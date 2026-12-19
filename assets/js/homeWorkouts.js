@@ -75,6 +75,7 @@
       if (!(w.segments && w.segments.length)) w.segments = await window.apiGetWorkoutSegments(w.id);
       if (!w.segments || !w.segments.length) { if (typeof window.showToast === 'function') window.showToast('워크아웃 구간 정보를 불러올 수 없습니다.'); return; }
       await window.selectWorkoutForTrainingReady(w, { skipToast: true });
+      if (typeof window.stelvioHv2SoloArm === 'function') window.stelvioHv2SoloArm(false); // 훈련 준비 화면을 홈 2 위 오버레이로
       window.rpeModalSource = 'solo';
       window.showRPEModal('solo');
     } catch (e) {

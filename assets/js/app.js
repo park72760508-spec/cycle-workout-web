@@ -12536,7 +12536,12 @@ function confirmRPESelection() {
   } else {
     // SOLO TRAINING → 훈련 준비 화면
     const targetScreen = document.getElementById('trainingReadyScreen');
-    if (targetScreen) {
+    if (typeof window.stelvioHv2OvOpen === 'function' && window.stelvioHv2OvOpen('trainingReadyScreen')) {
+      // 홈 2 에서 연 경우: 홈 2 위 오버레이 창으로 표시
+      if (window.currentWorkout && window.currentWorkout.segments && window.currentWorkout.segments.length > 0 && typeof updateTrainingReadyScreenWithWorkout === 'function') {
+        setTimeout(function () { updateTrainingReadyScreenWithWorkout(window.currentWorkout); }, 150);
+      }
+    } else if (targetScreen) {
       // 모든 화면 숨기기
       document.querySelectorAll('.screen').forEach(screen => {
         if (screen.id !== 'trainingReadyScreen' && screen.id !== 'splashScreen') {
