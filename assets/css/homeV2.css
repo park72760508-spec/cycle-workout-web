@@ -312,6 +312,7 @@
 /* RUN 기록 Strava 동기화 버튼: 홈2 RUN 버튼 디자인(오렌지, 그라데이션 없음) */
 body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn { height: 56px; padding: 0 24px !important; border-radius: 18px !important; font-size: 16px; font-weight: 700 !important; background: #e8590c !important; color: #fff !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
 /* 홈 2 워크아웃 블럭 (homeWorkouts.js) — 유형 카드는 .rm__card 재사용 */
+.wk { --wk-b: #dfe7f2; --wk-bg: #f1f5fa; --wk-c: #4f6685; } /* 연한 청회색 통일 */
 .wk .wk__card { width: 84px; background: var(--wk-bg); color: var(--wk-c); }
 .wk .wk__card .rm__band { font-size: 11.5px; white-space: nowrap; font-weight: 700; background: var(--wk-b); color: var(--wk-c); }
 .wk .wk__card { position: relative; }
