@@ -841,7 +841,7 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__icon, :is(#chNavRoot, #chNavRootAff) .open-riding-bottom-glass-nav__label { color: inherit; }
 
 /* ── 라운지 개편(2026-12-18): 고정 3줄 · 후기 요약 카드 · 이전/다음 ── */
-.ch-fixed { position: sticky; top: 0; z-index: 25; margin: 0 -16px; padding: 0 16px 8px; background: linear-gradient(180deg, #e6eeff, #edf3fc); }
+.ch-fixed { position: static; margin: 0 -16px; padding: 0 16px 8px; background: linear-gradient(180deg, #e6eeff, #edf3fc); }
 .ch-top { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; gap: 0; }
 .ch-top .ch-title { text-align: center; font-size: 20px; flex: none; }
 .ch-top .ch-admin { margin: 0; justify-self: end; padding: 8px 0; font-size: 13px; }
