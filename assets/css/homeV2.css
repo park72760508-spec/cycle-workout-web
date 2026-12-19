@@ -344,10 +344,11 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #trainingReadyScreen .training-ready-dashboard-grid .btn-device:disabled, #trainingReadyScreen .training-ready-dashboard-grid .btn-device.is-disabled { background: #f1f4f8 !important; color: #a3afbf !important; }
 /* 홈 2 워크아웃 카드(미리보기) */
 #segmentPreview .training-ready-card.hv2-wk, #segmentPreview .training-ready-card.hv2-wk { min-height: 0 !important; }
-.hv2-wk__card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; text-align: left; padding-right: 44px; position: relative; }
-.hv2-wk__title { font-weight: 700; color: #111827; font-size: 15px; }
+.hv2-wk__card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; text-align: left; position: relative; }
+.hv2-wk__title { padding-right: 36px; font-weight: 700; color: #111827; font-size: 15px; }
 .hv2-wk__meta { font-size: 12px; color: #6b7280; }
-.hv2-wk__bars { display: flex; align-items: flex-end; gap: 1px; height: 56px; background: #f9fafb; border-radius: 6px; padding: 4px; margin: 8px -32px 6px 0; }
-.hv2-wk__flow { font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: #4b5563; word-break: break-word; margin-right: -32px; }
+.hv2-wk__bars { display: flex; align-items: flex-end; gap: 1px; height: 56px; background: #f9fafb; border-radius: 6px; padding: 4px; margin: 8px 0 6px; }
+.hv2-wk__flow { font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: #4b5563; word-break: break-word; }
 /* 오버레이일 때 바탕은 흰 카드 창 */
 #trainingReadyScreen.hv2-ov.active > .connection-main-container { background: #f4f7fb !important; border-radius: 20px; padding: 8px 4px !important; }
+#trainingReadyScreen .connection-form-card > .training-ready-workout-block, #trainingReadyScreen .connection-form-card > .training-ready-select-dashboard { padding: 16px 16px !important; }
