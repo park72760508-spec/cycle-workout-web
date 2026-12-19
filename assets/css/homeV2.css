@@ -346,9 +346,11 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #segmentPreview .training-ready-card.hv2-wk, #segmentPreview .training-ready-card.hv2-wk { min-height: 0 !important; }
 .hv2-wk__card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; text-align: left; position: relative; }
 .hv2-wk__title { padding-right: 36px; font-weight: 700; color: #111827; font-size: 15px; }
-.hv2-wk__meta { font-size: 12px; color: #6b7280; }
+.hv2-wk__meta { font-size: 12px; color: #6b7280; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hv2-wk__bars { display: flex; align-items: flex-end; gap: 1px; height: 56px; background: #f9fafb; border-radius: 6px; padding: 4px; margin: 8px 0 6px; }
 .hv2-wk__flow { font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: #4b5563; word-break: break-word; }
 /* 오버레이일 때 바탕은 흰 카드 창 */
 #trainingReadyScreen.hv2-ov.active > .connection-main-container { background: #f4f7fb !important; border-radius: 20px; padding: 8px 4px !important; }
 #trainingReadyScreen .connection-form-card > .training-ready-workout-block, #trainingReadyScreen .connection-form-card > .training-ready-select-dashboard { padding: 16px 16px !important; }
+/* 훈련 준비 > 훈련화면 선택: 홈 2 선 아이콘 */
+#trainingReadyScreen .hv2-devico { width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #1f5fd6; display: inline-flex; align-items: center; justify-content: center; margin: 8px auto 4px; box-shadow: 0 2px 8px rgba(31, 107, 255, .12); }

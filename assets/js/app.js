@@ -17085,7 +17085,7 @@ function updateTrainingReadyScreenWithWorkout(workout) {
             var hwCat = typeof getWorkoutCategoryId === 'function' ? getWorkoutCategoryId(workout) : '';
             var hwFlow = typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(workout, 0) : '';
             wrap.innerHTML = '<div class="hv2-wk__card"><div class="hv2-wk__title">' + escapeHtml(String(workout.title || '제목 없음')) + '</div>' +
-              '<div class="hv2-wk__meta">' + escapeHtml((hwCat && hwCat !== '기타' ? hwCat + ' · ' : '') + hwMin + '분 · TSS ' + (Number(estimateWorkoutTSS(workout)) || 0)) + '</div>' +
+              '<div class="hv2-wk__meta"><span>' + escapeHtml((hwCat && hwCat !== '기타' ? hwCat + ' · ' : '') + hwMin + '분 · TSS ' + (Number(estimateWorkoutTSS(workout)) || 0)) + '</span>' + (typeof window.stelvioWorkoutDifficultyHtml === 'function' ? window.stelvioWorkoutDifficultyHtml(workout) : '') + '</div>' +
               '<div class="hv2-wk__bars">' + window.stelvioWorkoutBarsHtml(workout) + '</div>' +
               (hwFlow ? '<div class="hv2-wk__flow">' + escapeHtml(hwFlow) + '</div>' : '') + '</div>';
           } else {
