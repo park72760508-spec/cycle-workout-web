@@ -119,8 +119,8 @@
     var c = view || (API().mapCenter && API().mapCenter()) || { lat: 37.5665, lng: 126.978 };
     cb.map = window.CBMap.create(engine, d, { lat: c.lat, lng: c.lng, zoom: c.z || 14, onClick: onMapClick });
     cb.engine = engine;
-    var sw = cb.el.querySelectorAll('[data-cb-eng]');
-    for (var i = 0; i < sw.length; i++) sw[i].classList.toggle('is-on', sw[i].getAttribute('data-cb-eng') === engine);
+    var sw = cb.el.querySelector('[data-cb-engtoggle]'); // 루트맵 지도 선택 버튼과 같은 모양: OSM ↔ 카카오
+    if (sw) { sw.classList.toggle('is-kakao', engine === 'kakao'); sw.setAttribute('aria-pressed', engine === 'kakao' ? 'true' : 'false'); sw.querySelector('span').textContent = engine === 'kakao' ? '카카오' : 'OSM'; }
   }
   function ensureMap() {
     if (cb.map) return;
@@ -138,6 +138,43 @@
     var api = API();
     if (typeof api.loadKakao !== 'function') return Promise.reject(new Error('no loader'));
     return api.loadKakao().then(function (k) { if (!k || !k.maps || !k.maps.Map) throw new Error('no maps'); return k; });
+  }
+  /** 아래 패널(출발·도착·경로)을 아래로 숨기고 펼침 — 루트맵 속도계 숨기기와 같은 1초 ease-in-out 슬라이드, 지도는 그만큼 같이 커졌다 줄어든다 */
+  function setSheetMin(min) {
+    var el = cb.el, sh = el && el.querySelector('.cb-sheet');
+    if (!sh || el.classList.contains('is-min') === !!min) return;
+    if (window.matchMedia('(min-width: 900px)').matches) return; // 넓은 화면은 옆 패널이라 접지 않음
+    var h0 = sh.offsetHeight, target;
+    if (min) {
+      var hd = sh.querySelector('.cb-handle'), st = sh.querySelector('.cb-stat');
+      target = hd.offsetHeight + (st ? st.offsetHeight : 0) + (parseFloat(getComputedStyle(sh).paddingBottom) || 0);
+      sh.style.maxHeight = h0 + 'px'; void sh.offsetHeight;
+      el.classList.add('is-min'); sh.style.maxHeight = target + 'px';
+    } else {
+      el.classList.remove('is-min');
+      sh.style.transition = 'none'; sh.style.maxHeight = ''; target = sh.offsetHeight;
+      sh.style.maxHeight = h0 + 'px'; void sh.offsetHeight;
+      sh.style.transition = ''; sh.style.maxHeight = target + 'px';
+    }
+    var t0 = Date.now(), last = 0;
+    (function tick() {
+      var n = Date.now();
+      if (cb.map && n - last > 100) { last = n; try { cb.map.resize(); } catch (e) {} }
+      if (n - t0 < 1100) requestAnimationFrame(tick);
+      else { if (!min) sh.style.maxHeight = ''; if (cb.map) try { cb.map.resize(); } catch (e2) {} }
+    })();
+  }
+  /** 손잡이·요약 줄을 쓸어내리면 접고 쓸어올리면 펼친다(탭은 기존대로 토글) */
+  function bindSheetSwipe(el) {
+    var y0 = null;
+    el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.cb-handle, .cb-stat') && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (y0 === null) return;
+      var dy = e.changedTouches[0].clientY - y0; y0 = null;
+      if (Math.abs(dy) < 28) return;
+      if (e.cancelable) e.preventDefault(); // 쓸기 뒤 따라오는 클릭(토글) 막기
+      setSheetMin(dy > 0);
+    }, { passive: false });
   }
   function switchEngine(engine) {
     if (!cb.map || cb.engine === engine) return;
@@ -669,8 +706,8 @@
     if (t.closest('[data-cb-setbtn]')) { cb.setOpen = !cb.setOpen; renderPanel(); return; }
     if (t.closest('[data-cb-undo]')) { if (cb.undo.length) { cb.redo.push(snap()); restore(cb.undo.pop()); } return; }
     if (t.closest('[data-cb-redo]')) { if (cb.redo.length) { cb.undo.push(snap()); restore(cb.redo.pop()); } return; }
-    if (t.closest('[data-cb-sheet]')) { cb.el.classList.toggle('is-min'); setTimeout(function () { cb.map.resize(); }, 260); return; }
-    if ((b = t.closest('[data-cb-eng]'))) { switchEngine(b.getAttribute('data-cb-eng')); return; }
+    if (t.closest('[data-cb-sheet]')) { setSheetMin(!cb.el.classList.contains('is-min')); return; }
+    if (t.closest('[data-cb-engtoggle]')) { switchEngine(cb.engine === 'kakao' ? 'osm' : 'kakao'); return; }
     if ((b = t.closest('[data-cb-del]'))) { delPoint(Number(b.getAttribute('data-cb-del'))); return; }
     if ((b = t.closest('[data-cb-ins]'))) {
       var i = Number(b.getAttribute('data-cb-ins')), s = segAt(i);
@@ -968,7 +1005,7 @@
       '<button type="button" class="cb-ic" data-cb-redo aria-label="다시 실행" title="다시 실행">' + ICON.redo + '<span class="cb-lb">다시 실행</span></button></div>' +
       '<button type="button" class="cb-ic cb-ic--clear" data-cb-clear aria-label="지도 초기화" title="지도 초기화">' + ICON.trash + '<span class="cb-lb">지우기</span></button></header>' +
       '<div class="cb-mapwrap"><div class="cb-map"></div>' +
-      '<div class="cb-mapsw" role="group" aria-label="지도 선택"><button type="button" data-cb-eng="osm" class="is-on">OpenStreetMap</button><button type="button" data-cb-eng="kakao">카카오맵</button></div></div>' +
+      '<button type="button" class="cb-mapsel" data-cb-engtoggle aria-pressed="false" aria-label="지도 선택(OpenStreetMap / 카카오맵)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>OSM</span></button></div>' +
       '<input type="file" accept=".gpx,application/gpx+xml,.xml" data-cb-file hidden>' +
       '<div class="cb-sheet"><button type="button" class="cb-handle" data-cb-sheet aria-label="패널 접기·펼치기"><i></i></button><div class="cb-stat"></div>' +
       '<div class="cb-route">' +
@@ -979,6 +1016,7 @@
       '<ul class="cb-res" data-cb-res></ul></div>' +
       '<div class="cb-body"></div></div>';
     el.addEventListener('click', onClick);
+    bindSheetSwipe(el);
     el.addEventListener('change', onChange);
     el.addEventListener('input', onInput);
     el.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('[data-cb-title],[data-cb-desc]')) setTimeout(renderPanel, 0); });

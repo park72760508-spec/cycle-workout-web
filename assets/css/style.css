@@ -40946,8 +40946,6 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 .cb-ic:active { background: #f1f5f9; }
 .cb-map { flex: 1; min-height: 0; }
 .cb-sheet { position: relative; display: flex; flex-direction: column; max-height: 52vh; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.12); padding-bottom: env(safe-area-inset-bottom); transition: max-height .25s ease; }
-.cb.is-min .cb-sheet { max-height: 96px; }
-.cb.is-min .cb-body { display: none; }
 .cb-handle { align-self: center; width: 64px; height: 20px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
 .cb-handle i { width: 40px; height: 4px; border-radius: 2px; background: #cbd5e1; }
 .cb-stat { display: flex; align-items: baseline; gap: 18px; padding: 0 16px 10px; border-bottom: 1px solid #f1f5f9; }
@@ -41015,13 +41013,11 @@ html.coachm-phone #bluetoothTrainingCoachScreen {
 @media (min-width: 900px) { .cb { flex-direction: row; flex-wrap: wrap; } .cb-top { flex-basis: 100%; } .cb-map { height: auto; } .cb-sheet { width: 400px; max-height: none; border-radius: 0; box-shadow: -2px 0 12px rgba(15,23,42,.08); } .cb-handle { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cb-sheet { transition: none; } .cb-spin { animation-duration: 2s; } }
 .cb-find { padding: 8px 16px 0; }
-.cb.is-min .cb-find { display: none; }
 .cb-res:empty { display: none; }
 /* 코스맵 그리기 12-07 수정: 출발·도착 입력 + 시트 스크롤(본문이 화면 밖으로 밀리던 문제) */
 .cb-sheet { max-height: 62vh; }
 .cb-body { flex: 1 1 auto; min-height: 0; }
 .cb-route { flex: none; padding: 8px 16px 4px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid #f1f5f9; }
-.cb.is-min .cb-route { display: none; }
 .cb-fld { display: flex; align-items: center; gap: 6px; }
 .cb-fld input { flex: 1; min-width: 0; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 10px; font-size: 15px; background: #fff; color: #0f172a; }
 .cb-go { height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #0f172a; color: #fff; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -41543,3 +41539,18 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 #outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-fav-btn#outdCourseLoadBtn { left: 8px; right: auto; bottom: 110px; }
 #outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-reroute-btn { bottom: 158px; }
 #outdoorRideScreen#outdoorRideScreen#outdoorRideScreen .outd-route-reset-btn { bottom: 206px; }
+
+/* 코스맵 그리기: 지도 선택 버튼(루트맵 .outd-mapsel 과 같은 모양) + 아래 패널 슬라이드 접기 */
+.cb-mapsel { position: absolute; top: 10px; left: 10px; z-index: 1100; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(255, 255, 255, .94); color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
+.cb-mapsel span { font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: -.2px; }
+.cb-mapsel.is-kakao { background: #fee500; color: #191919; }
+.cb-mapsel:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+@media (min-width: 900px) { .cb-mapsel { top: 14px; left: 14px; } }
+@media (max-width: 899px) {
+  .cb-sheet { overflow: hidden; transition: max-height 1s cubic-bezier(.45, 0, .2, 1); }
+  .cb-handle, .cb-stat { touch-action: none; }
+  /* 접힌 동안 내용은 지우지 않고 아래로 잘리게(슬라이드), 끝난 뒤 포커스·터치만 막는다 */
+  .cb.is-min .cb-sheet { max-height: none; }
+  .cb.is-min .cb-body, .cb.is-min .cb-route, .cb.is-min .cb-find { visibility: hidden; transition: visibility 0s linear 1s; }
+}
+@media (prefers-reduced-motion: reduce) { .cb-sheet { transition: none !important; } }
