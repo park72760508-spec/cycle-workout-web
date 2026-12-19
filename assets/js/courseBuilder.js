@@ -851,21 +851,23 @@
     srcCard('<h3>코스 불러오기</h3>' +
       '<button type="button" class="cb-src__btn" data-cb-src="file">' + ICON.folder + '<span><b>내 기기에서 GPX 파일</b><small>휴대폰·PC에 있는 GPX 파일을 열어요</small></span></button>' +
       '<button type="button" class="cb-src__btn" data-cb-src="fav">' + ICON.star + '<span><b>내 즐겨찾기에서</b><small>내가 저장한 코스를 열어요</small></span></button>' +
+      '<button type="button" class="cb-src__btn" data-cb-src="pub">' + ICON.star + '<span><b>공개 코스에서</b><small>다른 사용자가 공개한 코스를 열어 참고해요</small></span></button>' +
       '<button type="button" class="cb-src__x" data-cb-src="close">취소</button>');
   }
-  function showFavs() {
-    srcCard('<h3>내 즐겨찾기</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
-    var f = API().myCourses;
-    (typeof f === 'function' ? f() : Promise.reject(new Error('즐겨찾기를 불러오지 못했어요'))).then(function (list) {
+  function showFavs(pub) {
+    var H = pub ? '공개 코스' : '내 즐겨찾기';
+    srcCard('<h3>' + H + '</h3><p class="cb-muted">불러오는 중…</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+    var f = pub ? API().publicCourses : API().myCourses;
+    (typeof f === 'function' ? f() : Promise.reject(new Error(H + '를 불러오지 못했어요'))).then(function (list) {
       cb.favs = list || [];
-      srcCard('<h3>내 즐겨찾기</h3>' + (cb.favs.length
+      srcCard('<h3>' + H + '</h3>' + (cb.favs.length
         ? '<ul class="cb-src__list">' + cb.favs.map(function (c, i) {
-          return '<li><button type="button" data-cb-fav="' + i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (c.pub ? ' · 공개' : '') + '</span></button></li>';
+          return '<li><button type="button" data-cb-fav="' + i + '"><b>' + esc(c.title || '코스') + '</b><span>' + (c.km > 0 ? (c.km / 1000).toFixed(1) + ' km' : '거리 정보 없음') + (pub ? (c.owner ? ' · ' + esc(c.owner) : '') + (c.region ? ' · 출발 ' + esc(c.region) : '') : (c.pub ? ' · 공개' : '')) + '</span></button></li>';
         }).join('') + '</ul>'
-        : '<p class="cb-muted">저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.</p>') +
+        : '<p class="cb-muted">' + (pub ? '공개된 코스가 아직 없어요.' : '저장한 코스가 없어요. 코스를 완성한 뒤 [내 코스로 저장]을 눌러 보세요.') + '</p>') +
         '<button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     }, function (e) {
-      srcCard('<h3>내 즐겨찾기</h3><p class="cb-muted">' + esc((e && e.message) || '즐겨찾기를 불러오지 못했어요') + '</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
+      srcCard('<h3>' + H + '</h3><p class="cb-muted">' + esc((e && e.message) || H + '를 불러오지 못했어요') + '</p><button type="button" class="cb-src__x" data-cb-src="back">뒤로</button>');
     });
   }
   function onSrcClick(e) {
@@ -876,6 +878,7 @@
     if (k === 'back') { openSrc(); return; }
     if (k === 'file') { m.hidden = true; var fi = cb.el.querySelector('[data-cb-file]'); if (fi) { fi.value = ''; fi.click(); } return; }
     if (k === 'fav') { showFavs(); return; }
+    if (k === 'pub') { showFavs(true); return; }
     var it = cb.favs && cb.favs[Number(b.getAttribute('data-cb-fav'))];
     if (!it) return;
     b.disabled = true; b.querySelector('span').textContent = '불러오는 중…';

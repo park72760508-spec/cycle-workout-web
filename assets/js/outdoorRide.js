@@ -9342,6 +9342,12 @@
         return crsMineItems().map(function (it) { return { url: it.url, title: it.title, km: it.km, pub: it.pub }; });
       });
     },
+    /** 코스맵 그리기: 공개 코스 목록 [{url,title,km(m),owner,region}] — 루트맵 코스맵 불러오기 > 공개 코스와 같은 목록 */
+    publicCourses: function () {
+      return (crs.pub ? Promise.resolve() : loadCoursePublic()).then(function () {
+        return crsPubItems().map(function (it) { return { url: it.url, title: it.title, km: it.km, owner: it.owner, region: it.region ? [it.region.sido, it.region.sigungu].filter(Boolean).join(' ') : '' }; });
+      });
+    },
     gpxText: function (url) { return crsGpx(url).then(function (g) { return g.txt; }); },
     placeNameAt: placeNameAt,
     mapCenter: function () { if (!st.map) return null; var c = st.map.getCenter(); return { lat: c.lat, lng: c.lng }; }
