@@ -1,8 +1,8 @@
-/* 홈 2 워크아웃 블럭 (2026-12-19): 유형 카드 7개(좌우 스크롤) → 누르면 아래로 일반(공개) 워크아웃 목록(5개씩 페이지).
+/* 홈 2 워크아웃 블럭 (2026-12-19): 유형 카드 7개(좌우 스크롤) → 누르면 아래로 일반(공개) 워크아웃 목록(3개씩 페이지).
  * 목록 카드는 '나의 훈련' 워크아웃 카드(.workout-card)와 같은 모양. 데이터·그래프는 workoutManager.js 전역을 쓴다. */
 (function () {
   'use strict';
-  var PER = 5, KEEP = { open: null, pg: 0 }, DATA = null, LOADING = null;
+  var PER = 3, KEEP = { open: null, pg: 0 }, DATA = null, LOADING = null;
   var TYPES = [
     { k: 'rec', b: '#dcebe2', bg: '#f1f7f3', c: '#4f7a62', n: 'Recovery', cat: 'Active Recovery' },
     { k: 'end', b: '#dbe5f2', bg: '#f1f5fa', c: '#4f6c92', n: 'Endurance', cat: 'Endurance' },
