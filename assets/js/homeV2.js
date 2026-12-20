@@ -222,10 +222,10 @@
     var max = Math.max(goal, cv, pv), num = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
     var at = function (v) { return (Math.max(0, v) / max * 100).toFixed(1) + '%'; };
     var now = '<i class="is-now" style="width:' + at(cv) + '"></i>', prev = '<i class="is-prev" style="width:' + at(pv) + '"></i>';
-    return '<div class="hv2__bar hv2__bar--goal" aria-hidden="true">' + (cv >= pv ? now + prev : prev + now) +
+    return '<p class="hv2__target">목표 ' + num(goal) + ' TSS</p><div class="hv2__bar hv2__bar--goal" aria-hidden="true">' + (cv >= pv ? now + prev : prev + now) +
       (pv > 0 && pv < max ? '<s style="left:' + at(pv) + '"></s>' : '') +
       (goal < max ? '<s class="is-goal" style="left:' + at(goal) + '"></s>' : '') + '</div>' +
-      '<p class="hv2__goal"><span class="is-prev">지난주 <b>' + num(pv) + '</b></span><span class="is-now">이번 주 <b>' + num(cv) + '</b></span><em>목표 ' + num(goal) + ' TSS</em></p>';
+      '<p class="hv2__goal"><span class="is-prev">지난주 <b>' + num(pv) + '</b></span><span class="is-now">이번 주 <b>' + num(cv) + '</b></span></p>';
   }
   function render() {
     var root = $('homeV2Body'); if (!root) return;
