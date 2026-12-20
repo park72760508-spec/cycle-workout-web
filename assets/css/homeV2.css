@@ -454,3 +454,17 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #workoutScreen .workout-category-card :is(.category-label, .category-count) { word-break: keep-all; }
 #workoutScreen .workout-category-card[data-category="my-training"] { column-gap: 8px; padding: 10px 8px; }
 #workoutScreen .workout-category-card[data-category="my-training"] .category-label { font-size: 13px; letter-spacing: -0.02em; }
+
+/* 워크아웃 > Mission: 클럽 상세의 '미션 목록' 블록과 같은 모양 */
+.wk__missions { margin-top: 8px; border: 1px solid #ddd6fe; border-radius: 16px; background: #fff; overflow: hidden; }
+.wk__missions-head { margin: 0; padding: 8px 12px; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.wk__mission { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; border-top: 1px solid #f1eefc; background: #fff; text-align: left; font-family: inherit; color: #10233d; cursor: pointer; }
+.wk__mission[aria-expanded="true"] { background: #f5f3ff; }
+.wk__mission i { width: 14px; flex-shrink: 0; font-style: normal; font-weight: 900; color: #7c3aed; }
+.wk__mission span { flex: 1; min-width: 0; }
+.wk__mission b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk__mission small { display: block; margin-top: 2px; font-size: 11px; color: #56687f; }
+.wk__mission em { flex-shrink: 0; font-style: normal; font-size: 12px; font-weight: 700; color: #6d28d9; }
+.wk__state { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; font-style: normal; font-size: 11px; vertical-align: 1px; }
+.wk__state.is-done { background: #dcfce7; color: #15803d; }
+.wk__state.is-next { background: #ffedd5; color: #c2410c; }

@@ -2,7 +2,7 @@
  * 목록 카드는 '나의 훈련' 워크아웃 카드(.workout-card)와 같은 모양. 데이터·그래프는 workoutManager.js 전역을 쓴다. */
 (function () {
   'use strict';
-  var PER = 3, KEEP = { open: null, pg: 0 }, DATA = null, LOADING = null;
+  var PER = 3, KEEP = { open: null, pg: 0, mid: null }, DATA = null, LOADING = null;
   var TYPES = [
     { k: 'rec', n: 'Recovery', cat: 'Active Recovery' },
     { k: 'end', n: 'Endurance', cat: 'Endurance' },
@@ -64,12 +64,49 @@
     return window.getWorkoutCategoryId(w) + ' · ' + min + '분 · TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0);
   }
 
+  /* Mission: 내가 가입한 클럽의 진행 중 미션(fn_my_club_missions). 훈련 후 완료 반영을 위해 1분만 캐시 */
+  var MIS = null, misAt = 0, misUid = '', misReq = null, SHOWN = {};
+  function uid() { var u = window.currentUser || {}; return String(u.id || u.uid || ''); }
+  function missionsStale() { return !misReq && (misUid !== uid() || Date.now() - misAt > 60000); }
+  function loadMissions() {
+    var who = uid();
+    var fn = window.stelvioSupabaseRpc ? Promise.resolve(window.stelvioSupabaseRpc)
+      : import('/assets/js/supabaseDualWrite.js').then(function (m) { return m.callSupabaseRpcAsUser; });
+    misReq = fn.then(function (f) { return f('fn_my_club_missions', {}); }).then(function (r) {
+      MIS = Array.isArray(r) ? r : [];
+    }, function (e) {
+      console.warn('[홈2 워크아웃] 미션 조회 실패', e);
+      if (MIS === null || misUid !== who) MIS = false;
+    }).then(function () { misAt = Date.now(); misUid = who; misReq = null; });
+    return misReq;
+  }
+  function ymdDot(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[0] + '.' + Number(p[1]) + '.' + Number(p[2]) : ''; }
+  function nextOrd(m) {
+    var done = (m.doneOrds || []).map(Number);
+    return (m.steps || []).map(function (s) { return Number(s.ord); }).sort(function (a, b) { return a - b; }).filter(function (o) { return done.indexOf(o) < 0; })[0];
+  }
+  function missionWorkouts(m) {
+    var done = (m.doneOrds || []).map(Number), next = nextOrd(m);
+    return (m.steps || []).slice().sort(function (a, b) { return a.ord - b.ord; }).map(function (s) {
+      var o = Number(s.ord);
+      return { id: String(s.workoutId), title: s.title || o + '번 미션', segments: s.segments || [], total_seconds: Number(s.totalSeconds) || 0, ord: o, state: done.indexOf(o) >= 0 ? 'done' : o === next ? 'next' : '' };
+    });
+  }
+  function missionList() {
+    if (!MIS || !MIS.length) return '';
+    return '<div class="wk__missions"><p class="wk__missions-head">미션 목록</p>' + MIS.map(function (m) {
+      var on = KEEP.mid === m.missionId;
+      return '<button type="button" class="wk__mission" data-wk-mis="' + esc(m.missionId) + '" aria-expanded="' + on + '"><i aria-hidden="true">' + (on ? '✓' : '') + '</i>' +
+        '<span><b>' + esc(m.title || '(제목 없음)') + '</b><small>' + esc(m.clubName || '') + ' · ' + ymdDot(m.startDate) + ' ~ ' + ymdDot(m.endDate) + '</small></span>' +
+        '<em>' + (m.doneOrds || []).length + ' / ' + (m.steps || []).length + '</em></button>';
+    }).join('') + '</div>';
+  }
+
   /* 그래프 선택 → 컨디션별 강도 보정(RPE) 창 → 확인하면 훈련 준비 화면에 선택한 워크아웃이 올라간다(일정 시작과 같은 흐름) */
   var picking = false;
   async function pick(id) {
-    if (picking || !DATA) return;
-    var w = null;
-    Object.keys(DATA).some(function (k) { w = DATA[k].find(function (x) { return String(x.id) === String(id); }) || null; return w; });
+    if (picking) return;
+    var w = SHOWN[id];
     if (!w || typeof window.selectWorkoutForTrainingReady !== 'function' || typeof window.showRPEModal !== 'function') { if (typeof window.selectWorkout === 'function') window.selectWorkout(id); return; }
     picking = true;
     if (typeof window.stelvioShowSpinner === 'function') window.stelvioShowSpinner('워크아웃을 불러오는 중...', 15000);
@@ -89,7 +126,21 @@
     }
   }
 
+  function cardHtml(w) {
+    var flow = Array.isArray(w.segments) && typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(w, 0) : '';
+    var badge = w.state === 'done' ? '<em class="wk__state is-done">완료</em>' : w.state === 'next' ? '<em class="wk__state is-next">수행할 미션</em>' : '';
+    var meta = w.ord ? w.ord + '번 · ' + Math.round(w.total_seconds / 60) + '분 · TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0) : metaText(w);
+    return '<li style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(w.title) + badge + '</div><div style="font-size:12px;color:#6b7280;" data-wk-m="' + esc(w.id) + '">' + esc(meta) + '</div></div><span data-wk-d="' + esc(w.id) + '" style="padding-top:3px;">' + diffHtml(w) + '</span></div>' +
+      '<div data-wk-g="' + esc(w.id) + '" data-wk-use="' + esc(w.id) + '" role="button" tabindex="0" title="그래프를 누르면 이 워크아웃으로 훈련을 준비해요" aria-label="이 워크아웃으로 훈련 준비" style="cursor:pointer;display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
+      '<div data-wk-f="' + esc(w.id) + '" style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(flow) + '</div></li>';
+  }
+  function listHtml(page, pg, pages) {
+    return '<ul class="wk__list">' + page.map(cardHtml).join('') + '</ul>' + (pages < 2 ? '' : '<div class="pgr"><button type="button" data-wk-pg="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-wk-pg="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + R + '</button></div>');
+  }
+
   function render(el) {
+    if (missionsStale()) loadMissions().then(function () { if (el.isConnected && DATA) render(el); });
     if (!DATA) {
       el.innerHTML = '<p class="rm__msg">워크아웃을 불러오는 중…</p>';
       load().then(function (d) { if (!el.isConnected) return; if (d) render(el); else el.innerHTML = '<p class="rm__msg">워크아웃을 불러오지 못했어요.</p>'; });
@@ -106,16 +157,26 @@
     if (cur) {
       var all = DATA[cur.k], pages = Math.max(1, Math.ceil(all.length / PER)), pg = Math.min(KEEP.pg, pages - 1); KEEP.pg = pg;
       page = all.slice(pg * PER, pg * PER + PER);
-      list = '<ul class="wk__list">' + page.map(function (w) {
-        var flow = Array.isArray(w.segments) && typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(w, 0) : '';
-        return '<li style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(w.title) + '</div><div style="font-size:12px;color:#6b7280;" data-wk-m="' + esc(w.id) + '">' + esc(metaText(w)) + '</div></div><span data-wk-d="' + esc(w.id) + '" style="padding-top:3px;">' + diffHtml(w) + '</span></div>' +
-          '<div data-wk-g="' + esc(w.id) + '" data-wk-use="' + esc(w.id) + '" role="button" tabindex="0" title="그래프를 누르면 이 워크아웃으로 훈련을 준비해요" aria-label="이 워크아웃으로 훈련 준비" style="cursor:pointer;display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
-          '<div data-wk-f="' + esc(w.id) + '" style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(flow) + '</div></li>';
-      }).join('') + '</ul>' + (pages < 2 ? '' : '<div class="pgr"><button type="button" data-wk-pg="-1"' + (pg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + L + '</button><span><b>' + (pg + 1) + '</b> / ' + pages + '</span><button type="button" data-wk-pg="1"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + R + '</button></div>');
+      list = listHtml(page, pg, pages);
     }
+    var nm = MIS ? MIS.length : 0, misOn = KEEP.open === 'mission' && nm > 0;
+    var misCard = '<button type="button" class="rm__card wk__card' + (nm ? ' is-on' : ' is-off') + (misOn ? ' is-sel' : '') + '" data-wk-t="mission"' + (nm ? '' : ' disabled') + ' aria-expanded="' + misOn + '">' +
+      '<i class="rm__band">Mission</i><b>' + (nm ? nm + '개' : MIS === null ? '…' : MIS === false ? '-' : '없음') + '</b></button>';
+    if (misOn) {
+      list = missionList();
+      var m = MIS.filter(function (x) { return x.missionId === KEEP.mid; })[0];
+      if (m) {
+        var ws = missionWorkouts(m), np = Math.max(1, Math.ceil(ws.length / PER));
+        if (KEEP.pg < 0) { var ni = ws.map(function (w) { return w.state; }).indexOf('next'); KEEP.pg = ni < 0 ? 0 : Math.floor(ni / PER); }
+        var mp = Math.min(KEEP.pg, np - 1); KEEP.pg = mp;
+        page = ws.slice(mp * PER, mp * PER + PER);
+        list += listHtml(page, mp, np);
+      }
+    }
+    SHOWN = {};
+    page.forEach(function (w) { SHOWN[w.id] = w; });
     var sx = el.querySelector('.rm__strip'), keep = sx ? sx.scrollLeft : 0;
-    el.innerHTML = '<div class="rm__strip" role="list" aria-label="워크아웃 유형">' + strip + '</div>' + list;
+    el.innerHTML = '<div class="rm__strip" role="list" aria-label="워크아웃 유형">' + misCard + strip + '</div>' + list;
     var nx = el.querySelector('.rm__strip'); if (nx && keep) nx.scrollLeft = keep;
     drawGraphs(el, page);
   }
@@ -129,8 +190,9 @@
         el.addEventListener('click', function (e) {
           var u = e.target.closest('[data-wk-use]');
           if (u) { pick(u.dataset.wkUse); return; }
-          var t = e.target.closest('[data-wk-t]'), p = e.target.closest('[data-wk-pg]');
-          if (t) { KEEP.open = KEEP.open === t.dataset.wkT ? null : t.dataset.wkT; KEEP.pg = 0; }
+          var t = e.target.closest('[data-wk-t]'), p = e.target.closest('[data-wk-pg]'), ms = e.target.closest('[data-wk-mis]');
+          if (ms) { KEEP.mid = KEEP.mid === ms.dataset.wkMis ? null : ms.dataset.wkMis; KEEP.pg = -1; render(el); return; }
+          if (t) { KEEP.open = KEEP.open === t.dataset.wkT ? null : t.dataset.wkT; KEEP.pg = 0; KEEP.mid = null; }
           else if (p) KEEP.pg = Math.max(0, KEEP.pg + Number(p.dataset.wkPg));
           else return;
           render(el);
