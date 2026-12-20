@@ -472,3 +472,4 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 .wk__state { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; font-style: normal; font-size: 11px; vertical-align: 1px; }
 .wk__state.is-done { background: #dcfce7; color: #15803d; }
 .wk__state.is-next { background: #ffedd5; color: #c2410c; }
+.wk__state.is-locked { background: #eef2f7; color: #56687f; }

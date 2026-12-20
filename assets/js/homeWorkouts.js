@@ -128,11 +128,15 @@
 
   function cardHtml(w) {
     var flow = Array.isArray(w.segments) && typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(w, 0) : '';
-    var badge = w.state === 'done' ? '<em class="wk__state is-done">완료</em>' : w.state === 'next' ? '<em class="wk__state is-next">수행할 미션</em>' : '';
+    var badge = w.state === 'done' ? '<em class="wk__state is-done">완료</em>' : w.state === 'next' ? '<em class="wk__state is-next">수행할 미션</em>' : w.ord ? '<em class="wk__state is-locked">대기</em>' : '';
+    // 미션은 완료·수행할 단계만 훈련 가능. 그 뒤 단계는 앞 번호를 마쳐야 열린다
+    var locked = !!w.ord && !w.state;
+    var use = locked ? ' title="앞 번호 미션을 먼저 완료해 주세요" aria-disabled="true"'
+      : ' data-wk-use="' + esc(w.id) + '" role="button" tabindex="0" title="그래프를 누르면 이 워크아웃으로 훈련을 준비해요" aria-label="이 워크아웃으로 훈련 준비"';
     var meta = w.ord ? w.ord + '번 · ' + Math.round(w.total_seconds / 60) + '분 · TSS ' + (Number(window.estimateWorkoutTSS(w)) || 0) : metaText(w);
     return '<li style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(w.title) + badge + '</div><div style="font-size:12px;color:#6b7280;" data-wk-m="' + esc(w.id) + '">' + esc(meta) + '</div></div><span data-wk-d="' + esc(w.id) + '" style="padding-top:3px;">' + diffHtml(w) + '</span></div>' +
-      '<div data-wk-g="' + esc(w.id) + '" data-wk-use="' + esc(w.id) + '" role="button" tabindex="0" title="그래프를 누르면 이 워크아웃으로 훈련을 준비해요" aria-label="이 워크아웃으로 훈련 준비" style="cursor:pointer;display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
+      '<div data-wk-g="' + esc(w.id) + '"' + use + ' style="cursor:' + (locked ? 'default;opacity:.45;filter:grayscale(1)' : 'pointer') + ';display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;">' + bars(w) + '</div>' +
       '<div data-wk-f="' + esc(w.id) + '" style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(flow) + '</div></li>';
   }
   function listHtml(page, pg, pages) {
