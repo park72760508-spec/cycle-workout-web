@@ -186,6 +186,7 @@
   }
 
   window.stelvioHomeWorkouts = {
+    reload: function () { DATA = null; var el = document.getElementById('hv2Workouts'); if (el) render(el); },
     mount: function (el) {
       if (!el) return;
       el.className = 'rm wk';

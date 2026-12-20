@@ -676,7 +676,7 @@
     try {
       var res = await rpc('fn_ai_workout_list', { p_limit: 90 });
       if (!res || !res.success) throw new Error('목록을 불러오지 못했습니다.');
-      var items = (res.items || []).map(function (it) { return { id: it.id, rank: it.rank, name: it.title, category: it.category, why: it.why, flow: it.flow, seconds: it.total_seconds, tss: it.tss, segments: it.segments || [], date: String(it.workout_date).slice(0, 10) }; });
+      var items = (res.items || []).map(function (it) { return { id: it.id, rank: it.rank, name: it.title, category: it.category, why: it.why, flow: it.flow, seconds: it.total_seconds, tss: it.tss, segments: it.segments || [], date: String(it.workout_date).slice(0, 10), published: !!it.published }; });
       w.__claudeSaved = items;
       if (!items.length) { body.textContent = '저장된 워크아웃이 없습니다. Claude 추천을 받으면 이곳에 저장됩니다.'; return; }
       var EMPTY = '저장된 워크아웃이 없습니다. Claude 추천을 받으면 이곳에 저장됩니다.';
@@ -707,13 +707,33 @@
           if (wk.date !== lastDate) { lastDate = wk.date; html += '<div style="font-weight:700;color:#111827;margin:12px 0 6px;text-align:left;">' + esc(wk.date) + '</div>'; }
           html += '<div data-card="' + i + '" style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 130px;">' +
             '<div style="display:flex;justify-content:space-between;gap:8px;"><div style="min-width:0;"><div style="font-weight:700;color:#111827;">' + esc(wk.name) + '</div><div style="font-size:12px;color:#6b7280;">' + esc(wk.category) + ' · ' + Math.round(wk.seconds / 60) + '분 · TSS ' + wk.tss + '</div></div>' +
-            '<div style="display:flex;gap:6px;flex:none;align-items:flex-start;"><button type="button" data-del="' + i + '" aria-label="삭제" style="padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#b91c1c;font-size:13px;cursor:pointer;">삭제</button></div></div>' +
+            '<div style="display:flex;gap:6px;flex:none;align-items:flex-start;">' +
+            '<button type="button" data-pub="' + i + '"' + (wk.published ? ' disabled' : '') + ' style="padding:6px 10px;border:1px solid ' + (wk.published ? '#e5e7eb;color:#9ca3af;cursor:default' : '#c9dcff;color:#1f5fd6;cursor:pointer') + ';border-radius:8px;background:#fff;font-size:13px;">' + (wk.published ? '공개됨' : '공개') + '</button>' +
+            '<button type="button" data-del="' + i + '" aria-label="삭제" style="padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#b91c1c;font-size:13px;cursor:pointer;">삭제</button></div></div>' +
             '<div data-use="' + i + '" role="button" aria-label="이 워크아웃 선택" title="그래프를 누르면 선택됩니다" style="display:flex;align-items:flex-end;gap:1px;height:36px;background:#f9fafb;border-radius:6px;padding:4px;margin:8px 0 6px;cursor:pointer;">' + barsHtml(wk) + '</div>' +
             '<div style="font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#4b5563;word-break:break-word;">' + esc(wk.flow) + '</div></div>';
         });
         body.innerHTML = html;
         body.querySelector('[data-back]').onclick = function () { curCat = null; render(); };
         Array.prototype.forEach.call(body.querySelectorAll('[data-use]'), function (b) { b.onclick = function () { pick(w.__claudeSaved[Number(b.getAttribute('data-use'))]); }; });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-pub]'), function (b) {
+          b.onclick = async function () {
+            var wk = w.__claudeSaved[Number(b.getAttribute('data-pub'))];
+            if (!wk || !confirm('"' + wk.name + '" 워크아웃을 STELVIO 워크아웃 목록에 공개할까요?\n모든 회원이 볼 수 있습니다.')) return;
+            b.disabled = true;
+            try {
+              var res = await rpc('fn_ai_workout_publish', { p_id: wk.id });
+              if (!res || !res.success) throw new Error((res && res.error) || '공개하지 못했습니다.');
+              wk.published = true;
+              // 워크아웃 화면·홈 2 가 들고 있는 이전 목록을 버려 바로 보이게 한다
+              if (typeof w.clearWorkoutCache === 'function') w.clearWorkoutCache();
+              w.workouts = []; w.workoutsFull = null;
+              if (w.stelvioHomeWorkouts && w.stelvioHomeWorkouts.reload) w.stelvioHomeWorkouts.reload();
+              toast('STELVIO 워크아웃 목록에 공개했습니다.', 'success');
+              render();
+            } catch (e) { b.disabled = false; toast((e && e.message) || '공개하지 못했습니다.', 'error'); }
+          };
+        });
         Array.prototype.forEach.call(body.querySelectorAll('[data-del]'), function (b) {
           b.onclick = async function () {
             var wk = w.__claudeSaved[Number(b.getAttribute('data-del'))];
