@@ -480,3 +480,5 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #workoutScreen.hv2-ov > .workout-screen-header::before { display: none; }
 #workoutScreen.hv2-ov > .workout-view-container { max-width: 500px; background: #f4f7fb; border-radius: 0 0 24px 24px; padding-bottom: 16px; }
 body:has(#workoutScreen.hv2-ov.active) #globalHubBottomGlassNavRoot { display: none !important; }
+/* 오버레이가 열린 동안 홈 2 는 한 단계 아래: 일부 화면은 z 가 홈 2 와 같은 1000 이고 DOM 상 홈 2 앞이라 가려진다 */
+body:has(.screen.hv2-ov.active) #homeV2Screen.active { z-index: 999 !important; }
