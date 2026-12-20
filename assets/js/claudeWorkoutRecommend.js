@@ -668,7 +668,7 @@
   async function openSavedList() {
     var m = ensureModal('claudeRecoSavedModal');
     m.style.zIndex = '100001';
-    m.innerHTML = '<div style="' + CARD + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:18px;display:inline-flex;align-items:center;">' + '<img src="assets/img/workout-bars-purple.svg?v=20261111" alt="" aria-hidden="true" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:8px;">' + '나의 훈련 목록 <span style="font-size:11px;background:#7c3aed;color:#fff;border-radius:999px;padding:2px 8px;vertical-align:middle;">Claude</span></b>' +
+    m.innerHTML = '<div style="' + CARD + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:18px;display:inline-flex;align-items:center;">' + '<img src="assets/img/workout-bars-blue.svg" alt="" aria-hidden="true" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:8px;">' + '나의 훈련 목록 <span style="font-size:11px;background:#e6eefb;color:#1f5fd6;border-radius:999px;padding:2px 8px;vertical-align:middle;">Claude</span></b>' +
       '<button type="button" data-close style="border:0;background:none;font-size:22px;cursor:pointer;color:#6b7280;">✕</button></div><div data-body style="font-size:14px;color:#6b7280;padding:16px 0;text-align:center;">불러오는 중...</div></div>';
     m.style.display = 'flex';
     m.querySelector('[data-close]').onclick = function () { m.style.display = 'none'; };
@@ -700,7 +700,7 @@
           return;
         }
         // 2단계: 선택한 카테고리의 워크아웃 목록
-        var html = '<button type="button" data-back style="border:0;background:none;color:#5b21b6;font-weight:700;font-size:14px;cursor:pointer;padding:0 0 10px;">‹ 카테고리</button>' +
+        var html = '<button type="button" data-back style="border:0;background:none;color:#1f5fd6;font-weight:700;font-size:14px;cursor:pointer;padding:0 0 10px;">‹ 카테고리</button>' +
           '<div style="font-weight:700;color:#111827;margin-bottom:8px;">' + esc(curCat) + '</div>', lastDate = '';
         list.filter(function (x) { return catOf(x.wk) === curCat; }).forEach(function (x) {
           var wk = x.wk, i = x.i;
