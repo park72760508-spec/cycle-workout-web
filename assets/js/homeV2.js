@@ -216,14 +216,13 @@
     var t = typeof window.getWeeklyTargetTSS === 'function' ? window.getWeeklyTargetTSS(ch || 'Fitness') : null;
     return (t && t.target) || 225;
   }
-  // 흰 막대 = 목표, 회색 = 지난주, 하늘색 = 이번 주. 큰 값을 먼저 깔고 작은 값을 덮어 둘 다 보이게 한다.
+  // 바탕 = 목표, 같은 파랑 계열에서 진한 톤 = 지난주, 밝은 톤 = 이번 주. 큰 값을 먼저 깔고 작은 값을 덮어 둘 다 보이게 한다.
   // 목표를 넘기면 막대 전체를 최댓값 기준으로 늘리고 목표 위치에 눈금을 남긴다
   function goalBar(cv, pv, goal) {
     var max = Math.max(goal, cv, pv), num = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
     var at = function (v) { return (Math.max(0, v) / max * 100).toFixed(1) + '%'; };
     var now = '<i class="is-now" style="width:' + at(cv) + '"></i>', prev = '<i class="is-prev" style="width:' + at(pv) + '"></i>';
     return '<p class="hv2__target">목표 ' + num(goal) + ' TSS</p><div class="hv2__bar hv2__bar--goal" aria-hidden="true">' + (cv >= pv ? now + prev : prev + now) +
-      (pv > 0 && pv < max ? '<s style="left:' + at(pv) + '"></s>' : '') +
       (goal < max ? '<s class="is-goal" style="left:' + at(goal) + '"></s>' : '') + '</div>' +
       '<p class="hv2__goal"><span class="is-prev">지난주 <b>' + num(pv) + '</b></span><span class="is-now">이번 주 <b>' + num(cv) + '</b></span></p>';
   }
