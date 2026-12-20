@@ -385,9 +385,9 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 
 /* ───── 워크아웃 화면: 홈 2 톤(2026-12-20). 어두운 테마 변수를 홈 2 색으로 바꿔 하위 카드·목록까지 함께 맞춘다. ───── */
 #workoutScreen { --bg-main: #f4f7fb; --bg-card: #fff; --text-primary: #10233d; --text-secondary: #56687f; --text-muted: #5f7089; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; background: #f4f7fb; color: #10233d; }
-#workoutScreen .workout-screen-header, #workoutScreen .workout-screen-header.workout-screen-header--list-view { justify-content: flex-start; padding-left: 60px; padding-right: 60px; border-bottom: 0; }
+#workoutScreen .workout-screen-header, #workoutScreen .workout-screen-header.workout-screen-header--list-view { justify-content: center; padding-left: 60px; padding-right: 60px; border-bottom: 0; }
 #workoutScreen .workout-screen-header::before { background: #f4f7fb; }
-#workoutScreen .workout-screen-header-content { align-items: flex-start; text-align: left; }
+#workoutScreen .workout-screen-header-content { align-items: center; text-align: center; }
 #workoutScreen .workout-screen-header-content h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.3; }
 #workoutScreen .workout-screen-subtitle { margin: 0; font-size: 13px; }
 #workoutScreen .screen-back-btn, #workoutScreen .workout-screen-back-btn, #workoutScreen .workout-screen-new-btn { width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; color: #10233d; }
