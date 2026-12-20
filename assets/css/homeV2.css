@@ -485,3 +485,5 @@ body:has(.screen.hv2-ov.active) #homeV2Screen.active { z-index: 999 !important; 
 /* 훈련화면 선택 블럭: 버튼이 칸 높이의 일부만 차지해 생기던 아래 빈칸 제거 */
 #trainingReadyScreen .training-ready-select-dashboard .training-ready-dashboard-grid > .btn-device { height: auto !important; min-height: 0 !important; padding: 14px 12px !important; }
 #trainingReadyScreen .connection-form-card > .training-ready-select-dashboard { padding-bottom: 12px !important; }
+/* + 는 글꼴마다 상하 위치가 달라 글자 대신 선 2개로 그려 원 정중앙에 둔다 */
+.hv2__more.hv2__plus, .hv2__run .hv2__more.hv2__plus { font-size: 0; background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor); background-position: center; background-repeat: no-repeat; background-size: 14px 2px, 2px 14px; }
