@@ -474,7 +474,7 @@
   }
 
   // 홈으로 가는 모든 이동을 켜져 있을 때만 홈 2 로 돌린다. 다른 스크립트가 showScreen 을 다시 대입해도 항상 감싸지도록 setter 로 가로챈다.
-  var OVS = { trainingRoomScreen: 1, playerListScreen: 1, bluetoothPlayerListScreen: 1, deviceSettingScreen: 1, trainingReadyScreen: 1 }, ovArmed = false, ovId = '', ovAt = 0, soloArmed = false, ovSolo = false, ovSheet = false;
+  var OVS = { trainingRoomScreen: 1, playerListScreen: 1, bluetoothPlayerListScreen: 1, deviceSettingScreen: 1, trainingReadyScreen: 1, workoutScreen: 1 }, ovArmed = false, ovId = '', ovAt = 0, soloArmed = false, ovSolo = false, ovSheet = false;
   // 훈련 준비 화면은 개인 훈련(워크아웃 선택·인도어 개인 훈련)으로 들어올 때만 홈 2 위 오버레이로 연다. sheet=true 면 닫을 때 인도어 시트로
   window.stelvioHv2SoloArm = function (sheet) { if (!on()) return; ovArmed = true; ovSolo = true; ovSheet = !!sheet; ovAt = Date.now(); };
   window.stelvioHv2OvOpen = function (id) { if (!on() || !(ovArmed || id === 'trainingReadyScreen') || !OVS[id] || typeof window.showScreen !== 'function') return false; window.showScreen(id); return true; };
@@ -490,14 +490,14 @@
         var tre = $('trainingReadyScreen'), HOMEISH = { basecampScreen: 1, runBasecampScreen: 1, sportCategoryScreen: 1, homeV2Screen: 1 };
         if (soloArmed && Date.now() - ovAt > 600000) soloArmed = false;
         if (soloArmed && tre && tre.classList.contains('active')) {
-          if (HOMEISH[id]) { id = 'sportCategoryScreen'; backToSheet = true; } else if (!OVS[id]) soloArmed = false;
-        } else if (ovId && id === 'sportCategoryScreen') backToSheet = ovId !== 'trainingReadyScreen' || ovSheet;
+          if (HOMEISH[id]) { id = 'sportCategoryScreen'; backToSheet = true; } else if (!OVS[id] || id === 'workoutScreen') soloArmed = false;
+        } else if (ovId && id === 'sportCategoryScreen') backToSheet = ovId !== 'workoutScreen' && (ovId !== 'trainingReadyScreen' || ovSheet);
         // 홈 2 인도어 시트에서 연 그룹 훈련 방 목록·세션·기기 설정은 홈 2 위 오버레이 창으로
-        if (OVS[id] && (ovArmed || id === 'trainingReadyScreen')) {
+        if (OVS[id] && (ovArmed || id === 'trainingReadyScreen' || id === 'workoutScreen')) {
           var prevOv = ovId, rest = [].slice.call(arguments, 1), rr = cur.apply(this, [id].concat(rest));
           var pe = prevOv && prevOv !== id ? $(prevOv) : null; if (pe) pe.classList.remove('hv2-ov');
           var te = $(id), he = $('homeV2Screen');
-          if (te && he) { te.classList.add('hv2-ov'); ovId = id; he.classList.add('active'); he.style.display = ''; he.style.opacity = '1'; he.style.visibility = 'visible'; }
+          if (te && he) { if (he.compareDocumentPosition(te) & 4) he.before(te); /* '.screen.active' 로 현재 화면을 찾는 코드가 뒤의 홈 2 를 잡지 않게 */ te.classList.add('hv2-ov'); ovId = id; he.classList.add('active'); he.style.display = ''; he.style.opacity = '1'; he.style.visibility = 'visible'; }
           return rr;
         }
         if (ovArmed && Date.now() - ovAt > 180000) ovClear(); // 시트에서 연 뒤 3분 넘게 지난 대기는 무효
@@ -518,6 +518,7 @@
   // 팝업 바깥(흐린 배경)을 누르면 닫기 — 컨디션 보정 모달과 동일
   document.addEventListener('click', function (e) {
     var t = e.target; if (t && t.id === 'trainingReadyScreen' && t.classList.contains('hv2-ov')) { var bk = t.querySelector('.training-ready-back-btn'); if (bk) bk.click(); }
+    if (t && t.id === 'workoutScreen' && t.classList.contains('hv2-ov')) window.showScreen('sportCategoryScreen');
   });
   var _show = wrapFn(window.showScreen);
   Object.defineProperty(window, 'showScreen', { configurable: true, get: function () { return _show; }, set: function (v) { _show = wrapFn(v); } });
