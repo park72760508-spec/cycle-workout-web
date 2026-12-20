@@ -370,3 +370,11 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #workoutScreenChoiceModal .workout-screen-choice-btn:active { transform: scale(.97); }
 #workoutScreenChoiceModal .workout-screen-choice-btn:focus-visible, #workoutScreenChoiceModal .workout-screen-choice-close:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
 #workoutScreenChoiceModal .workout-screen-choice-close { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; background: transparent; font-family: inherit; font-size: 15px; font-weight: 700; color: #56687f; cursor: pointer; }
+
+/* ===== 훈련 준비 오버레이: 컨디션별 강도 보정 모달과 같은 팝업 모양(흰 카드·그림자·바깥 흐림) ===== */
+#trainingReadyScreen.hv2-ov.active { padding: 16px; }
+#trainingReadyScreen.hv2-ov.active > .connection-main-container { background: #fff !important; width: 92%; max-width: 500px; max-height: 90dvh; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .25) !important; padding: 12px 8px !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; animation: hv2-pop .18s ease-out; }
+#trainingReadyScreen.hv2-ov .training-ready-workout-block, #trainingReadyScreen.hv2-ov .training-ready-select-dashboard { background: #f4f7fb !important; }
+#trainingReadyScreen.hv2-ov .training-ready-preview-stats > div { background: #fff !important; }
+@keyframes hv2-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #trainingReadyScreen.hv2-ov.active > .connection-main-container { animation: none; } }

@@ -498,6 +498,10 @@
     };
     w.__homeV2 = true; return w;
   }
+  // 팝업 바깥(흐린 배경)을 누르면 닫기 — 컨디션 보정 모달과 동일
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (t && t.id === 'trainingReadyScreen' && t.classList.contains('hv2-ov')) { var bk = t.querySelector('.training-ready-back-btn'); if (bk) bk.click(); }
+  });
   var _show = wrapFn(window.showScreen);
   Object.defineProperty(window, 'showScreen', { configurable: true, get: function () { return _show; }, set: function (v) { _show = wrapFn(v); } });
 
