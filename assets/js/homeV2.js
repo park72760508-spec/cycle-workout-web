@@ -506,13 +506,15 @@
   Object.defineProperty(window, 'showScreen', { configurable: true, get: function () { return _show; }, set: function (v) { _show = wrapFn(v); } });
 
   // 최초 진입·세션 복구는 showScreen 을 거치지 않고 DOM 으로 기존 홈을 켜기도 한다 → 켜지는 순간 홈 2 로 바꾼다
+  var switching = false;
   function watchOldHome() {
     ['sportCategoryScreen', 'basecampScreen', 'runBasecampScreen'].forEach(function (oid) {
       var old = document.getElementById(oid); if (!old || old.__hv2Watch) return; old.__hv2Watch = true;
       var fix = function () {
-        if (on() && old.classList.contains('active') && !window.__hv2Switching) {
-          window.__hv2Switching = true;
-          try { window.showScreen('sportCategoryScreen', true); } finally { setTimeout(function () { window.__hv2Switching = false; }, 300); }
+        // 시간 잠금(예: 300ms)을 두면 안 된다: 시작 코드가 예전 홈을 짧은 간격으로 두 번 켜면 두 번째가 누락돼 예전 홈이 남는다
+        if (on() && !switching && old.classList.contains('active')) {
+          switching = true;
+          try { window.showScreen('sportCategoryScreen', true); } finally { switching = false; }
         }
       };
       new MutationObserver(fix).observe(old, { attributes: true, attributeFilter: ['class'] });

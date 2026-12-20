@@ -1,4 +1,6 @@
 /* 메인 홈 2 (새 디자인) — 기존 #sportCategoryScreen 은 그대로 두고 별도 화면으로 구성 */
+/* 예전 홈 3개 화면은 어떤 경로로 켜져도 그리지 않는다(2026-12-20). 다시 쓰라는 요청이 있으면 이 규칙을 지우고 homeV2.js 의 on() 도 함께 바꾼다. */
+#sportCategoryScreen#sportCategoryScreen, #basecampScreen#basecampScreen, #runBasecampScreen#runBasecampScreen { display: none !important; }
 #homeV2Screen { padding: 0 !important; background: #f4f7fb; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; color: #10233d; }
 #homeV2Screen.active { display: flex !important; flex-direction: column; height: var(--vvh, 100dvh); overflow: hidden; z-index: 1000; position: relative; }
 #homeV2Screen .hv2__scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, var(--stv-sat, env(safe-area-inset-top, 0px))) 20px 24px; max-width: 460px; width: 100%; margin: 0 auto; box-sizing: border-box; }
