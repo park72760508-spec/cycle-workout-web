@@ -94,11 +94,11 @@
   }
   function missionList() {
     if (!MIS || !MIS.length) return '';
-    return '<div class="wk__missions"><p class="wk__missions-head">미션 목록</p>' + MIS.map(function (m) {
+    return '<div class="wk__missions"><em class="hv2__dealtag">미션 목록</em>' + MIS.map(function (m) {
       var on = KEEP.mid === m.missionId;
-      return '<button type="button" class="wk__mission" data-wk-mis="' + esc(m.missionId) + '" aria-expanded="' + on + '"><i aria-hidden="true">' + (on ? '✓' : '') + '</i>' +
-        '<span><b>' + esc(m.title || '(제목 없음)') + '</b><small>' + esc(m.clubName || '') + ' · ' + ymdDot(m.startDate) + ' ~ ' + ymdDot(m.endDate) + '</small></span>' +
-        '<em>' + (m.doneOrds || []).length + ' / ' + (m.steps || []).length + '</em></button>';
+      return '<button type="button" class="wk__mission" data-wk-mis="' + esc(m.missionId) + '" aria-expanded="' + on + '"><span><b>' + esc(m.title || '(제목 없음)') + '</b><small>' + esc(m.clubName || '') + ' · ' + ymdDot(m.startDate) + ' ~ ' + ymdDot(m.endDate) + '</small></span>' +
+        '<em>' + (m.doneOrds || []).length + ' / ' + (m.steps || []).length + '</em>' + R +
+        '<u aria-hidden="true"><s style="width:' + Math.min(100, Math.round((m.doneOrds || []).length / ((m.steps || []).length || 1) * 100)) + '%"></s></u></button>';
     }).join('') + '</div>';
   }
 
