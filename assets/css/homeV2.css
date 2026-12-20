@@ -378,3 +378,5 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 #trainingReadyScreen.hv2-ov .training-ready-preview-stats > div { background: #fff !important; }
 @keyframes hv2-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #trainingReadyScreen.hv2-ov.active > .connection-main-container { animation: none; } }
+/* 원인: 위 `#trainingReadyScreen.active { background:#f4f7fb !important }` 가 오버레이의 흐린 투명 배경을 덮어 홈 2 가 가려졌음 */
+#trainingReadyScreen.hv2-ov, #trainingReadyScreen.hv2-ov.active { background: rgba(16, 35, 61, .5) !important; background-image: none !important; }
