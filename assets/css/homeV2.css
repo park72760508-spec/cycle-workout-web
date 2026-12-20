@@ -382,3 +382,62 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 @media (prefers-reduced-motion: reduce) { #trainingReadyScreen.hv2-ov.active > .connection-main-container { animation: none; } }
 /* 원인: 위 `#trainingReadyScreen.active { background:#f4f7fb !important }` 가 오버레이의 흐린 투명 배경을 덮어 홈 2 가 가려졌음 */
 #trainingReadyScreen.hv2-ov, #trainingReadyScreen.hv2-ov.active { background: rgba(16, 35, 61, .5) !important; background-image: none !important; }
+
+/* ───── 워크아웃 화면: 홈 2 톤(2026-12-20). 어두운 테마 변수를 홈 2 색으로 바꿔 하위 카드·목록까지 함께 맞춘다. ───── */
+#workoutScreen { --bg-main: #f4f7fb; --bg-card: #fff; --text-primary: #10233d; --text-secondary: #56687f; --text-muted: #5f7089; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; background: #f4f7fb; color: #10233d; }
+#workoutScreen .workout-screen-header, #workoutScreen .workout-screen-header.workout-screen-header--list-view { justify-content: flex-start; padding-left: 60px; padding-right: 60px; border-bottom: 0; }
+#workoutScreen .workout-screen-header::before { background: #f4f7fb; }
+#workoutScreen .workout-screen-header-content { align-items: flex-start; text-align: left; }
+#workoutScreen .workout-screen-header-content h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.3; }
+#workoutScreen .workout-screen-subtitle { margin: 0; font-size: 13px; }
+#workoutScreen .screen-back-btn, #workoutScreen .workout-screen-back-btn, #workoutScreen .workout-screen-new-btn { width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; color: #10233d; }
+#workoutScreen .screen-back-btn, #workoutScreen .workout-screen-back-btn { left: 10px; }
+#workoutScreen .workout-screen-new-btn { right: 14px; background: #fff; box-shadow: inset 0 0 0 1px #dbe4ef; color: #1f6bff; }
+#workoutScreen button:focus-visible, #workoutScreen .workout-category-card:focus-visible { outline: 3px solid #7fb3ff; outline-offset: 2px; }
+#workoutScreen .workout-view-container { max-width: 460px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-left: 20px; padding-right: 20px; }
+
+/* 카테고리: AI 추천(네이비) → 전체·나의 훈련 → 강도 순 유형 목록 → 클럽 */
+#workoutScreen .workout-category-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 0; align-content: start; }
+#workoutScreen .workout-category-row { display: contents; }
+#workoutScreen .workout-category-card { order: 3; grid-column: 1 / -1; display: grid; grid-template-columns: 40px minmax(0, 1fr) 33px; column-gap: 14px; align-items: center; align-content: center; min-height: 68px; height: auto; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid #edf1f6; border-radius: 0; background: #fff; color: #10233d; text-align: left; box-shadow: none; transform: none; --z: #1f6bff; }
+#workoutScreen .workout-category-card:hover, #workoutScreen .workout-category-card:active { background: #eef4fd; transform: none; }
+#workoutScreen .workout-category-card[data-zone="1"] { --z: #6b7a90; } #workoutScreen .workout-category-card[data-zone="2"] { --z: #2b7fd4; } #workoutScreen .workout-category-card[data-zone="3"] { --z: #17925a; } #workoutScreen .workout-category-card[data-zone="4"] { --z: #b97f00; } #workoutScreen .workout-category-card[data-zone="5"] { --z: #d9590f; }
+#workoutScreen .workout-category-card::before { display: none; }
+#workoutScreen .workout-category-card .category-icon-img, #workoutScreen .workout-category-card .category-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px !important; height: 40px !important; margin: 0; padding: 7px; box-sizing: border-box; border-radius: 12px; background: var(--z); font-size: 18px; line-height: 26px; text-align: center; }
+#workoutScreen .workout-category-card .category-label { grid-column: 2; margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
+#workoutScreen .workout-category-card .category-count { grid-column: 2; margin: 0; font-size: 13px; color: #5f7089; line-height: 1.35; }
+/* 강도 막대: 켜진 칸 수 = 파워 존 */
+#workoutScreen .workout-category-card:is([data-zone="1"], [data-zone="2"], [data-zone="3"], [data-zone="4"], [data-zone="5"]):not([data-category="my-training"])::after { content: ''; grid-column: 3; grid-row: 1 / span 2; width: 33px; height: 18px; background: linear-gradient(90deg, var(--z) var(--w), #d5deea var(--w)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 18'%3E%3Cpath d='M0 13h5v5H0zM7 10h5v8H7zM14 7h5v11h-5zM21 4h5v14h-5zM28 0h5v18h-5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 18'%3E%3Cpath d='M0 13h5v5H0zM7 10h5v8H7zM14 7h5v11h-5zM21 4h5v14h-5zM28 0h5v18h-5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+#workoutScreen .workout-category-card[data-zone="1"] { --w: 6px; } #workoutScreen .workout-category-card[data-zone="2"] { --w: 13px; } #workoutScreen .workout-category-card[data-zone="3"] { --w: 20px; } #workoutScreen .workout-category-card[data-zone="4"] { --w: 27px; } #workoutScreen .workout-category-card[data-zone="5"] { --w: 33px; }
+#workoutScreen .workout-category-card[data-category="Active Recovery"] { border-top: 0; border-radius: 20px 20px 0 0; }
+#workoutScreen .workout-category-card[data-category="VO2 Max"] { border-radius: 0 0 20px 20px; }
+#workoutScreen .workout-category-card[data-category="ai-recommendation"] { order: 1; grid-template-columns: 52px minmax(0, 1fr); min-height: 92px; margin-bottom: 10px; padding: 16px 18px; border: 0; border-radius: 24px; background: #0e2a4f; color: #fff; }
+#workoutScreen .workout-category-card[data-category="ai-recommendation"] .category-icon-img { width: 52px !important; height: 52px !important; background: #1d4172; border-radius: 16px; }
+#workoutScreen .workout-category-card[data-category="ai-recommendation"] .category-label { font-size: 17px; font-weight: 900; }
+#workoutScreen .workout-category-card[data-category="ai-recommendation"] .category-count { color: #a9c4e6; }
+#workoutScreen .workout-category-card:is([data-category="all"], [data-category="my-training"]) { order: 2; grid-column: auto; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; min-height: 64px; margin-bottom: 12px; padding: 10px 12px; border: 1.5px solid #c9d5e5; border-radius: 18px; }
+#workoutScreen .workout-category-card:is([data-category="all"], [data-category="my-training"]) .category-icon-img { width: 36px !important; height: 36px !important; padding: 7px; }
+#workoutScreen .workout-category-card[data-category="all"] { border-color: #1f6bff; background: #1f6bff; color: #fff; }
+#workoutScreen .workout-category-card[data-category="all"] .category-icon-img { background: rgba(255, 255, 255, .18); }
+#workoutScreen .workout-category-card[data-category="all"] .category-count { color: #dbe8ff; }
+#workoutScreen .workout-category-card[data-category="my-training"] .category-label { font-size: 14px; }
+#workoutScreen .workout-category-card[data-category="my-training"] .category-count { font-size: 11px; }
+#workoutScreen .workout-category-card[data-category="클럽"] { order: 4; margin-top: 12px; border: 0; border-radius: 20px; }
+
+/* 목록: 검색 알약 + 흰 카드 */
+#workoutScreen .workout-list-toolbar { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#workoutScreen .workout-search-input { min-height: 48px; padding: 0 18px; border: 1.5px solid #c9d5e5; border-radius: 999px; background: #fff; }
+#workoutScreen .workout-search-btn { width: 48px; height: 48px; border: 0; border-radius: 50%; background: #1f6bff !important; }
+#workoutScreen .workout-search-btn-icon { filter: brightness(0) invert(1); }
+#workoutScreen .workout-card, #workoutScreen .workout-club-item { background: #fff; border: 1px solid #dbe4ef; border-radius: 20px; box-shadow: none; color: #10233d; }
+#workoutScreen .workout-card:hover, #workoutScreen .workout-club-item:active { background: #fff; border-color: #7fb3ff; }
+#workoutScreen .workout-card--selected, #workoutScreen .workout-card--selected:hover { border: 2px solid #1f6bff; }
+#workoutScreen .workout-card__title { color: #10233d; font-weight: 900; }
+#workoutScreen .workout-card__action-btn { background: #eef4fd; }
+#workoutScreen .workout-loading-overlay { background: rgba(244, 247, 251, .92); color: #10233d; }
+#workoutScreen .workout-loading-overlay .workout-loading-spinner { border-color: #dbe4ef; border-top-color: #1f6bff; box-shadow: none; }
+#workoutScreen .workout-loading-progress { color: #10233d; }
+#workoutScreen .workout-card__graph .segmented-workout-graph { background-color: #f4f7fb; }
+#workoutScreen .workout-category-card :is(.category-label, .category-count) { word-break: keep-all; }
+#workoutScreen .workout-category-card[data-category="my-training"] { column-gap: 8px; padding: 10px 8px; }
+#workoutScreen .workout-category-card[data-category="my-training"] .category-label { font-size: 13px; letter-spacing: -0.02em; }
