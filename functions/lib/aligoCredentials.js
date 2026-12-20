@@ -42,7 +42,7 @@ function aligoApiFailureHint(code, message) {
                 "(2) SMS용 키로 카카오 API 호출 (3) 실제 패킷 egress IP가 알리고 「카카오톡 API」 화이트리스트와 불일치 등이 겹칩니다. " +
                 "rides.meetupInviteAlimtalkSummary.diagSeenPublicIp(진단)·미션 측 diag를 NAT 허용 IP와 비교하고, " +
                 "meetupInviteAlimtalkHttpsRelay 에 Gen2 Direct VPC(networkInterface+vpcEgress)·firebase-functions/SDK 최신 빌드로 배포됐는지 확인하세요(구형 SDK에선 VPC 옵션이 빠져 34.96.x처럼 기본 egress만 나올 수 있음). " +
-                "ALIGO_DEBUG_AUTH=1 로 Secret 길이 확인. 미션은 정상·모임만 실패면 템플릿(UH_5528)·tpl_code가 아니라 인증·NAT 경로 차이를 우선 의심합니다.");
+                "ALIGO_DEBUG_AUTH=1 로 Secret 길이 확인. 미션은 정상·모임만 실패면 템플릿(UJ_6159)·tpl_code가 아니라 인증·NAT 경로 차이를 우선 의심합니다.");
         }
         return (" [조치] code=-99: 카카오톡 API 인증 실패(키·token·userid) 또는 발송 IP 미등록 가능. " +
             "알리고 콘솔에서는 「카카오톡/API」 경로의 허용 IP·발급키·Identifier·token을 확인하세요.");

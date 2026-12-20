@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scheduledRideAttendanceVerification = exports.verifyMeetingAttendance = exports.onRideCreatedMeetupInviteAlimtalk = exports.meetupInviteAlimtalkHttpsRelay = exports.missionSubscriptionAlimtalkHttpsRelay = exports.onIndoorLogCreatedReward = exports.stravaWebhook = exports.naverSubscriptionSyncTest = exports.naverSubscriptionSyncSchedule = void 0;
+exports.liveTrackInbound = exports.scheduledRideAttendanceVerification = exports.verifyMeetingAttendance = exports.onRideCreatedMeetupInviteAlimtalk = exports.meetupInviteAlimtalkHttpsRelay = exports.missionSubscriptionAlimtalkHttpsRelay = exports.onIndoorLogCreatedReward = exports.stravaWebhook = exports.naverSubscriptionSyncTest = exports.naverSubscriptionSyncSchedule = void 0;
 exports.runNaverSubscriptionSync = runNaverSubscriptionSync;
 /**
  * STELVIO AI - 네이버 구독 자동화 메인 엔트리
@@ -1162,3 +1162,6 @@ exports.onRideCreatedMeetupInviteAlimtalk = (0, firestore_1.onDocumentCreated)(
 exports.verifyMeetingAttendance = (0, verifyMeetingAttendance_1.createVerifyMeetingAttendance)(stravaClientSecret);
 /** 서울 새벽 3:30: stravaSyncPreviousDay(00:10 갭 탐지) 이후 미검증 rides 일괄 참석 검증 (스케줄러, Strava Secret 필요) */
 exports.scheduledRideAttendanceVerification = (0, verifyMeetingAttendance_1.createScheduledRideAttendanceVerification)(stravaClientSecret);
+/** Garmin LiveTrack 초대 메일 자동 수신(수신 Gmail Apps Script → 링크 갱신) — liveTrackInbound.ts */
+var liveTrackInbound_1 = require("./liveTrackInbound");
+Object.defineProperty(exports, "liveTrackInbound", { enumerable: true, get: function () { return liveTrackInbound_1.liveTrackInbound; } });

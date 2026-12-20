@@ -24,3 +24,4 @@ functions/node_modules/
 .playwright-mcp/
 .firebase/
 supabase/.temp/
+graphify-out/

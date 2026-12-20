@@ -41,3 +41,5 @@ export declare const onRideCreatedMeetupInviteAlimtalk: import("firebase-functio
 export declare const verifyMeetingAttendance: import("firebase-functions/v2/https").CallableFunction<any, Promise<import("./verifyMeetingAttendance").VerifyMeetingAttendanceResult>, unknown>;
 /** 서울 새벽 3:30: stravaSyncPreviousDay(00:10 갭 탐지) 이후 미검증 rides 일괄 참석 검증 (스케줄러, Strava Secret 필요) */
 export declare const scheduledRideAttendanceVerification: import("firebase-functions/v2/scheduler").ScheduleFunction;
+/** Garmin LiveTrack 초대 메일 자동 수신(수신 Gmail Apps Script → 링크 갱신) — liveTrackInbound.ts */
+export { liveTrackInbound } from "./liveTrackInbound";

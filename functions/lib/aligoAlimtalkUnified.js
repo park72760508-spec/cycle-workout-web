@@ -10,11 +10,11 @@ const aligoCredentials_1 = require("./aligoCredentials");
 const aligoapi = require("aligoapi");
 const APP_CONFIG_COLLECTION = "appConfig";
 const ALIGO_CONFIG_DOC = "aligo";
-const DEFAULT_MEETUP_OPEN_TPL_CODE = "UH_5528";
+const DEFAULT_MEETUP_OPEN_TPL_CODE = "UJ_6159";
 exports.ALIMTALK_TEMPLATE = {
     /** 미션 달성·구독 연장 안내 (기본 템플릿 코드 UH_2120 계열 — env/appConfig 에서 로드) */
     MISSION_SUBSCRIPTION: "mission_subscription",
-    /** 오프라인 라이딩 모임 오픈 (UH_5528 계열 — meetup_* 키) */
+    /** 오프라인 모임 오픈 (UJ_6159 계열 — meetup_* 키) */
     MEETUP_OFFLINE_OPEN: "meetup_offline_open",
 };
 /**
