@@ -6796,7 +6796,7 @@ function ClubMissionPicker(props) {
   var missions = props.missions || [];
   var selectedId = String(props.selectedId || '');
   var onSelect = props.onSelect || function () {};
-  var _open = useState(false);
+  var _open = useState(function () { return missions.length >= 2; });
   var open = _open[0];
   var setOpen = _open[1];
   var wrapRef = useRef(null);
@@ -6828,8 +6828,11 @@ function ClubMissionPicker(props) {
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        {/* 닫힌 상태는 미션명만(상태 배지는 펼친 목록에서만 표시) */}
-        <strong className="min-w-0 flex-1 truncate text-slate-800 text-sm">{sel.title || ''}</strong>
+        <strong className="min-w-0 flex-1 truncate text-slate-800 text-sm">{sel.title || '(제목 없음)'}</strong>
+        {badgeEl(clubMissionPhaseBadge(sel.phase))}
+        {missions.length >= 2 ? (
+          <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: '#ede9fe', color: '#6d28d9' }}>{missions.length}개</span>
+        ) : null}
         <svg className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
         </svg>
@@ -6858,7 +6861,7 @@ function ClubMissionPicker(props) {
                 >
                   <span className="shrink-0 w-4 text-violet-600 font-bold text-sm" aria-hidden="true">{isSel ? '✓' : ''}</span>
                   <span className="min-w-0 flex-1">
-                    <span className={'block truncate text-sm ' + (isSel ? 'font-bold text-violet-900' : 'font-medium text-slate-800')}>{m.title}</span>
+                    <span className={'block truncate text-sm ' + (isSel ? 'font-bold text-violet-900' : 'font-medium text-slate-800')}>{m.title || '(제목 없음)'}</span>
                     {m.startDate ? (
                       <span className="block text-[11px] text-slate-500 mt-0.5">{formatClubMissionDate(m.startDate)} ~ {formatClubMissionDate(m.endDate)}</span>
                     ) : null}
