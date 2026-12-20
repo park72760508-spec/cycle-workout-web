@@ -209,6 +209,21 @@
   function userName() { try { return loggedIn() && typeof resolveAuthBarUserName === 'function' ? String(resolveAuthBarUserName(authUser()) || '') : ''; } catch (e) { return ''; } }
 
   function avatarUrl() { var u = window.currentUser || {}; return u.profileImageUrl || u.profile_image_url || 'assets/img/profile-placeholder.svg'; }
+  // 주간 목표 TSS: 대시보드와 같은 기준(훈련 등급별 target)
+  function tssGoal() {
+    var u = window.currentUser || {};
+    var ch = typeof window.resolveChallengeForSport === 'function' ? window.resolveChallengeForSport(u, 'cycle') : u.challenge;
+    var t = typeof window.getWeeklyTargetTSS === 'function' ? window.getWeeklyTargetTSS(ch || 'Fitness') : null;
+    return (t && t.target) || 225;
+  }
+  // 흰 막대 = 목표, 회색 = 지난주, 하늘색 = 이번 주. 이번 주가 지난주를 덮으면 지난주 끝 위치를 선으로 남긴다
+  function goalBar(cv, pv, goal) {
+    var at = function (v) { return Math.min(100, Math.max(0, v / goal * 100)).toFixed(1) + '%'; };
+    return '<div class="hv2__bar hv2__bar--goal" role="img" aria-label="주간 목표 ' + goal + ' TSS 중 이번 주 ' + Math.round(cv) + ', 지난주 ' + Math.round(pv) + '">' +
+      '<i class="is-prev" style="width:' + at(pv) + '"></i><i class="is-now" style="width:' + at(cv) + '"></i>' +
+      (pv > 0 && cv >= pv && pv < goal ? '<s style="left:' + at(pv) + '"></s>' : '') + '</div>' +
+      '<p class="hv2__goal">목표 ' + goal.toLocaleString('ko-KR') + ' TSS</p>';
+  }
   function render() {
     var root = $('homeV2Body'); if (!root) return;
     var run = sport === 'RUN', li = loggedIn(), nm = userName();
@@ -224,7 +239,7 @@
       var fmt = function (n) { return n.toFixed(dec); };
       var cmp = pv > 0 ? '지난주보다 ' + fmt(Math.abs(diff)) + unit + ' ' + (diff >= 0 ? '더 했어요' : '덜 했어요') : (cv > 0 ? '지난주 기록이 없어 비교할 수 없어요' : (prv.n ? '이번 주는 아직 기록이 없어요 · 지난주 ' + fmt(pv) + unit : '이번 주 첫 ' + (run ? '러닝' : '라이딩') + '을 시작해 보세요'));
       statCard = '<p class="hv2__big">' + fmt(cv) + '<small>' + unit + '</small></p><p class="hv2__cmp">' + esc(cmp) + '</p>' +
-        '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' +
+        (run ? '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' : goalBar(cv, pv, tssGoal())) +
         '<div class="hv2__stats"><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
         (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div></div>';
     }
