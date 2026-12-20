@@ -6750,8 +6750,8 @@ function loadClubMissionStepWorkout(groupId, step) {
 /** 미션 워크아웃 난이도 별(1~5) — assets/js/workoutDifficulty.js (아마추어 FTP 2.0~4.0 W/kg 기준) */
 function clubMissionStepDifficulty(step) {
   var api = typeof window !== 'undefined' ? window.stelvioWorkoutDifficulty : null;
-  if (!api || !step || !Array.isArray(step.segments) || !step.segments.length) return null;
-  var r = api.computeWorkoutDifficulty(step.segments);
+  if (typeof api !== 'function' || !step) return null;
+  var r = api(step);
   return r ? r.stars : null;
 }
 
@@ -8377,6 +8377,7 @@ function ClubMissionPanel(props) {
   var onCreateNew = props.onCreateNew || onCreateOrEdit;
   var onSelectMission = props.onSelectMission || function () {};
   var onDelete = props.onDelete || function () {};
+  var onRetry = props.onRetry || null;
   var _detail = useState(null);
   var detailOrd = _detail[0];
   var setDetailOrd = _detail[1];
@@ -8389,7 +8390,18 @@ function ClubMissionPanel(props) {
       </div>
     );
   }
-  if (error) return <p className="text-sm text-red-600 text-center py-6 m-0">{error}</p>;
+  if (error) {
+    return (
+      <div className="text-center py-6">
+        <p className="text-sm text-red-600 m-0">{error}</p>
+        {onRetry ? (
+          <button type="button" className="mt-3 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium" onClick={onRetry}>
+            다시 시도
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   var mission = data && data.mission;
   var canManage = !!(data && data.canManage);
@@ -8598,9 +8610,20 @@ function OpenRidingGroupCalendarSection(props) {
       return;
     }
     setMissionState(function (prev) { return Object.assign({}, prev, { loading: !prev.loaded, error: '' }); });
+    var timedOut = false;
+    var timer = setTimeout(function () {
+      timedOut = true;
+      setMissionState({ data: null, loading: false, error: '미션 정보를 불러오는 데 시간이 오래 걸리고 있어요. 잠시 후 다시 시도해 주세요.', loaded: true });
+    }, 40000);
     svc.fetchClubMission(groupId, selectedMissionIdRef.current || '')
-      .then(function (res) { setMissionState({ data: res || null, loading: false, error: '', loaded: true }); })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (timedOut) return;
+        setMissionState({ data: res || null, loading: false, error: '', loaded: true });
+      })
       .catch(function (e) {
+        clearTimeout(timer);
+        if (timedOut) return;
         setMissionState({ data: null, loading: false, error: (e && e.message) || '미션 정보를 불러오지 못했습니다.', loaded: true });
       });
   }
@@ -9045,6 +9068,7 @@ function OpenRidingGroupCalendarSection(props) {
             onCreateNew={function () { setMissionFormMode('create'); setMissionFormOpen(true); }}
             onSelectMission={selectMission}
             onDelete={deleteMission}
+            onRetry={function () { setMissionState({ data: null, loading: true, error: '', loaded: false }); reloadMission(); }}
           />
         ) : (
         <React.Fragment>
