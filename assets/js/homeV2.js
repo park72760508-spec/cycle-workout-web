@@ -382,6 +382,18 @@
       '</nav><button type="button" class="close" data-hv="close">닫기</button></div>';
     el.classList.add('is-open');
   }
+  /** 하단 메뉴(클럽·라운지) 화면을 아래에서 밀어 올린다. 끝날 때까지만 뒤에 홈 2 를 남긴다. */
+  function rise(id) {
+    var el = $(id); if (!el) return;
+    var done = function (e) {
+      if (e && e.target !== el) return;
+      clearTimeout(timer); el.removeEventListener('animationend', done);
+      el.classList.remove('hv2-rise'); document.body.classList.remove('hv2-rising');
+    };
+    var timer = setTimeout(done, 1500); // 화면이 열리지 않아도 정리
+    el.addEventListener('animationend', done);
+    el.classList.add('hv2-rise'); document.body.classList.add('hv2-rising');
+  }
   function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
 
   /** 아웃도어 지도를 열고, 지도가 준비되면 지하철/버스 노선 목록을 띄운다 */
@@ -408,7 +420,7 @@
     ranking: function () { var r = window.sportCategoryRoutes; if (r) r.setActiveSport(sport === 'RUN' ? 'run' : 'cycle'); call(sport === 'RUN' ? 'openRunningRankingBoard' : 'openStelvioRankingBoardModal'); },
     moim: function () { call('navigateToRidingMoimFromBasecamp'); },
     crew: function () { call('navigateToRunCrewFromBasecamp'); },
-    club: function () { call('navigateToClubHouseFromBasecamp'); },
+    club: function () { rise('openRidingRoomScreen'); call('navigateToClubHouseFromBasecamp'); },
     market: function () { window.__marketFromHub = false; call('navigateToMarketLand'); },
     train: function () { call('showScreen', 'workoutScreen'); setTimeout(function () { call('workoutViewInit'); }, 150); },
     plan: function () { call('showScreen', 'aiScheduleScreen'); setTimeout(function () { call('loadAIScheduleScreen'); }, 200); },
@@ -428,7 +440,7 @@
     },
     ndeal: function () { call('navigateToMarketMyPage'); },
     nalert: function () { call('marketAlertKeywordSettingsGoBack'); },
-    plaza: function () { call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
+    plaza: function () { rise('communityHubScreen'); call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     news: function (b) { var id = Number(b.dataset.id); if (id && typeof window.openCommunityThread === 'function') window.openCommunityThread(id, sport === 'RUN' ? 'run' : 'cycle'); else call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     morefree: function () { call('openCommunityHub', 'free', sport === 'RUN' ? 'run' : 'cycle'); },
     moreqna: function () { call('openCommunityHub', 'qna', sport === 'RUN' ? 'run' : 'cycle'); },
