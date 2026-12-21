@@ -4743,7 +4743,7 @@ function renderWorkoutCards(workouts, workoutRoomStatusMap = {}, workoutRoomCode
     const graphEl = document.getElementById('workout-card-graph-' + workout.id);
     if (!graphEl) return;
     if (workout.segments && workout.segments.length > 0 && typeof renderSegmentedWorkoutGraph === 'function') {
-      renderSegmentedWorkoutGraph(graphEl, workout.segments, { maxHeight: 100 });
+      renderSegmentedWorkoutGraph(graphEl, workout.segments, { maxHeight: 100, ftpLinePercent: 100 / 1.4 }); // 높이 = FTP%/140, 나의 훈련 목록 그래프와 동일
     } else if (Array.isArray(workout.segments) && workout.segments.length === 0) {
       // 세그먼트를 이미 조회했는데(fetchMissingWorkoutSegmentsInBackground 완료) 실제로 0개인 경우
       graphEl.innerHTML = '<div class="segmented-workout-graph-empty">세그먼트 없음</div>';
@@ -7783,7 +7783,7 @@ function renderSegmentedWorkoutGraph(container, segments, options) {
 
   // FTP 100% 가이드선 세로 위치(컨테이너 하단 기준 %) — 막대는 이 높이에 대해 FTP% 비례 (예: 80% FTP → 가이드선의 80% 높이)
   const zoneFtp100 = getZoneFromFtpPercentValue(100);
-  const ftpLineBottomPercent = (zoneFtp100 / 7) * 100;
+  const ftpLineBottomPercent = opts.ftpLinePercent || (zoneFtp100 / 7) * 100;
 
   function ftpPercentToBarHeight(ftpPercent) {
     if (ftpPercent == null || isNaN(ftpPercent)) return 0;
