@@ -539,3 +539,10 @@ body.hv2-rising #homeV2Screen:not(.active) { display: flex !important; flex-dire
 :is(.schedule-detail-graph-inner:not(#scheduleDetailGraphInner), #trainingJournalScreen .journal-workout-graph-inner.workout-card__graph, .schedule-detail-graph-with-start > .workout-card__graph) .segmented-workout-graph__actual-overlay path { stroke: #334155; stroke-width: 1.5px; filter: none; }
 :is(.schedule-detail-graph-inner:not(#scheduleDetailGraphInner), #trainingJournalScreen .journal-workout-graph-inner.workout-card__graph, .schedule-detail-graph-with-start > .workout-card__graph) .segmented-workout-graph__actual-dot { fill: #334155; stroke: none; }
 :is(.schedule-detail-graph-inner:not(#scheduleDetailGraphInner), #trainingJournalScreen .journal-workout-graph-inner.workout-card__graph, .schedule-detail-graph-with-start > .workout-card__graph) .segmented-workout-graph__actual-label { background: #fff; border: 1px solid #e5e7eb; color: #1f2937; font-family: ui-monospace, Menlo, monospace; font-weight: 400; padding: 2px 3px; border-radius: 4px; }
+
+/* 홈 2 > 대회: 하단 메뉴(홈·클럽·시작·라운지·MY)는 남기고 그 위 영역에 대회 화면을 표시 */
+#competitionScreen.screen.hv2-pane.active { z-index: 999 !important; }
+body:has(#competitionScreen.hv2-pane.active) #homeV2Screen { background: transparent; pointer-events: none; }
+body:has(#competitionScreen.hv2-pane.active) #homeV2Screen .hv2__tabs { pointer-events: auto; background: #fff; }
+body:has(#competitionScreen.hv2-pane.active) #homeV2Body { visibility: hidden; }
+body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { display: none !important; }

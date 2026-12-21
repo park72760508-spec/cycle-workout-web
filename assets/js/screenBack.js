@@ -24,7 +24,7 @@
   function schedule() { if (!raf) raf = requestAnimationFrame(check); }
 
   window.stelvioScreenBack = function () {
-    var ov = document.querySelector('.screen.hv2-ov'); // 홈 2 위 오버레이(훈련 준비 등)는 닫으면 홈 2
+    var ov = document.querySelector('.screen.hv2-ov, .screen.hv2-pane'); // 홈 2 위 오버레이(훈련 준비 등)는 닫으면 홈 2
     if (ov && typeof window.showScreen === 'function') { window.showScreen('sportCategoryScreen'); return; }
     var prev = stack.length ? stack[stack.length - 1] : null;
     if (prev && prev !== cur) {
