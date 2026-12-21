@@ -1282,9 +1282,12 @@
   function courseSport() { return state.courseSport || curSp(); }
   function coursesHtml(list) {
     if (!list) return '<div class="ch-empty">불러오는 중…</div>';
-    // 43km 이하 = RUN, 초과 = CYCLE
+    // 43km 이하 = RUN, 초과 = CYCLE. 홈 2 의 CYCLE 은 20km 이상도 포함(20~43km 는 RUN 에도 그대로 남는다)
     var sp = courseSport(), allCourses = list;
-    list = list.filter(function (c) { return ((Number(c.distance_m) || 0) / 1000 <= 43) === (sp === 'RUN'); });
+    list = list.filter(function (c) {
+      var km = (Number(c.distance_m) || 0) / 1000;
+      return sp === 'RUN' ? km <= 43 : km > 43 || (inHost && km >= 20);
+    });
     var route = state.tab === 'route', filt = '', vw = state.courseView === 'all' ? 'all' : 'map';
     var favOnly = route && !!state.courseFavOnly;
     var toggle = route ? '<div class="ch-viewrow"><span class="ch-seg ch-seg--view" role="tablist" aria-label="코스 보기 방식">' + [['all', '목록'], ['map', '지도']].map(function (v) {
