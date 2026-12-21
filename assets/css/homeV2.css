@@ -522,3 +522,20 @@ body.hv2-rising #homeV2Screen:not(.active) { display: flex !important; flex-dire
 .hv2__sheet.is-closing > .hv2__panel { animation: hv2-sink .26s cubic-bezier(.4, 0, .9, .4) forwards; }
 .screen.hv2-sink.active { position: relative; z-index: 1001; pointer-events: none; animation: hv2-sink .3s cubic-bezier(.4, 0, .8, .4) forwards; }
 @media (prefers-reduced-motion: reduce) { .hv2__sheet.is-closing > .hv2__panel, .screen.hv2-sink.active { animation-duration: 1ms; } }
+
+/* 미션 상세 팝업 그래프: 나의 훈련 목록 그래프 패턴(높이·막대 비율은 그대로). 시간은 X축 아래, 글꼴은 워크아웃 요약과 같은 보통 굵기 */
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner):has(.segmented-workout-graph) { box-sizing: border-box; padding: 4px 4px 18px; background: #f9fafb; border-radius: 6px; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph { background: transparent; border-radius: 0; overflow: visible; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bars { padding: 0; border-bottom: 1px solid #94a3b8; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bar { border-radius: 0; min-width: 1px; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bars--exact > .segmented-workout-graph__bar { min-width: 0; box-shadow: inset -1px 0 0 #f9fafb; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bar--zone-1 { background: #94a3b8; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bar--zone-2 { background: #22c55e; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bar--zone-3 { background: #eab308; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__bar--zone-4 { background: #f97316; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph :is(.segmented-workout-graph__bar--zone-5, .segmented-workout-graph__bar--zone-6, .segmented-workout-graph__bar--zone-7) { background: #ef4444; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__ftp-line { border-top: 1px dashed rgba(51, 65, 85, .55); }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__dur { top: calc(100% + 4px); transform: translateX(-50%); color: #4b5563; font-family: ui-monospace, Menlo, monospace; font-size: 10px; font-weight: 400; text-shadow: none; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__actual-overlay path { stroke: #334155; stroke-width: 1.5px; filter: none; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__actual-dot { fill: #334155; stroke: none; }
+.schedule-detail-graph-inner:not(#scheduleDetailGraphInner) .segmented-workout-graph__actual-label { background: #fff; border: 1px solid #e5e7eb; color: #1f2937; font-family: ui-monospace, Menlo, monospace; font-weight: 400; padding: 2px 3px; border-radius: 4px; }
