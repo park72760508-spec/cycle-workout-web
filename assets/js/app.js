@@ -17086,7 +17086,7 @@ function updateTrainingReadyScreenWithWorkout(workout) {
             var hwFlow = typeof window.buildWorkoutFlowSummary === 'function' ? window.buildWorkoutFlowSummary(workout, 0) : '';
             wrap.innerHTML = '<div class="hv2-wk__card"><div class="hv2-wk__title">' + escapeHtml(String(workout.title || '제목 없음')) + '</div>' +
               '<div class="hv2-wk__meta"><span>' + escapeHtml((hwCat && hwCat !== '기타' ? hwCat + ' · ' : '') + hwMin + '분 · TSS ' + (Number(estimateWorkoutTSS(workout)) || 0)) + '</span>' + (typeof window.stelvioWorkoutDifficultyHtml === 'function' ? window.stelvioWorkoutDifficultyHtml(workout) : '') + '</div>' +
-              '<div class="hv2-wk__bars">' + window.stelvioWorkoutBarsHtml(workout) + '</div>' +
+              '<div class="workout-card__graph"></div>' +
               (hwFlow ? '<div class="hv2-wk__flow">' + escapeHtml(hwFlow) + '</div>' : '') + '</div>';
           } else {
             wrap.innerHTML = renderWorkoutCard(workout, {}, {}, '2');
@@ -17114,7 +17114,7 @@ function updateTrainingReadyScreenWithWorkout(workout) {
             if (graphEl) {
               graphEl.removeAttribute('id');
               try {
-                renderSegmentedWorkoutGraph(graphEl, workout.segments, { maxHeight: 100 });
+                renderSegmentedWorkoutGraph(graphEl, workout.segments, { maxHeight: 100, ftpLinePercent: 100 / 1.4 });
               } catch (error) {
                 console.error('[Training Ready] renderSegmentedWorkoutGraph 실행 오류:', error);
               }

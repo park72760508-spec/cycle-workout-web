@@ -7872,7 +7872,7 @@ function renderSegmentedWorkoutGraph(container, segments, options) {
     bars.forEach((b) => {
       const cx = ((acc + b.flexGrow / 2) / totalFlexGrow) * pxW;
       acc += b.flexGrow;
-      if (b.durText) durItems.push({ b, cx, w: measureSegmentedGraphLabelWidthPx(b.durText) - 8 });
+      if (b.durText) durItems.push({ b, cx, w: b.durText.length * 6 + 6 }); // 고정폭 10px 글꼴의 알약 폭
     });
     const durShow = pickNonOverlappingLabels(durItems, 4, 0, pxW);
     durItems.forEach((it, i) => { it.b.showDur = durShow[i]; });

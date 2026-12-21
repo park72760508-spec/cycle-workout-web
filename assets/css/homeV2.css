@@ -362,7 +362,6 @@ body:has(#runTrainingJournalScreen.active) #stravaSyncModal .stelvio-purple-btn 
 .hv2-wk__card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; text-align: left; position: relative; }
 .hv2-wk__title { padding-right: 36px; font-weight: 700; color: #111827; font-size: 15px; }
 .hv2-wk__meta { font-size: 12px; color: #6b7280; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hv2-wk__bars { display: flex; align-items: flex-end; gap: 1px; height: 56px; background: #f9fafb; border-radius: 6px; padding: 4px; margin: 8px 0 6px; }
 .hv2-wk__flow { font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: #4b5563; word-break: break-word; }
 /* 오버레이일 때 바탕은 흰 카드 창 */
 #trainingReadyScreen.hv2-ov.active > .connection-main-container { background: #f4f7fb !important; border-radius: 20px; padding: 8px 4px !important; }
@@ -490,18 +489,19 @@ body:has(.screen.hv2-ov.active) #homeV2Screen.active { z-index: 999 !important; 
 /* 펼친 상태(접기)는 세로선을 빼서 − */
 .hv2__more.hv2__plus[aria-label="접기"], .hv2__run .hv2__more.hv2__plus[aria-label="접기"] { background-size: 14px 2px, 0 0; }
 
-/* 워크아웃 화면 카드 그래프: 나의 훈련 목록 그래프와 같은 패턴(연회색 바탕·평평한 막대·1px 간격·5색) */
-#workoutScreen .workout-card__graph { margin: 4px 12px; padding: 6px 4px 4px; min-height: 0; background: #f9fafb; border-radius: 8px; }
-#workoutScreen .workout-card__graph .segmented-workout-graph { background: transparent; border-radius: 0; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bars { padding: 0; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bar { border-radius: 0; min-width: 1px; min-height: 8%; flex-shrink: 1; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bar--zone-1 { background: #94a3b8; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bar--zone-2 { background: #22c55e; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bar--zone-3 { background: #eab308; }
-#workoutScreen .workout-card__graph .segmented-workout-graph__bar--zone-4 { background: #f97316; }
-#workoutScreen .workout-card__graph :is(.segmented-workout-graph__bar--zone-5, .segmented-workout-graph__bar--zone-6, .segmented-workout-graph__bar--zone-7) { background: #ef4444; }
-/* FTP 선: 진회색 점선 + 오른쪽 끝 이름표 */
-#workoutScreen .workout-card__graph .segmented-workout-graph__ftp-line { border-top: 1px dashed rgba(51, 65, 85, .55); }
-#workoutScreen .workout-card__graph .segmented-workout-graph__ftp-line::after { content: 'FTP'; position: absolute; right: 0; bottom: 2px; padding: 2px 4px; border-radius: 4px; background: #334155; color: #fff; font-size: 9px; font-weight: 800; line-height: 1; }
-/* 구간 시간: 막대 윗부분의 흰 알약 */
-#workoutScreen .workout-card__graph .segmented-workout-graph__dur { top: 3px; transform: translateX(-50%); padding: 2px 3px; border-radius: 999px; background: rgba(255, 255, 255, .94); color: #1e293b; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: none; }
+/* 워크아웃 화면·훈련 준비 그래프: 나의 훈련 목록 그래프와 같은 크기·패턴(높이 36, 안쪽 4, 1px 간격, 5색) */
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph { box-sizing: border-box; height: 36px; min-height: 0; flex: none; margin: 8px 12px 6px; padding: 4px; background: #f9fafb; border-radius: 6px; }
+#trainingReadyScreen .hv2-wk__card .workout-card__graph { margin-left: 0; margin-right: 0; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph { height: 100%; min-height: 0; background: transparent; border-radius: 0; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bars { padding: 0; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bar { border-radius: 0; min-width: 1px; min-height: 8%; flex-shrink: 1; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bar--zone-1 { background: #94a3b8; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bar--zone-2 { background: #22c55e; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bar--zone-3 { background: #eab308; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__bar--zone-4 { background: #f97316; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph :is(.segmented-workout-graph__bar--zone-5, .segmented-workout-graph__bar--zone-6, .segmented-workout-graph__bar--zone-7) { background: #ef4444; }
+/* FTP 선: 진회색 점선(이름표 없음) */
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__ftp-line { border-top: 1px dashed rgba(51, 65, 85, .55); }
+/* 구간 시간: 막대 윗부분의 흰 알약, 글꼴은 워크아웃 요약과 같음 */
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__dur { top: 1px; transform: translateX(-50%); padding: 1px 2px; border-radius: 999px; background: rgba(255, 255, 255, .94); color: #4b5563; font-family: ui-monospace, Menlo, monospace; font-size: 10px; font-weight: 700; text-shadow: none; }
+:is(#workoutScreen, #trainingReadyScreen) .workout-card__graph .segmented-workout-graph__cadence-value { font-size: 8px; }
