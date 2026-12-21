@@ -372,7 +372,7 @@
     // 관리자에게만: 구독(워크아웃·계획 아래), 접속 통계
     if (kind === 'me' && isAdmin()) s = [s[0], s[1].slice(0, 2).concat([['subscribe', '구독 (관리자)']], s[1].slice(2, 3), [['access', '접속 통계 (관리자)']], s[1].slice(3))];
     el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="' + s[0] + '"><h2>' + s[0] + '</h2>' + s[1].map(function (i) { return '<button type="button" class="item" data-hv="' + i[0] + '">' + (i[2] || MYICO[i[0]] ? '<i class="hv2__sico">' + ic(i[2] || MYICO[i[0]]) + '</i>' : '') + esc(i[1]) + '</button>'; }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
-    el.classList.add('is-open');
+    el.classList.remove('is-closing'); clearTimeout(sheetTimer); el.classList.add('is-open');
   }
   function openIndoorSheet() {
     var el = $('homeV2Sheet'); if (!el) return;
@@ -380,7 +380,7 @@
     el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="인도어 훈련"><h2>인도어 훈련</h2><nav class="hv2__quick hv2__quick--sheet" aria-label="인도어 훈련 메뉴">' +
       T.map(function (t) { return '<button type="button" data-hv="' + t[0] + '"><i>' + ic(t[2]) + '</i>' + t[1] + '</button>'; }).join('') +
       '</nav><button type="button" class="close" data-hv="close">닫기</button></div>';
-    el.classList.add('is-open');
+    el.classList.remove('is-closing'); clearTimeout(sheetTimer); el.classList.add('is-open');
   }
   /** 하단 메뉴(클럽·라운지) 화면을 아래에서 밀어 올린다. 끝날 때까지만 뒤에 홈 2 를 남긴다. */
   function rise(id) {
@@ -394,7 +394,28 @@
     el.addEventListener('animationend', done);
     el.classList.add('hv2-rise'); document.body.classList.add('hv2-rising');
   }
-  function closeSheet() { var el = $('homeV2Sheet'); if (el) el.classList.remove('is-open'); }
+  var sheetTimer = 0;
+  /** animate=true 는 사용자가 닫을 때: 아래로 내려간 뒤 숨긴다. 다른 화면으로 넘어갈 때는 바로 숨김 */
+  function closeSheet(animate) {
+    var el = $('homeV2Sheet'); if (!el) return;
+    clearTimeout(sheetTimer);
+    var end = function () { el.classList.remove('is-open', 'is-closing'); };
+    if (animate && el.classList.contains('is-open')) { el.classList.add('is-closing'); sheetTimer = setTimeout(end, 260); } else end();
+  }
+
+  /** 클럽·라운지에서 홈으로 갈 때: 화면을 먼저 아래로 내려보낸 뒤 이동한다(클럽 화면은 떠나는 순간 내용이 지워져 이동 후에는 못 내림). */
+  var HOMES = { sportCategoryScreen: 1, basecampScreen: 1, runBasecampScreen: 1, homeV2Screen: 1 };
+  var sinkStop = null, sinking = false; // 내려가는 중이면 취소 함수 / 내려간 뒤 실제 이동 중(겹겹이 감싼 showScreen 이 다시 내리지 않게)
+  function sink(go) {
+    var el = document.querySelector('#openRidingRoomScreen.active, #communityHubScreen.active'); if (!el) return false;
+    var timer = setTimeout(function () { sinkStop(); sinking = true; try { go(); } finally { sinking = false; } }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+    sinkStop = function () {
+      clearTimeout(timer); sinkStop = null;
+      el.classList.remove('hv2-sink'); document.body.classList.remove('hv2-rising');
+    };
+    el.classList.add('hv2-sink'); document.body.classList.add('hv2-rising');
+    return true;
+  }
 
   /** 아웃도어 지도를 열고, 지도가 준비되면 지하철/버스 노선 목록을 띄운다 */
   function openTransit(fn) {
@@ -436,7 +457,7 @@
       el.innerHTML = '<div class="hv2__panel" role="dialog" aria-label="알림"><h2>알림</h2>' + l.map(function (i) {
         return '<button type="button" class="item hv2__noti" data-hv="' + i.k + '"><span>' + esc(i.t) + '</span><b>' + i.n + '</b></button>';
       }).join('') + '<button type="button" class="close" data-hv="close">닫기</button></div>';
-      el.classList.add('is-open');
+      el.classList.remove('is-closing'); clearTimeout(sheetTimer); el.classList.add('is-open');
     },
     ndeal: function () { call('navigateToMarketMyPage'); },
     nalert: function () { call('marketAlertKeywordSettingsGoBack'); },
@@ -473,10 +494,10 @@
       var k = b.dataset.hv;
       if (k === 'tab-start' || k === 'tab-me') { openSheet(k === 'tab-start' ? 'start' : 'me'); return; }
       if (k === 'tab-home') { var sc = $('homeV2Body'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      closeSheet();
+      closeSheet(k === 'close');
       if (actions[k]) actions[k](b);
     });
-    $('homeV2Sheet').addEventListener('click', function (e) { if (e.target === this) closeSheet(); });
+    $('homeV2Sheet').addEventListener('click', function (e) { if (e.target === this) closeSheet(true); });
   }
 
   function onShow() {
@@ -493,7 +514,7 @@
   function ovClear() { if (ovId) { var e = $(ovId); if (e) e.classList.remove('hv2-ov'); } ovId = ''; ovArmed = false; ovSolo = false; ovSheet = false; }
   function wrapFn(cur) {
     if (typeof cur !== 'function' || cur.__homeV2) return cur;
-    var w = function (id, skip) {
+    var route = function (id, skip) {
       var backToSheet = false;
       if (on()) {
         // 인도어 훈련 종료·뒤로가기는 예전 인도어 화면 대신 홈 2 로
@@ -524,6 +545,12 @@
         return r;
       }
       return cur.apply(this, arguments);
+    };
+    var w = function (id) {
+      if (sinkStop) sinkStop(); // 내려가는 중에 다른 이동이 오면 그쪽이 우선
+      var self = this, args = arguments;
+      if (!sinking && on() && HOMES[id] && sink(function () { route.apply(self, args); })) return;
+      return route.apply(this, args);
     };
     w.__homeV2 = true; return w;
   }

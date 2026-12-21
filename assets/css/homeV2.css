@@ -515,3 +515,10 @@ body:has(.screen.hv2-ov.active) #homeV2Screen.active { z-index: 999 !important; 
 .screen.hv2-rise.active { position: relative; z-index: 1001; animation: hv2-rise .36s cubic-bezier(.22, .8, .24, 1); }
 body.hv2-rising #homeV2Screen:not(.active) { display: flex !important; flex-direction: column; position: fixed; inset: 0; z-index: 1; overflow: hidden; opacity: 1 !important; visibility: visible !important; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .hv2__sheet.is-open, .hv2__sheet.is-open > .hv2__panel, .screen.hv2-rise.active { animation-duration: 1ms; } }
+
+/* 닫을 때는 아래로 내려간다 */
+@keyframes hv2-sink { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.hv2__sheet.is-closing { animation: none; background-color: transparent; transition: background-color .26s ease-in; }
+.hv2__sheet.is-closing > .hv2__panel { animation: hv2-sink .26s cubic-bezier(.4, 0, .9, .4) forwards; }
+.screen.hv2-sink.active { position: relative; z-index: 1001; pointer-events: none; animation: hv2-sink .3s cubic-bezier(.4, 0, .8, .4) forwards; }
+@media (prefers-reduced-motion: reduce) { .hv2__sheet.is-closing > .hv2__panel, .screen.hv2-sink.active { animation-duration: 1ms; } }
