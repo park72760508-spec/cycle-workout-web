@@ -587,10 +587,14 @@
   /* ---------------- 8) 결과 화면 ---------------- */
   var COLORS = ['#3b82f6', '#10b981', '#f59e0b'];
   function barsHtml(wk) {
+    // 구간 목표가 "88~92"(ftp_pctz)·dual·케이던스 형식일 수 있어 Number() 로는 NaN 이 된다 → 워크아웃 화면·훈련 준비 그래프와 같은 해석 함수를 쓴다
+    var hFn = w.getSegmentFtpPercentForBarHeight, zFn = w.getSegmentZoneFromFtpPercent;
+    var ZC = ['#94a3b8', '#94a3b8', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ef4444', '#ef4444'];
     return (wk.segments || []).map(function (s) {
-      var v = Number(s.ramp_to_value) || Number(s.target_value) || 50;
-      var h = Math.max(8, Math.min(100, Math.round((v / 140) * 100)));
-      var c = s.target_value >= 106 ? '#ef4444' : s.target_value >= 91 ? '#f97316' : s.target_value >= 76 ? '#eab308' : s.target_value >= 56 ? '#22c55e' : '#94a3b8';
+      var tv = parseFloat(String(s.target_value));
+      var v = typeof hFn === 'function' ? (Number(s.ramp_to_value) || Number(hFn(s))) : (Number(s.ramp_to_value) || tv || 50);
+      var h = Math.max(8, Math.min(100, Math.round(((v || 0) / 140) * 100)));
+      var c = typeof zFn === 'function' ? ZC[zFn(s)] || ZC[1] : tv >= 106 ? '#ef4444' : tv >= 91 ? '#f97316' : tv >= 76 ? '#eab308' : tv >= 56 ? '#22c55e' : '#94a3b8';
       return '<div style="flex:' + s.duration_sec + ';height:' + h + '%;background:' + c + ';min-width:1px;"></div>';
     }).join('');
   }
