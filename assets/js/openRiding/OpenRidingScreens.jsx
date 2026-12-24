@@ -13591,6 +13591,7 @@ function OpenRidingDetail(props) {
     <div
       className={
         'open-riding-detail-content-root max-w-lg mx-auto w-full relative z-0 ' +
+        (isRunDetail ? 'open-riding-detail--run ' : '') +
         (isHost && !isCancelled ? 'open-riding-detail-content-root--host' : 'open-riding-detail-content-root--guest')
       }
     >
