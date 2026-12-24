@@ -80,3 +80,11 @@
 #openRidingRoomScreen .open-riding-detail-content-root :is([class*="hover:text-[#5b21b6]"]):hover { color: var(--hv-ink) !important; }
 #openRidingRoomScreen .open-riding-detail--run :is([class*="bg-emerald-600"], [class*="bg-emerald-500"]) { background-color: var(--hv-a) !important; }
 #openRidingRoomScreen .open-riding-detail--run [class*="border-t-emerald"] { border-top-color: var(--hv-a) !important; }
+/* 상세 정보 패널(세션명·일시·참석자 등 표) — 보라 테두리·그라데이션·라벨을 홈2 톤으로 */
+#openRidingRoomScreen .open-riding-detail-stat-panel { border-color: var(--hv-line); background: var(--hv-tint); background-image: none; box-shadow: none; }
+#openRidingRoomScreen .open-riding-detail-stat-row, #openRidingRoomScreen .open-riding-detail-invite-fold--block { border-bottom-color: var(--hv-line); }
+#openRidingRoomScreen .open-riding-detail-stat-label, #openRidingRoomScreen .open-riding-detail-invite-fold .open-riding-detail-stat-row--invite .open-riding-detail-stat-label, #openRidingRoomScreen .open-riding-departure-weather-hour { color: var(--hv-ink); }
+#openRidingRoomScreen .open-riding-level-participation-hint { border-top-color: var(--hv-line); }
+#openRidingRoomScreen .open-riding-detail-content-root [style*="#ede9fe"], #openRidingRoomScreen .open-riding-detail-content-root [style*="rgb(237, 233, 254)"] { background: var(--hv-tint) !important; border-color: var(--hv-a) !important; color: var(--hv-ink) !important; }
+#openRidingRoomScreen .open-riding-detail-content-root [style*="#a78bfa" i], #openRidingRoomScreen .open-riding-detail-content-root [style*="#ddd6fe" i], #openRidingRoomScreen .open-riding-detail-content-root [style*="rgb(167, 139, 250)"], #openRidingRoomScreen .open-riding-detail-content-root [style*="rgb(221, 214, 254)"] { border-color: var(--hv-line) !important; }
+#openRidingRoomScreen .open-riding-detail-content-root svg [stroke="#7c3aed"] { stroke: var(--hv-a); }

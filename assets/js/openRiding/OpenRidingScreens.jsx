@@ -3294,7 +3294,7 @@ function OpenRidingGpxCoursePanel(props) {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(map);
         var poly = L.polyline(latlngsDraw, {
-          color: '#7c3aed',
+          color: (document.querySelector('#openRidingRoomScreen .open-riding-detail--run') ? '#e8590c' : '#1f6bff'),
           weight: 4,
           opacity: 0.92,
           smoothFactor: lowPower ? 2 : 1
@@ -3335,7 +3335,7 @@ function OpenRidingGpxCoursePanel(props) {
         map = new K.Map(el, { center: path[0], level: 7, draggable: false, scrollwheel: false });
         map.setZoomable(false);
         new K.Polyline({ map: map, path: path, strokeWeight: 8, strokeColor: '#ffffff', strokeOpacity: 0.95, zIndex: 1 });
-        new K.Polyline({ map: map, path: path, strokeWeight: 4, strokeColor: '#7c3aed', strokeOpacity: 0.95, zIndex: 2 });
+        new K.Polyline({ map: map, path: path, strokeWeight: 4, strokeColor: (document.querySelector('#openRidingRoomScreen .open-riding-detail--run') ? '#e8590c' : '#1f6bff'), strokeOpacity: 0.95, zIndex: 2 });
         var dot = function (pos, color) {
           var d = document.createElement('i');
           d.style.cssText = 'display:block;width:14px;height:14px;border-radius:50%;background:' + color + ';border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)';
@@ -3541,8 +3541,8 @@ function OpenRidingGpxCoursePanel(props) {
               {
                 label: '고도',
                 data: pts,
-                borderColor: '#7c3aed',
-                backgroundColor: 'rgba(124, 58, 237, 0.22)',
+                borderColor: (document.querySelector('#openRidingRoomScreen .open-riding-detail--run') ? '#e8590c' : '#1f6bff'),
+                backgroundColor: (document.querySelector('#openRidingRoomScreen .open-riding-detail--run') ? 'rgba(232, 89, 12, 0.22)' : 'rgba(31, 107, 255, 0.22)'),
                 fill: true,
                 tension: lowPowerCh ? 0.2 : 0.25,
                 pointRadius: 0,
