@@ -4962,7 +4962,7 @@
         <div class="launch-notice-modal__footer-row">
           <label class="launch-notice-modal__dismiss-label">
             <input type="checkbox" id="launchNoticeDismissToday" />
-            1주일 동안 보지 않기
+            하루 동안 보지 않기
           </label>
           <button type="button" class="launch-notice-modal__footer-close" onclick="if(typeof closeLaunchNoticeModal==='function')closeLaunchNoticeModal(document.getElementById('launchNoticeDismissToday')&&document.getElementById('launchNoticeDismissToday').checked);">닫기</button>
         </div>
@@ -4990,13 +4990,15 @@
       /* 2026-10-05: "오늘 하루" → "1주일 동안 보지 않기" — 숨김 만료 시각(지금 + 7일)을 저장 */
       /* 2026-10-15: 친구 초대 이벤트 추가 — 이전에 '1주일 동안 보지 않기'한 사용자에게도 새 공지를 1회 보이도록 키 갱신 */
       var LS_DISMISS_UNTIL_KEY = 'stelvioLaunchNoticeDismissUntil_v2';
-      var DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+      var DISMISS_MS = 24 * 60 * 60 * 1000; // 2026-12-25: 1주일 → 하루
+      /* 예전(7일)로 저장된 만료 시각은 하루를 넘으면 무효 처리 */
+      function capUntil(u) { return u > Date.now() + DISMISS_MS ? 0 : u; }
 
       function isDismissedToday() {
         try {
-          var until = Number(localStorage.getItem(LS_DISMISS_UNTIL_KEY) || 0);
+          var until = capUntil(Number(localStorage.getItem(LS_DISMISS_UNTIL_KEY) || 0));
           if (until > Date.now()) return true;
-          if (cookieDismissUntil() > Date.now()) return true;
+          if (capUntil(cookieDismissUntil()) > Date.now()) return true;
           return false; // 이전 공지의 '오늘 하루' 숨김은 새 공지에 적용하지 않음
         } catch (e) { return false; }
       }
@@ -5053,7 +5055,7 @@
       function readServerDismissUntil(uid) {
         return window.firestore.collection('users').doc(uid).get().then(function (snap) {
           var d = snap && snap.exists ? (snap.data() || {}) : {};
-          return Number(d.launchNoticeDismissUntil2) || 0;
+          return capUntil(Number(d.launchNoticeDismissUntil2) || 0);
         });
       }
 
@@ -5219,7 +5221,7 @@
       window.closeLaunchNoticeModal = function (dontShowToday) {
         var modal = document.getElementById('launchNoticeModal');
         if (!modal) return;
-        // ×·바깥 영역·[닫기] 어느 쪽으로 닫아도 "1주일 동안 보지 않기" 체크 상태를 반영
+        // ×·바깥 영역·[닫기] 어느 쪽으로 닫아도 "하루 동안 보지 않기" 체크 상태를 반영
         var cb = document.getElementById('launchNoticeDismissToday');
         if (dontShowToday === true || (cb && cb.checked)) setDismissedToday();
         modal.classList.remove('launch-notice-modal--visible');
