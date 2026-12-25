@@ -446,6 +446,7 @@ function sizeLabel(v) {
 
 function tsToDate(ts) {
   if (ts && typeof ts.toDate === 'function') return ts.toDate();
+  if (typeof ts === 'string') { const d = new Date(ts); return isNaN(d) ? null : d; } // Supabase 시각
   return null;
 }
 
@@ -1214,6 +1215,240 @@ export function clearPendingReferralCode() {
   } catch (e) {}
 }
 
+
+/* ===== 중고랜드 "내 물건 등록하고 선물받기" (2026-12-25) — Supabase RPC(fn_market_gift_*) =====
+   5개 등록 → 기념 양말 1개 신청 가능, 10개 등록 → 2개. 계정당 1건, 발송 전까지 수정·취소. 사이즈 재고 집계는 하지 않는다. */
+export const MARKET_GIFT_GOAL = 5;
+export const MARKET_GIFT_MAX = 10;
+
+async function marketRpc(fn, args) {
+  const svc = await import('/assets/js/market/marketService.js?v=20261212status');
+  const supabase = await svc.ensureMarketSupabaseSession();
+  const { data, error } = await supabase.rpc(fn, args || {});
+  if (error) throw error;
+  return data;
+}
+
+/** 내 등록 수·신청 내역 — 로그인 전/오류면 null */
+export async function getMyMarketGiftStatus() {
+  try {
+    const d = await marketRpc('fn_market_gift_status');
+    const req = d && d.request ? d.request : null;
+    const count = Number(d && d.count) || 0;
+    return {
+      count,
+      goal: MARKET_GIFT_GOAL,
+      max: MARKET_GIFT_MAX,
+      qty: Math.min(2, Math.floor(count / MARKET_GIFT_GOAL)),
+      done: count >= MARKET_GIFT_GOAL,
+      request: req,
+      applied: !!req,
+      shipped: !!req && req.status === 'SHIPPED'
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function marketReqView(r) {
+  return { name: r.name, phone: r.phone, zipCode: r.zip_code, address1: r.address1, address2: r.address2, size: r.size,
+    status: r.status, createdAt: r.created_at, updatedAt: r.updated_at, shippedAt: r.shipped_at };
+}
+
+function marketGiftErr(e) {
+  return (e && e.message ? String(e.message) : '').replace(/^.*?:\s*/, '') || '잠시 후 다시 시도해 주세요.';
+}
+
+export async function openMarketGiftModal(opts) {
+  opts = opts || {};
+  const st = await getMyMarketGiftStatus();
+  if (!st) return toast('신청 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+  if (st.request) return showMarketGiftDetail(st, opts);
+  if (!st.done && !opts.test) return toast('물건을 ' + st.goal + '개 이상 등록하면 신청할 수 있습니다. (현재 ' + st.count + '개)', 'info');
+  showMarketGiftForm(st, null, opts);
+}
+
+function showMarketGiftDetail(st, opts) {
+  const req = st.request;
+  const editable = req.status === 'REQUESTED';
+  const m = showGiftModal(
+    '<h3 class="stelvio-gift-modal__title" id="stelvioGiftTitle">기념품 신청 내역</h3>' +
+    '<p class="stelvio-gift-modal__desc">STELVIO 기념 양말 ' + req.qty + '개 신청이 접수되었습니다. 계정당 1건만 신청할 수 있습니다.' +
+    (editable && st.qty > req.qty ? ' 등록 ' + MARKET_GIFT_MAX + '개를 달성했습니다. [수정]을 누르면 2개로 변경됩니다.' : '') + '</p>' +
+    giftSummaryHtml(marketReqView(req)) +
+    '<p class="stelvio-gift-modal__note">배송비 수신자 부담' +
+    (editable ? ' · 발송 전까지 수정하거나 신청을 취소할 수 있습니다.' : ' · 배송 처리되어 수정·취소할 수 없습니다.') + '</p>' +
+    '<div class="stelvio-gift-modal__actions">' +
+    (editable ? '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--danger" data-gift-cancel>신청 취소</button>' +
+      '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--outline" data-gift-edit>수정</button>' : '') +
+    '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--primary" data-gift-close>확인</button></div>'
+  );
+  const editBtn = m.querySelector('[data-gift-edit]');
+  if (editBtn) editBtn.addEventListener('click', () => showMarketGiftForm(st, req, opts));
+  const cancelBtn = m.querySelector('[data-gift-cancel]');
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', async () => {
+      if (!window.confirm('기념품 신청을 취소할까요?')) return;
+      cancelBtn.disabled = true;
+      try {
+        await marketRpc('fn_market_gift_cancel');
+        closeGiftModal();
+        toast('기념품 신청을 취소했습니다.', 'success');
+        if (typeof opts.onChange === 'function') opts.onChange();
+      } catch (e) {
+        cancelBtn.disabled = false;
+        toast('신청 취소에 실패했습니다. ' + marketGiftErr(e), 'error');
+      }
+    });
+  }
+}
+
+function showMarketGiftForm(st, prev, opts) {
+  const isEdit = !!prev;
+  let me = null;
+  try { me = window.currentUser || JSON.parse(localStorage.getItem('currentUser') || 'null'); } catch (e) {}
+  const v = prev
+    ? marketReqView(prev)
+    : { name: (me && me.name) || '', phone: formatPhone((me && me.contact) || ''), zipCode: '', address1: '', address2: '', size: '' };
+  const qty = Math.max(st.qty, prev ? prev.qty : 1);
+  const m = showGiftModal(
+    '<h3 class="stelvio-gift-modal__title" id="stelvioGiftTitle">' + (isEdit ? '기념품 신청 수정' : '기념품 신청') + '</h3>' +
+    '<p class="stelvio-gift-modal__desc">STELVIO 기념 양말 ' + qty + '개를 보내 드립니다. 받으실 정보를 정확히 입력해 주세요.</p>' +
+    '<form class="stelvio-gift-form" novalidate>' +
+    '  <label class="stelvio-gift-label">성명<input type="text" class="stelvio-gift-input" name="name" maxlength="30" autocomplete="name" value="' + esc(v.name) + '" /></label>' +
+    '  <label class="stelvio-gift-label">연락처<input type="tel" class="stelvio-gift-input" name="phone" maxlength="13" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" value="' + esc(v.phone) + '" /></label>' +
+    '  <div class="stelvio-gift-label">주소<div class="stelvio-gift-zip-row">' +
+    '      <input type="text" class="stelvio-gift-input" name="zipCode" placeholder="우편번호" readonly value="' + esc(v.zipCode) + '" />' +
+    '      <button type="button" class="stelvio-gift-btn stelvio-gift-btn--outline" data-gift-zip>주소 검색</button></div>' +
+    '    <input type="text" class="stelvio-gift-input" name="address1" placeholder="주소" readonly value="' + esc(v.address1) + '" />' +
+    '    <input type="text" class="stelvio-gift-input" name="address2" maxlength="100" placeholder="상세주소" value="' + esc(v.address2) + '" /></div>' +
+    '  <div class="stelvio-gift-label">사이즈<div class="stelvio-gift-sizes">' +
+    GIFT_SIZES.map((sz) =>
+      '<label class="stelvio-gift-size"><input type="radio" name="size" value="' + sz.value + '"' + (v.size === sz.value ? ' checked' : '') + ' />' +
+      '<span><b>' + sz.label + '</b><small>' + sz.range + '</small></span></label>').join('') +
+    '</div></div>' +
+    '  <p class="stelvio-gift-modal__note">배송비 수신자 부담 · 기념품은 계정당 1건만 신청할 수 있으며, 발송 전까지 수정·취소할 수 있습니다.</p>' +
+    '  <div class="stelvio-gift-modal__actions">' +
+    '    <button type="button" class="stelvio-gift-btn stelvio-gift-btn--ghost" data-gift-back>취소</button>' +
+    '    <button type="submit" class="stelvio-gift-btn stelvio-gift-btn--primary">' + (isEdit ? '수정하기' : '신청하기') + '</button></div>' +
+    '</form>'
+  );
+  const form = m.querySelector('form');
+  const f = (n) => form.elements[n];
+  m.querySelector('[data-gift-back]').addEventListener('click', () => (isEdit ? showMarketGiftDetail(st, opts) : closeGiftModal()));
+  f('phone').addEventListener('input', () => { f('phone').value = formatPhone(f('phone').value); });
+  m.querySelector('[data-gift-zip]').addEventListener('click', () => {
+    openDaumPostcode((r) => { f('zipCode').value = r.zonecode; f('address1').value = r.address; f('address2').value = ''; f('address2').focus(); });
+  });
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const a = { name: f('name').value.trim(), phone: formatPhone(f('phone').value), zip: f('zipCode').value.trim(),
+      a1: f('address1').value.trim(), a2: f('address2').value.trim() };
+    const sizeEl = form.querySelector('input[name="size"]:checked');
+    if (!a.name) return toast('성명을 입력해 주세요.', 'error');
+    if (!/^\d{2,3}-\d{3,4}-\d{4}$/.test(a.phone)) return toast('연락처를 정확히 입력해 주세요.', 'error');
+    if (!a.zip || !a.a1) return toast('주소 검색으로 받으실 주소를 입력해 주세요.', 'error');
+    if (!a.a2) return toast('상세주소를 입력해 주세요.', 'error');
+    if (!sizeEl) return toast('사이즈를 선택해 주세요.', 'error');
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      await marketRpc('fn_market_gift_apply', { p_name: a.name, p_phone: a.phone, p_zip: a.zip, p_address1: a.a1, p_address2: a.a2, p_size: sizeEl.value, p_test: !!opts.test });
+      closeGiftModal();
+      toast(isEdit ? '기념품 신청 정보를 수정했습니다.' : '기념품 신청이 접수되었습니다.', 'success');
+      if (typeof opts.onChange === 'function') opts.onChange();
+    } catch (e) {
+      btn.disabled = false;
+      toast((isEdit ? '수정' : '신청') + '에 실패했습니다. ' + marketGiftErr(e), 'error');
+    }
+  });
+}
+
+/* ----- 관리자: 마이 화면 '중고랜드 실적' 탭 ----- */
+let adminMarketRows = [];
+export async function renderAdminMarketGift(container, opts) {
+  if (!container) return;
+  opts = opts || {};
+  if (!adminMarketRows.length || opts.reload) {
+    container.innerHTML = '<div class="stelvio-gift-admin"><p class="stelvio-gift-admin__empty">중고랜드 실적을 불러오는 중…</p></div>';
+    try {
+      adminMarketRows = (await marketRpc('fn_admin_market_gift_list')) || [];
+    } catch (e) {
+      container.innerHTML = '<div class="stelvio-gift-admin"><p class="stelvio-gift-admin__empty">실적을 불러오지 못했습니다. (' + esc(marketGiftErr(e)) + ')</p></div>';
+      return;
+    }
+  }
+  const nameQ = String(opts.name || '').trim();
+  const digits = String(opts.contact || '').replace(/\D/g, '');
+  const rows = adminMarketRows.filter((r) =>
+    (!nameQ || String(r.name || '').includes(nameQ) || String((r.request && r.request.name) || '').includes(nameQ)) &&
+    (!digits || String(r.contact || '').replace(/\D/g, '').includes(digits)));
+  const reqs = adminMarketRows.filter((r) => r.request);
+  const total = adminMarketRows.reduce((a, r) => a + (r.item_count || 0), 0);
+  const addrKey = (r) => (r.request ? (r.request.zip_code + r.request.address1 + r.request.address2).replace(/\s/g, '') : '');
+  const dupOf = (k, fn) => !!k && reqs.filter((x) => fn(x) === k).length > 1;
+  let html =
+    '<div class="stelvio-gift-admin"><div class="stelvio-gift-admin__head"><div class="stelvio-gift-admin__stat">' +
+    '등록 회원 <b>' + adminMarketRows.filter((r) => r.item_count > 0).length + '</b>명 · 등록 물건 <b>' + total + '</b>개 · ' +
+    MARKET_GIFT_GOAL + '개 달성 <b>' + adminMarketRows.filter((r) => r.item_count >= MARKET_GIFT_GOAL).length + '</b>명 · 신청 <b>' + reqs.length +
+    '</b>건 (양말 ' + reqs.reduce((a, r) => a + (r.request.qty || 0), 0) + '개)</div>' +
+    '<div class="stelvio-gift-admin__btns">' +
+    '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--ghost" data-mg-test title="관리자 본인 계정으로 신청 화면 테스트(등록 수 조건 생략)">신청 테스트</button>' +
+    '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--outline" data-mg-reload>새로고침</button>' +
+    '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--primary" data-mg-csv' + (reqs.length ? '' : ' disabled') + '>CSV 다운로드</button></div></div>';
+  if (!rows.length) {
+    html += '<p class="stelvio-gift-admin__empty">' + (nameQ || digits ? '검색 결과가 없습니다.' : '아직 중고랜드 등록 실적이 없습니다.') + '</p>';
+  } else {
+    html += '<div class="stelvio-gift-admin__list">';
+    rows.forEach((r) => {
+      const q = r.request;
+      const shipped = q && q.status === 'SHIPPED';
+      const dupP = q && dupOf(q.phone, (x) => x.request.phone);
+      const dupA = q && dupOf(addrKey(r), addrKey);
+      html +=
+        '<div class="stelvio-gift-row' + (dupP || dupA ? ' is-dup' : '') + (shipped ? ' is-shipped' : '') + '">' +
+        '<div class="stelvio-gift-row__top"><b class="stelvio-gift-row__name">' + esc(r.name) + '</b>' +
+        '<span class="stelvio-gift-row__phone' + (dupP ? ' is-dup' : '') + '">' + esc((q && q.phone) || formatPhone(r.contact || '')) + '</span>' +
+        (q ? '<span class="stelvio-gift-row__size">' + esc(q.size) + ' × ' + q.qty + '</span>' : '') +
+        '<span class="stelvio-gift-row__count' + (r.item_count < MARKET_GIFT_GOAL ? ' is-short' : '') + '" title="등록 물건 수(판매중 ' + r.on_sale + ' · 판매완료 ' + r.sold + ')">' + (shipped ? '🚚 ' : '🛍 ') + r.item_count + '</span></div>' +
+        (q ? '<div class="stelvio-gift-row__addr' + (dupA ? ' is-dup' : '') + '">(' + esc(q.zip_code) + ') ' + esc(q.address1) + ' ' + esc(q.address2) + '</div>' : '') +
+        '<div class="stelvio-gift-row__meta">' + (q ? esc(fmtDateTime(tsToDate(q.created_at))) : '미신청') +
+        (dupP ? ' · <span class="stelvio-gift-dup">연락처 중복</span>' : '') + (dupA ? ' · <span class="stelvio-gift-dup">주소 중복</span>' : '') +
+        (q ? '<label class="stelvio-gift-ship" title="배송 처리하면 사용자는 수정·취소할 수 없습니다"><input type="checkbox" data-mg-ship="' + esc(r.user_id) + '"' + (shipped ? ' checked' : '') + ' /> 배송</label>' : '') +
+        '</div></div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  container.innerHTML = html;
+  const again = () => renderAdminMarketGift(container, Object.assign({}, opts, { reload: true }));
+  container.querySelector('[data-mg-reload]').addEventListener('click', again);
+  container.querySelector('[data-mg-test]').addEventListener('click', () => openMarketGiftModal({ test: true, onChange: again }));
+  container.querySelectorAll('[data-mg-ship]').forEach((cb) => cb.addEventListener('change', async () => {
+    cb.disabled = true;
+    try {
+      await marketRpc('fn_admin_market_gift_ship', { p_user: cb.getAttribute('data-mg-ship'), p_shipped: cb.checked });
+      again();
+    } catch (e) {
+      cb.checked = !cb.checked;
+      cb.disabled = false;
+      toast('배송 처리에 실패했습니다. ' + marketGiftErr(e), 'error');
+    }
+  }));
+  const csvBtn = container.querySelector('[data-mg-csv]');
+  csvBtn.addEventListener('click', () => {
+    const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['성명', '연락처', '우편번호', '주소', '상세주소', '사이즈', '수량', '등록수', '상태', '신청일'].map(cell).join(',')];
+    reqs.forEach((r) => { const q = r.request;
+      lines.push([q.name, q.phone, q.zip_code, q.address1, q.address2, q.size, q.qty, r.item_count, q.status === 'SHIPPED' ? '배송' : '접수', fmtDateTime(tsToDate(q.created_at))].map(cell).join(',')); });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'market_gift_requests.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+
 capturePendingReferral();
 
 window.stelvioReferral = {
@@ -1233,6 +1468,11 @@ window.stelvioReferral = {
   openGiftRequestModal,
   getMyGiftRequest,
   renderAdminGiftRequests,
+  MARKET_GIFT_GOAL,
+  MARKET_GIFT_MAX,
+  getMyMarketGiftStatus,
+  openMarketGiftModal,
+  renderAdminMarketGift,
   pendingReferralCode,
   clearPendingReferralCode
 };

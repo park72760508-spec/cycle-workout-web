@@ -4911,10 +4911,50 @@
           <p class="launch-notice-referral__mycode" id="launchNoticeMyReferralCode" hidden></p>
         </div>
       </div>
+      <!-- 2026-12-25: 중고랜드 내 물건 등록하고 선물받기 이벤트(3/3) -->
+      <div class="launch-notice-modal__body launch-notice-slide launch-notice-slide--referral">
+        <div class="launch-notice-modal__hero">
+          <p class="launch-notice-referral__badge">EVENT</p>
+          <h2 class="launch-notice-modal__title" style="white-space: nowrap; font-size: clamp(16px, 5.4vw, 20px);">중고랜드에 내 물건 등록하고 선물받기</h2>
+        </div>
+        <div class="launch-notice-referral__gift">
+          <img src="assets/img/stelviogift_v2_720.jpg" alt="STELVIO 기념 양말" loading="lazy" decoding="async" />
+          <div class="launch-notice-referral__gift-text">
+            <p class="launch-notice-referral__gift-name">STELVIO 기념 양말</p>
+            <p class="launch-notice-referral__gift-qty">2개 증정 <span class="launch-notice-referral__gift-value">2만원 상당</span></p>
+            <p class="launch-notice-referral__note">배송비 수신자 부담</p>
+            <p class="launch-notice-referral__soldout">기념품 소진시 이벤트 종료(200개)</p>
+            <p class="launch-notice-referral__size-note">재고 소진시 잔여 사이즈 랜덤 발송</p>
+          </div>
+        </div>
+        <button type="button" class="launch-notice-referral__invite launch-notice-referral__invite--top" onclick="if(typeof closeLaunchNoticeModal==='function')closeLaunchNoticeModal(false);setTimeout(function(){if(typeof navigateToMarketForm==='function')navigateToMarketForm();},240);">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          중고랜드 물건등록 하기
+        </button>
+        <div class="launch-notice-modal__features">
+          <div class="launch-notice-feature">
+            <svg class="launch-notice-feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12"></path><path d="M2 7h20v5H2z"></path><path d="M12 22V7"></path></svg>
+            <span class="launch-notice-feature__text"><strong>안전거래 &amp; 직거래</strong><br/>중고랜드 직거래 및 안전거래 가능</span>
+          </div>
+          <div class="launch-notice-feature">
+            <svg class="launch-notice-feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            <span class="launch-notice-feature__text"><strong>내 물건 등록</strong><br/>사용하지 않는 라이딩·러닝 용품 등록</span>
+          </div>
+          <div class="launch-notice-feature">
+            <svg class="launch-notice-feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
+            <span class="launch-notice-feature__text"><strong>목표 달성</strong><br/>5개 등록하면 기념품 신청 · 10개까지 등록 2개 지급</span>
+            <div class="launch-notice-goal" id="launchNoticeMktGoal" hidden>
+              <span class="launch-notice-goal__count"><b id="launchNoticeMktGoalNum">0</b> / 10개</span>
+              <span class="launch-notice-goal__bar" aria-hidden="true"><i id="launchNoticeMktGoalBar"></i></span>
+              <button type="button" class="launch-notice-goal__btn" id="launchNoticeMktGoalBtn" disabled>신청하기</button>
+            </div>
+          </div>
+        </div>
+      </div>
       </div>
       <div class="launch-notice-slider-nav" aria-hidden="false">
         <button type="button" class="launch-notice-slider-arrow" id="launchNoticePrev" aria-label="이전 안내"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <span class="launch-notice-slider-dots" id="launchNoticeDots"><i class="is-active"></i><i></i><span class="launch-notice-page-num" id="launchNoticePageNum" aria-live="polite">1 / 2</span></span>
+        <span class="launch-notice-slider-dots" id="launchNoticeDots"><i class="is-active"></i><i></i><i></i><span class="launch-notice-page-num" id="launchNoticePageNum" aria-live="polite">1 / 3</span></span>
         <button type="button" class="launch-notice-slider-arrow" id="launchNoticeNext" aria-label="다음 안내"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <div class="launch-notice-modal__footer">
@@ -5048,6 +5088,7 @@
           setupLaunchNoticeSlider();
           fillMyReferralCode();
           fillMyReferralGoal();
+          fillMyMarketGiftGoal();
           requestAnimationFrame(function () {
             modal.classList.add('launch-notice-modal--visible');
           });
@@ -5064,6 +5105,7 @@
         setupLaunchNoticeSlider();
         fillMyReferralCode();
         fillMyReferralGoal();
+        fillMyMarketGiftGoal();
         requestAnimationFrame(function () { modal.classList.add('launch-notice-modal--visible'); });
       };
 
@@ -5077,7 +5119,7 @@
         if (!track) return;
         function idx() { return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); }
         /* 2026-10-15: 친구 초대 이벤트(2페이지)를 기본으로 표시 — 팝업이 화면에 배치된 뒤 이동 */
-        var DEFAULT_SLIDE = 1;
+        var DEFAULT_SLIDE = 2; // 신규 이벤트(3/3)부터 보여 준다
         function showDefault() {
           if (!track.clientWidth) return false;
           track.scrollLeft = DEFAULT_SLIDE * track.clientWidth;
@@ -5129,6 +5171,34 @@
               if (!r.done) return;
               window.closeLaunchNoticeModal();
               setTimeout(function () { window.stelvioReferral.openGiftRequestModal(r.uid); }, 240);
+            };
+          }
+          box.hidden = false;
+        }).catch(function () {});
+      }
+      /* 2026-12-25: 중고랜드 등록 수 + 신청하기(5개 달성 시 활성) */
+      function fillMyMarketGiftGoal(tries) {
+        tries = tries || 0;
+        var box = document.getElementById('launchNoticeMktGoal');
+        if (!box) return;
+        var retry = function () { if (tries < 10) setTimeout(function () { fillMyMarketGiftGoal(tries + 1); }, 700); };
+        if (!window.stelvioReferral || !window.stelvioReferral.getMyMarketGiftStatus) { retry(); return; }
+        window.stelvioReferral.getMyMarketGiftStatus().then(function (r) {
+          if (!r) { retry(); return; }
+          var num = document.getElementById('launchNoticeMktGoalNum');
+          var bar = document.getElementById('launchNoticeMktGoalBar');
+          var btn = document.getElementById('launchNoticeMktGoalBtn');
+          if (num) num.textContent = String(r.count);
+          if (bar) bar.style.width = Math.min(100, Math.round(r.count / r.max * 100)) + '%';
+          box.classList.toggle('is-done', r.done);
+          if (btn) {
+            btn.disabled = !r.done && !r.applied;
+            btn.textContent = r.shipped ? '배송 처리' : r.applied ? '신청 내역' : '신청하기';
+            btn.title = r.done ? '' : '물건 ' + r.goal + '개 등록 시 신청할 수 있습니다';
+            btn.onclick = function (ev) {
+              if (ev) ev.stopPropagation();
+              window.closeLaunchNoticeModal();
+              setTimeout(function () { window.stelvioReferral.openMarketGiftModal(); }, 240);
             };
           }
           box.hidden = false;
@@ -9935,11 +10005,11 @@
 <script src="assets/js/freeRide.js?v=20261205free"></script>
 <script src="assets/js/workoutManager.js?v=20261221d"></script>
 <!-- 친구 초대 이벤트(추천인 코드·카카오 공유·가입 추천 기록) -->
-<script type="module" src="assets/js/referral/stelvioReferral.js?v=20261101goal"></script>
+<script type="module" src="assets/js/referral/stelvioReferral.js?v=20261225mkt"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="assets/js/supabaseUserProvision.js"></script>
   <script src="assets/js/accountDeletion.js"></script>
-  <script src="assets/js/userManager.js?v=20261206gm"></script>
+  <script src="assets/js/userManager.js?v=20261225mkt"></script>
   <script src="assets/js/instagramAgentAdmin.js?v=20261128ig3"></script>
   <script src="assets/js/rankingDisplaySettings.js?v=ranking-display-settings-20260911a"></script>
   <script src="assets/js/profilePhotoUpload.js"></script>
