@@ -41577,3 +41577,10 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 }
 .launch-notice-closed b { font-size: 26px; font-weight: 800; letter-spacing: 0.04em; }
 .launch-notice-closed small { font-size: 13px; color: #64748b; }
+/* 중고랜드 선물받기(3/3): 친구 초대 이벤트(보라)와 구분되는 연한 파랑 톤 */
+.launch-notice-slide--mkt .launch-notice-referral__gift { background: #eef4fd; border-color: #cfe0fb; }
+.launch-notice-slide--mkt .launch-notice-referral__gift-qty { color: #1f5fd6; }
+.launch-notice-slide--mkt .launch-notice-goal:not(.is-done) .launch-notice-goal__count b { color: #1f5fd6; }
+.launch-notice-slide--mkt .launch-notice-goal__bar i { background: linear-gradient(90deg, #1f6bff, #3aa8ff); }
+.launch-notice-slide--mkt .launch-notice-goal__btn:not(:disabled) { background: #1f6bff; box-shadow: 0 3px 10px rgba(31, 107, 255, 0.3); }
+.launch-notice-slide--mkt .launch-notice-feature:has(.launch-notice-goal.is-done) { border-color: rgba(31, 107, 255, 0.35); background: #eef4fd; }
