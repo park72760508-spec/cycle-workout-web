@@ -41564,3 +41564,16 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 .cb-src__prevmap, .cb-src__prevmap * { pointer-events: none; }
 .cb-src__prev span { display: block; padding: 8px 0; font-size: 12px; font-weight: 700; color: #00a884; }
 .outd-crs__prevmsg { display: grid; place-items: center; height: 100%; font-size: 12.5px; color: #64748b; text-align: center; padding: 0 12px; }
+
+/* 중고랜드 선물받기 이벤트(팝업 3/3): EVENT 배지·등록 버튼 오렌지 톤, 200개 소진 시 마감 화면 */
+.launch-notice-slide--mkt { position: relative; }
+.launch-notice-slide--mkt .launch-notice-referral__badge { background: #e8590c; color: #fff; }
+.launch-notice-slide--mkt .launch-notice-referral__invite { background: #e8590c; color: #fff; box-shadow: 0 4px 12px rgba(232, 89, 12, 0.3); }
+.launch-notice-closed { display: none; }
+.launch-notice-slide--mkt.is-closed > :not(.launch-notice-closed) { filter: grayscale(1); opacity: 0.45; pointer-events: none; }
+.launch-notice-slide--mkt.is-closed .launch-notice-closed {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(226, 232, 240, 0.7); text-align: center; color: #334155;
+}
+.launch-notice-closed b { font-size: 26px; font-weight: 800; letter-spacing: 0.04em; }
+.launch-notice-closed small { font-size: 13px; color: #64748b; }

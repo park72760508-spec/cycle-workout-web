@@ -4240,7 +4240,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <!-- 외부 스타일 -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261219e" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261225a" />
   <link rel="stylesheet" href="assets/css/communityHub.css?v=20261220a" />
   <link rel="stylesheet" href="assets/css/homeV2.css?v=20261222d" />
   <link rel="stylesheet" href="assets/css/hubTone.css?v=20261224b" />
@@ -4912,7 +4912,7 @@
         </div>
       </div>
       <!-- 2026-12-25: 중고랜드 내 물건 등록하고 선물받기 이벤트(3/3) -->
-      <div class="launch-notice-modal__body launch-notice-slide launch-notice-slide--referral">
+      <div class="launch-notice-modal__body launch-notice-slide launch-notice-slide--referral launch-notice-slide--mkt" id="launchNoticeMktSlide">
         <div class="launch-notice-modal__hero">
           <p class="launch-notice-referral__badge">EVENT</p>
           <h2 class="launch-notice-modal__title" style="white-space: nowrap; font-size: clamp(16px, 5.4vw, 20px);">중고랜드에 내 물건 등록하고 선물받기</h2>
@@ -4950,6 +4950,7 @@
             </div>
           </div>
         </div>
+        <div class="launch-notice-closed" role="status"><b>이벤트 종료</b><small>기념품 200개가 모두 소진되었습니다</small></div>
       </div>
       </div>
       <div class="launch-notice-slider-nav" aria-hidden="false">
@@ -5190,9 +5191,11 @@
           var btn = document.getElementById('launchNoticeMktGoalBtn');
           if (num) num.textContent = String(r.count);
           if (bar) bar.style.width = Math.min(100, Math.round(r.count / r.max * 100)) + '%';
+          var slide = document.getElementById('launchNoticeMktSlide');
+          if (slide) slide.classList.toggle('is-closed', !!r.closed);
           box.classList.toggle('is-done', r.done);
           if (btn) {
-            btn.disabled = !r.done && !r.applied;
+            btn.disabled = r.closed || (!r.done && !r.applied);
             btn.textContent = r.shipped ? '배송 처리' : r.applied ? '신청 내역' : '신청하기';
             btn.title = r.done ? '' : '물건 ' + r.goal + '개 등록 시 신청할 수 있습니다';
             btn.onclick = function (ev) {
@@ -10005,7 +10008,7 @@
 <script src="assets/js/freeRide.js?v=20261205free"></script>
 <script src="assets/js/workoutManager.js?v=20261221d"></script>
 <!-- 친구 초대 이벤트(추천인 코드·카카오 공유·가입 추천 기록) -->
-<script type="module" src="assets/js/referral/stelvioReferral.js?v=20261225mkt"></script>
+<script type="module" src="assets/js/referral/stelvioReferral.js?v=20261225mkt2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="assets/js/supabaseUserProvision.js"></script>
   <script src="assets/js/accountDeletion.js"></script>

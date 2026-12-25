@@ -1241,6 +1241,8 @@ export async function getMyMarketGiftStatus() {
       max: MARKET_GIFT_MAX,
       qty: Math.min(2, Math.floor(count / MARKET_GIFT_GOAL)),
       done: count >= MARKET_GIFT_GOAL,
+      closed: !!(d && d.closed),
+      totalQty: Number(d && d.total_qty) || 0,
       request: req,
       applied: !!req,
       shipped: !!req && req.status === 'SHIPPED'
@@ -1264,6 +1266,7 @@ export async function openMarketGiftModal(opts) {
   const st = await getMyMarketGiftStatus();
   if (!st) return toast('신청 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 'error');
   if (st.request) return showMarketGiftDetail(st, opts);
+  if (st.closed) return toast('기념품이 모두 소진되어 이벤트가 종료되었습니다.', 'info');
   if (!st.done && !opts.test) return toast('물건을 ' + st.goal + '개 이상 등록하면 신청할 수 있습니다. (현재 ' + st.count + '개)', 'info');
   showMarketGiftForm(st, null, opts);
 }
@@ -1391,7 +1394,7 @@ export async function renderAdminMarketGift(container, opts) {
     '<div class="stelvio-gift-admin"><div class="stelvio-gift-admin__head"><div class="stelvio-gift-admin__stat">' +
     '등록 회원 <b>' + adminMarketRows.filter((r) => r.item_count > 0).length + '</b>명 · 등록 물건 <b>' + total + '</b>개 · ' +
     MARKET_GIFT_GOAL + '개 달성 <b>' + adminMarketRows.filter((r) => r.item_count >= MARKET_GIFT_GOAL).length + '</b>명 · 신청 <b>' + reqs.length +
-    '</b>건 (양말 ' + reqs.reduce((a, r) => a + (r.request.qty || 0), 0) + '개)</div>' +
+    '</b>건 (양말 ' + reqs.reduce((a, r) => a + (r.request.qty || 0), 0) + ' / 200개) · 집계 시작 12/25 17:13</div>' +
     '<div class="stelvio-gift-admin__btns">' +
     '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--ghost" data-mg-test title="관리자 본인 계정으로 신청 화면 테스트(등록 수 조건 생략)">신청 테스트</button>' +
     '<button type="button" class="stelvio-gift-btn stelvio-gift-btn--outline" data-mg-reload>새로고침</button>' +
