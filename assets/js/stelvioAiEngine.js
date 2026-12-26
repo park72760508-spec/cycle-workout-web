@@ -7,7 +7,7 @@
 (function (w) {
   'use strict';
 
-  var MODEL = 'claude-opus-5-5';
+  var MODEL = 'claude-sonnet-5-5'; // 컨디션·코치 분석: 주어진 수치 해석 위주라 Sonnet 으로 충분
   var STORE = 'stelvioAiEngine';
   var EVT = 'stelvio-ai-engine';
   var chosen = 'gemini';
@@ -210,10 +210,10 @@
   /* ---------------- Claude 호출 ---------------- */
   async function ask(system, data, schema) {
     if (!hasKey()) throw new Error('Claude API 키가 없습니다. 환경설정에서 저장해 주세요.');
-    var cfg = { effort: 'high' };
+    var cfg = { effort: 'medium' };
     if (schema) cfg.format = { type: 'json_schema', schema: schema };
     var res = await core().callClaude(core().getKey(), {
-      model: MODEL, max_tokens: 16000, output_config: cfg, fallbacks: 'default', system: system,
+      model: MODEL, max_tokens: 16000, output_config: cfg, system: system,
       messages: [{ role: 'user', content: JSON.stringify(data) }]
     }, 240000);
     if (res.stop_reason === 'refusal') throw new Error('Claude가 이 요청의 분석을 거절했습니다.');

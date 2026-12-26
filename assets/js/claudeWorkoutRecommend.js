@@ -13,7 +13,7 @@
   var KEY_NAME = 'claudeApiKey';
   var PREF_NAME = 'claudeRecoPrefs';
   var MODEL = 'claude-sonnet-5-5';
-  var WORKOUT_MODEL = 'claude-opus-5-5'; // 개인 워크아웃 추천. MODEL 은 클럽 미션 생성이 계속 사용
+  var WORKOUT_MODEL = 'claude-sonnet-5-5'; // 개인 워크아웃 추천(구조화된 도구 호출이라 Sonnet 으로 충분, Opus 대비 저렴)
   var API_URL = 'https://api.anthropic.com/v1/messages';
 
   var GRADES = [
@@ -492,7 +492,7 @@
       var messages = [{ role: 'user', content: pr.user }], result = null, lastErr = '';
       for (var attempt = 0; attempt < 2 && !result; attempt++) {
         status('Claude가 맞춤 워크아웃을 설계 중입니다...' + (attempt ? ' (보정 중)' : ''));
-        var res = await callClaude(key, { model: WORKOUT_MODEL, max_tokens: 16000, output_config: { effort: 'high' }, fallbacks: 'default', system: pr.sys, tools: [TOOL], tool_choice: { type: 'auto' }, messages: messages }, 240000);
+        var res = await callClaude(key, { model: WORKOUT_MODEL, max_tokens: 16000, output_config: { effort: 'medium' }, system: pr.sys, tools: [TOOL], tool_choice: { type: 'auto' }, messages: messages }, 240000);
         var tu = (res.content || []).filter(function (c) { return c.type === 'tool_use' && c.name === 'submit_workouts'; })[0];
         if (!tu || !tu.input) { lastErr = res.stop_reason === 'max_tokens' ? '응답이 길어 잘렸습니다.' : '응답 형식이 올바르지 않습니다.'; continue; }
         var checked = validate(tu.input, ctx, attempt > 0); // 2차 시도는 IF 한도를 경고로만 취급(시간 제한은 항상 적용)
