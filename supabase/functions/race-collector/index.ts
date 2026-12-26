@@ -56,6 +56,11 @@ function pageText(html: string, base: string): string {
   return t.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 
+async function sha1(t: string): Promise<string> {
+  const b = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 async function extract(client: Anthropic, src: { name: string; url: string; sport: string }, text: string) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // KST
   const sportRule = src.sport === "cycle" ? "Only cycling events (road, gran fondo, MTB, hill climb, cycling races)."
@@ -63,10 +68,8 @@ async function extract(client: Anthropic, src: { name: string; url: string; spor
     : "Cycling events and running events.";
   // 대회가 수백 개인 페이지도 있어 출력이 길 수 있음 → 스트리밍으로 받고 끝난 메시지만 사용
   const res = await client.beta.messages.stream({
-    model: "claude-opus-5-5",
-    max_tokens: 64000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    model: "claude-haiku-5-5", // 매일 도는 작업이라 Opus 대신 값싼 Haiku (서버 폴백 미지원)
+    max_tokens: 32000,
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     system:
       "You extract upcoming sports event schedules held in South Korea from a web page's text. " +
@@ -108,7 +111,7 @@ Deno.serve(async (req) => {
   }
   if (!ok) return json({ success: false, error: "관리자만 실행할 수 있어요." }, 403);
 
-  let body: { source_id?: number; text?: string } = {};
+  let body: { source_id?: number; text?: string; force?: boolean } = {};
   try { body = await req.json(); } catch { /* cron 은 {} */ }
 
   const { data: key } = await admin.rpc("fn_service_get_api_key", { p_name: "anthropic" });
@@ -138,7 +141,15 @@ Deno.serve(async (req) => {
       let text = pasted ? pasted : pageText(await r.text(), s.url);
       if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요");
       if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
-      items = (await extract(client, s, text)).map((i) => ({ ...i, url: i.url || s.url })); // 대회별 링크가 없으면 수집 페이지로 연결
+      // 본문이 지난번과 같으면 Claude 를 부르지 않음(관리자가 붙여넣은 본문·force 는 항상 처리)
+      const hash = await sha1(text);
+      const { data: c } = pasted || body.force ? { data: null } : await admin.from("collector_page_cache").select("hash").eq("page_url", s.url).maybeSingle();
+      if (c?.hash === hash) {
+        note = "본문 변경 없음 — 건너뜀";
+      } else {
+        items = (await extract(client, s, text)).map((i) => ({ ...i, url: i.url || s.url })); // 대회별 링크가 없으면 수집 페이지로 연결
+        if (!pasted) await admin.from("collector_page_cache").upsert({ page_url: s.url, hash, item_urls: [], updated: new Date().toISOString() });
+      }
     } catch (e) {
       note = (e as Error).message || String(e);
     }

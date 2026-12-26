@@ -93,6 +93,58 @@ async function extract(client: Anthropic, src: { name: string; url: string; spor
   return (JSON.parse(block.text).deals || []) as Record<string, string | number>[];
 }
 
+async function sha1(t: string): Promise<string> {
+  const b = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// JSON-LD(Product/Offer) 에 정가·판매가가 함께 있으면 Claude 없이 바로 사용
+const CAT_RE: [string, RegExp][] = [["helmet", /헬멧|helmet/i], ["eyewear", /선글라스|고글|eyewear|glasses/i], ["shoes", /슈즈|신발|shoe/i],
+  ["wheels", /휠|타이어|wheel|tire/i], ["apparel", /져지|저지|자켓|재킷|바지|빕|양말|apparel|jersey|jacket|bib|shirt/i], ["bike", /자전거|바이크|bike|frameset/i]];
+function jsonLdDeals(html: string, base: string, src: { sport: string }): Record<string, string | number>[] {
+  const out: Record<string, string | number>[] = [];
+  const abs = (h: unknown) => { try { return typeof h === "string" ? new URL(h, base).href : ""; } catch { return ""; } };
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    const o = n as Record<string, any>;
+    if (o["@graph"]) walk(o["@graph"]);
+    if (o.itemListElement) walk(o.itemListElement);
+    if (o.item) walk(o.item);
+    const t = String(o["@type"] || "");
+    if (!/Product/i.test(t) || !o.offers) return;
+    const of = Array.isArray(o.offers) ? o.offers[0] : o.offers;
+    const price = Number(of?.price ?? of?.lowPrice), orig = Number(of?.highPrice ?? of?.priceSpecification?.price);
+    const url = abs(o.url || of?.url);
+    if (!(price > 0) || !(orig > price) || !url || !o.name) return;
+    const img = Array.isArray(o.image) ? o.image[0] : o.image;
+    out.push({ title: String(o.name), brand: String(o.brand?.name || o.brand || ""), sport: src.sport === "run" ? "run" : "cycle",
+      category: CAT_RE.find(([, re]) => re.test(String(o.name)))?.[0] || "other", price: Math.round(price), orig_price: Math.round(orig),
+      discount_pct: Math.round((orig - price) * 100 / orig), image_url: abs(typeof img === "object" ? img?.url : img), url });
+  };
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { walk(JSON.parse(m[1])); } catch { /* 잘못된 JSON */ } }
+  return out;
+}
+
+type Page = { text: string; url: string; sale: boolean; ld: Record<string, string | number>[] };
+// 페이지 하나 처리: JSON-LD → 본문 해시가 같으면 건너뜀(상품 last_seen 만 갱신) → Claude
+async function pageItems(admin: ReturnType<typeof createClient>, client: Anthropic, s: { name: string; url: string; sport: string }, p: Page, cheap: boolean, force: boolean, stat: { cached: number; ld: number }) {
+  if (p.ld.length) { stat.ld++; return p.ld; }
+  const hash = await sha1(p.text);
+  if (!force) {
+    const { data: c } = await admin.from("collector_page_cache").select("hash,item_urls").eq("page_url", p.url).maybeSingle();
+    if (c?.hash === hash) {
+      const urls: string[] = c.item_urls || [];
+      for (let i = 0; i < urls.length; i += 50) await admin.from("deals").update({ last_seen: new Date().toISOString() }).in("url", urls.slice(i, i + 50));
+      stat.cached++;
+      return [];
+    }
+  }
+  const items = await extract(client, s, p.text, cheap);
+  await admin.from("collector_page_cache").upsert({ page_url: p.url, hash, item_urls: items.map((i) => String(i.url || "")).filter(Boolean), updated: new Date().toISOString() });
+  return items;
+}
+
 const HDRS = (u: string) => ({
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -143,7 +195,7 @@ Deno.serve(async (req) => {
   }
   if (!ok) return json({ success: false, error: "관리자만 실행할 수 있어요." }, 403);
 
-  let body: { source_id?: number; crawl_pages?: number; continue?: boolean; scheduled?: boolean } = {};
+  let body: { source_id?: number; crawl_pages?: number; continue?: boolean; scheduled?: boolean; force?: boolean } = {};
   try { body = await req.json(); } catch { /* cron 은 {} */ }
 
   const { data: key } = await admin.rpc("fn_service_get_api_key", { p_name: "anthropic" });
@@ -163,6 +215,7 @@ Deno.serve(async (req) => {
   const T0 = Date.now();
   const results = await Promise.all((sources || []).map(async (s) => {
     let note: string | null = null, moreLeft = false;
+    const stat = { cached: 0, ld: 0 };
     let items: Record<string, string | number>[] = [];
     try {
       const maxPages = Math.min(Math.max(Number(body.crawl_pages ?? s.crawl_pages) || 1, 1), 200);
@@ -172,7 +225,8 @@ Deno.serve(async (req) => {
         let text = pageText(first, s.url);
         if (text.length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(자바스크립트로 그려지는 페이지일 수 있어요)");
         if (text.length > MAX_CHARS) { text = text.slice(0, MAX_CHARS); note = "본문이 길어 앞부분만 읽었어요"; }
-        items = await extract(client, s, text);
+        items = await pageItems(admin, client, s, { text, url: s.url, sale: true, ld: jsonLdDeals(first, s.url, s) }, false, !!body.force, stat);
+        if (stat.cached) note = "본문 변경 없음 — 건너뜀";
       } else {
         // 전체 상품 탐색: 시작 페이지 → 목록 링크 → (각 페이지의 다음 쪽 링크 이어서) 최대 maxPages 쪽, 8개씩 동시에.
         // 한 번에 시간 예산(약 125초)만큼만 읽고, 남으면 이어받기 상태(deal_crawl_state)를 저장해 10분 주기 작업이 이어서 처리
@@ -186,8 +240,8 @@ Deno.serve(async (req) => {
         const queue = st.queue;
         const push = (links: string[]) => { for (const l of links) if (!seen.has(l)) { seen.add(l); queue.push(l); } };
         // 메모리·시간 때문에 HTML 은 바로 글로 줄여 보관
-        const pages: { text: string; url: string; sale: boolean }[] = [];
-        const keep = (html: string, u: string) => pages.push({ text: pageText(html, u).slice(0, MAX_CHARS), url: u, sale: hasSale(html) });
+        const pages: Page[] = [];
+        const keep = (html: string, u: string) => pages.push({ text: pageText(html, u).slice(0, MAX_CHARS), url: u, sale: hasSale(html), ld: jsonLdDeals(html, u, s) });
         let tried = 0;
         if (!resume) {
           if (pageText(first, s.url).length < 200) throw new Error("페이지에서 읽을 글이 거의 없어요(네이버 스마트스토어처럼 자바스크립트로 그려지거나 서버 접속을 막는 사이트일 수 있어요)");
@@ -210,7 +264,7 @@ Deno.serve(async (req) => {
             const rest = withSale.slice(i); left = rest.length; tried -= left; queue.unshift(...rest.map((p) => p.url)); break;
           }
           const res = await Promise.all(withSale.slice(i, i + 8).map(async (p) => {
-            try { return p.text.length < 200 ? [] : await extract(client, s, p.text, true); } catch { failed++; return []; }
+            try { return p.text.length < 200 && !p.ld.length ? [] : await pageItems(admin, client, s, p, true, !!body.force, stat); } catch { failed++; return []; }
           }));
           for (const r of res) items = items.concat(r);
         }
@@ -224,7 +278,7 @@ Deno.serve(async (req) => {
         }
         moreLeft = more;
         if (!resume && pages.length === 1 && !items.length && !more) throw new Error("상품 목록을 읽지 못했어요(네이버 스마트스토어 등 자바스크립트로 그려지거나 서버 접속을 막는 사이트는 수집할 수 없어요)");
-        note = "탐색 " + pages.length + "쪽(누적 " + done + "/" + maxPages + ") · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "") + (more ? " · 남은 쪽은 10분 간격으로 자동 이어서 수집" : "");
+        note = "탐색 " + pages.length + "쪽(누적 " + done + "/" + maxPages + ") · 할인 표시 없는 " + skipped + "쪽 건너뜀" + (failed ? " · 추출 실패 " + failed + "쪽" : "") + (stat.cached ? " · 변경 없어 건너뜀 " + stat.cached + "쪽" : "") + (stat.ld ? " · 구조화 데이터 " + stat.ld + "쪽" : "") + (more ? " · 남은 쪽은 10분 간격으로 자동 이어서 수집" : "");
       }
     } catch (e) {
       note = (e as Error).message || String(e);
