@@ -129,14 +129,14 @@
     if (el) return el;
     el = document.createElement('div');
     el.id = id;
-    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px;';
+    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(16,35,61,.5);align-items:center;justify-content:center;padding:16px;';
     el.addEventListener('click', function (e) { if (e.target === el) el.style.display = 'none'; });
     document.body.appendChild(el);
     return el;
   }
-  var CARD = 'background:#fff;color:#111827;border-radius:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);';
+  var CARD = 'background:#fff;color:#10233d;border-radius:24px;width:100%;max-width:400px;max-height:92vh;overflow:auto;padding:22px 20px;box-shadow:0 12px 32px rgba(16,35,61,.22);font-family:Pretendard,system-ui,sans-serif;';
   function chip(group, id, label, on) {
-    return '<button type="button" data-g="' + group + '" data-v="' + esc(id) + '" style="flex:1 1 auto;min-width:76px;padding:10px 12px;border-radius:10px;border:2px solid ' + (on ? '#7c3aed' : '#e5e7eb') + ';background:' + (on ? '#f5f3ff' : '#fff') + ';color:' + (on ? '#5b21b6' : '#374151') + ';font-weight:' + (on ? '700' : '500') + ';font-size:14px;cursor:pointer;">' + esc(label) + '</button>';
+    return '<button type="button" data-g="' + group + '" data-v="' + esc(id) + '" style="flex:1 1 auto;min-width:76px;padding:10px 12px;border-radius:10px;border:2px solid ' + (on ? '#1f6bff' : '#e5e7eb') + ';background:' + (on ? '#eaf1ff' : '#fff') + ';color:' + (on ? '#1f6bff' : '#374151') + ';font-weight:' + (on ? '700' : '500') + ';font-size:14px;cursor:pointer;">' + esc(label) + '</button>';
   }
 
   /* ---------------- 1) 엔진 선택 ---------------- */
@@ -150,8 +150,8 @@
       '<p style="margin:0 0 14px;font-size:13px;color:#6b7280;">추천에 사용할 AI 엔진을 선택하세요.</p>' +
       '<button type="button" data-eng="gemini" style="width:100%;text-align:left;padding:14px;border:2px solid #e5e7eb;border-radius:12px;background:#fff;margin-bottom:10px;cursor:pointer;">' +
       '<b style="font-size:16px;color:#111827;">Gemini 무료 추천</b><div style="font-size:12px;color:#6b7280;margin-top:4px;">기존 방식 · 내 Gemini API 키(무료)로 STELVIO 워크아웃 중에서 추천</div></button>' +
-      '<button type="button" data-eng="claude" style="width:100%;text-align:left;padding:14px;border:2px solid #7c3aed;border-radius:12px;background:#faf5ff;cursor:pointer;">' +
-      '<b style="font-size:16px;color:#5b21b6;">Claude 유료 API 추천 <span style="font-size:11px;background:#7c3aed;color:#fff;border-radius:999px;padding:2px 8px;vertical-align:middle;">NEW</span></b>' +
+      '<button type="button" data-eng="claude" style="width:100%;text-align:left;padding:14px;border:2px solid #1f6bff;border-radius:12px;background:#eaf1ff;cursor:pointer;">' +
+      '<b style="font-size:16px;color:#1f6bff;">Claude 유료 API 추천 <span style="font-size:11px;background:#1f6bff;color:#fff;border-radius:999px;padding:2px 8px;vertical-align:middle;">NEW</span></b>' +
       '<div style="font-size:12px;color:#6b7280;margin-top:4px;">FTP·컨디션·최근 30일 로그·목표·가능 시간에 맞춰 맞춤 워크아웃을 새로 생성' +
       (hasKey ? '' : '<br><span style="color:#b45309;">※ 내 Claude API 키 등록 필요(설정에서 저장)</span>') + '</div></button>' +
       '<button type="button" data-eng="saved" style="width:100%;margin-top:10px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;color:#374151;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;">' + '<img src="assets/img/workout-bars-purple.svg?v=20261111" alt="" aria-hidden="true" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:8px;">' + '나의 훈련 목록 (저장된 Claude 워크아웃)</button>' +
@@ -201,7 +201,7 @@
         '<div style="font-weight:700;margin:14px 0 6px;">2. 훈련 목표</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + GOALS.map(function (g) { return chip('goal', g.id, g.label, st.goal === g.id); }).join('') + '</div>' +
         (goal && goal.ask ? '<div style="margin-top:10px;"><label style="font-size:13px;color:#374151;">대회 일자</label><input type="date" id="claudeRecoDate" min="' + min + '" value="' + esc(st.date) + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;"/></div>' : '') +
         '<div style="font-weight:700;margin:14px 0 6px;">3. 오늘 훈련 가능 시간</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + TIMES.map(function (t) { return chip('time', t.id, t.label, st.time === t.id); }).join('') + '</div>' +
-        '<button type="button" data-go style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">워크아웃 추천 받기</button></div>';
+        '<button type="button" data-go style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#1f6bff;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">워크아웃 추천 받기</button></div>';
       m.querySelector('[data-close]').onclick = function () { m.style.display = 'none'; };
       Array.prototype.forEach.call(m.querySelectorAll('[data-g]'), function (b) {
         b.onclick = function () {
@@ -602,18 +602,18 @@
     var content = $('workoutRecommendationContent'); if (!content) return;
     w.__claudeRecs = day.workouts;
     if (!day.workouts.length) {
-      content.innerHTML = '<div style="padding:24px;text-align:center;color:#374151;">오늘 이미 Claude 추천을 받으셨습니다(하루 1회).<br>저장된 워크아웃은 목록에서 모두 삭제되었습니다. 내일 다시 추천받을 수 있어요.<br><br><button type="button" data-claude-list style="padding:10px 18px;border:0;border-radius:10px;background:#7c3aed;color:#fff;cursor:pointer;">나의 훈련 목록 보기</button></div>';
+      content.innerHTML = '<div style="padding:24px;text-align:center;color:#374151;">오늘 이미 Claude 추천을 받으셨습니다(하루 1회).<br>저장된 워크아웃은 목록에서 모두 삭제되었습니다. 내일 다시 추천받을 수 있어요.<br><br><button type="button" data-claude-list style="padding:10px 18px;border:0;border-radius:10px;background:#1f6bff;color:#fff;cursor:pointer;">나의 훈련 목록 보기</button></div>';
       var lb = content.querySelector('[data-claude-list]'); if (lb) lb.onclick = openSavedList;
       return;
     }
     var html = '<div style="padding:4px 2px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><span style="background:#7c3aed;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Claude</span>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><span style="background:#1f6bff;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Claude</span>' +
       '<b style="font-size:17px;color:#111827;">추천 카테고리: ' + esc(day.category) + '</b></div>' +
       '<div style="font-size:14px;color:#374151;line-height:1.5;margin-bottom:6px;">' + esc(day.comment) + '</div>' +
       '<div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">' + esc(day.label) + '</div>' +
-      '<div style="font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">' +
+      '<div style="font-size:12px;color:#1f6bff;background:#eaf1ff;border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">' +
       (cached ? '오늘(' + esc(day.date) + ') 이미 생성된 워크아웃입니다. Claude 추천은 하루 1회이며, 다시 열어도 토큰이 사용되지 않습니다.' : '오늘 추천 3개가 <b>나의 훈련 목록</b>에 저장되었습니다. 다음에도 사용할 수 있어요.') +
-      ' <a href="javascript:void(0)" data-claude-list style="color:#5b21b6;font-weight:700;text-decoration:underline;">나의 훈련 목록 ›</a></div>';
+      ' <a href="javascript:void(0)" data-claude-list style="color:#1f6bff;font-weight:700;text-decoration:underline;">나의 훈련 목록 ›</a></div>';
     day.workouts.forEach(function (wk, idx) {
       var col = COLORS[idx] || '#6b7280', total = wk.seconds || 1;
       html += '<div data-claude-pick="' + idx + '" style="border:2px solid ' + col + ';border-radius:12px;padding:14px;margin-bottom:12px;cursor:pointer;background:#fff;">' +
