@@ -41646,3 +41646,26 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 .training-room-action-buttons .tr-hv2-btn--primary { background: #1f6bff; color: #fff; box-shadow: 0 6px 14px rgba(31, 107, 255, .28); }
 .training-room-action-buttons .tr-hv2-btn--soft { background: #eaf1ff; color: #1f6bff; border-color: #cfe0ff; }
 .training-room-action-buttons .tr-hv2-btn svg { flex-shrink: 0; }
+
+/* Live Training Rooms — 센서 아이콘 캡슐 + 센서 연결 시트 */
+.tr-bt-pill__sensors {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; cursor: pointer;
+  background: #10233d; border: 0; border-radius: 999px; padding: 7px 10px; touch-action: manipulation;
+}
+.tr-bt-pill.is-connected .tr-bt-state { color: #1f6bff; font-weight: 700; }
+.tr-sheet { position: fixed; inset: 0; z-index: 2000000; background: rgba(16, 35, 61, .5); display: flex; align-items: flex-end; justify-content: center; }
+.tr-sheet__panel {
+  width: 100%; max-width: 520px; box-sizing: border-box; background: #fff; color: #10233d;
+  border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.tr-sheet__panel h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.tr-sheet__panel p { margin: 0 0 12px; font-size: 12px; color: #56687f; }
+.tr-sheet__item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; margin-bottom: 8px;
+  background: #f4f7fb; border: 1px solid #dbe4ef; border-radius: 16px; font-size: 15px; font-weight: 600; color: #10233d; cursor: pointer; text-align: left;
+}
+.tr-sheet__item img { filter: brightness(0) saturate(100%) invert(14%) sepia(30%) saturate(1500%) hue-rotate(185deg); }
+.tr-sheet__item span { flex: 1; }
+.tr-sheet__item b { font-size: 12px; color: #1f6bff; }
+.tr-sheet__item.is-on { background: #eaf1ff; border-color: #1f6bff; }
+.tr-sheet__close { width: 100%; padding: 13px; margin-top: 4px; border: 0; border-radius: 16px; background: #10233d; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }

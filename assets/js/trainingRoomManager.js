@@ -1704,11 +1704,14 @@ async function selectTrainingRoom(roomId) {
       switchContainer.innerHTML = `
         <div class="tr-bt-pill" role="status" aria-label="디바이스 연결 방식: Bluetooth (고정)">
           <span class="tr-bt-pill__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></span>
-          <span class="tr-bt-pill__text"><b>Bluetooth 연결</b><small>디바이스 연결 방식</small></span>
-          <i class="tr-bt-pill__on">ON</i>
+          <span class="tr-bt-pill__text"><b>Bluetooth 연결</b><small class="tr-bt-state">센서 미연결</small></span>
+          <button type="button" class="tr-bt-pill__sensors bt-sensor-icons" aria-label="센서 연결" onclick="event.stopPropagation(); if (typeof window.stelvioOpenSensorConnect === 'function') window.stelvioOpenSensorConnect();">
+            <img class="bt-sico" data-sensor="hr" src="assets/img/bpm_i.png" alt="심박계" width="16" height="16"><img class="bt-sico" data-sensor="power" src="assets/img/power_i.png" alt="파워미터" width="16" height="16"><img class="bt-sico" data-sensor="trainer" src="assets/img/trainer_i.png" alt="스마트로라" width="16" height="16"><img class="bt-sico" data-sensor="speed" src="assets/img/s(01).png" alt="속도계" width="16" height="16">
+          </button>
         </div>
       `;
       contentDiv.appendChild(switchContainer);
+      setTimeout(trSyncSensorPill, 50);
       
       const buttonsDiv = document.createElement('div');
       buttonsDiv.className = 'training-room-action-buttons';
@@ -3523,6 +3526,54 @@ function initializeDeviceConnectionSwitch() {
 /**
  * 디바이스 연결 방식 토글
  */
+/** Live Training Rooms 카드의 Bluetooth 표시줄: 센서 아이콘 + 연결 상태 문구 동기화 */
+function trSyncSensorPill() {
+  const pill = document.querySelector('.tr-bt-pill');
+  if (!pill) return;
+  window.__stelvioSicoSig = null; // 아이콘 동기화의 2초 스로틀 무시
+  if (typeof window.stelvioSyncSensorIcons === 'function') window.stelvioSyncSensorIcons();
+  const cd = window.connectedDevices || {};
+  const n = ['heartRate', 'powerMeter', 'trainer', 'speed'].filter(k => !!cd[k]).length;
+  const st = pill.querySelector('.tr-bt-state');
+  if (st) st.textContent = n ? `센서 ${n}개 연결됨` : '센서 미연결';
+  pill.classList.toggle('is-connected', n > 0);
+}
+window.addEventListener('stelvio-bluetooth-connected', trSyncSensorPill);
+window.addEventListener('stelvio-connection-lost', trSyncSensorPill);
+setInterval(trSyncSensorPill, 3000);
+
+/** 센서 연결 화면: 앱은 기기 설정 오버레이, 웹은 센서 목록 시트(탭하면 바로 Bluetooth 연결) */
+window.stelvioOpenSensorConnect = function () {
+  if ((window.ReactNativeWebView || window.StelvioInApp) && typeof window.openDeviceSettingPopup === 'function') {
+    if (typeof window.abortAutoConnect === 'function') window.abortAutoConnect();
+    window.openDeviceSettingPopup();
+    return;
+  }
+  const old = document.getElementById('trSensorSheet');
+  if (old) old.remove();
+  const types = [['trainer', '스마트 트레이너', 'trainer_i.png'], ['heartRate', '심박계', 'bpm_i.png'], ['powerMeter', '파워미터', 'power_i.png'], ['speed', '속도계 센서', 's(01).png']];
+  const el = document.createElement('div');
+  el.id = 'trSensorSheet';
+  el.className = 'tr-sheet';
+  const render = () => {
+    const cd = window.connectedDevices || {};
+    el.innerHTML = '<div class="tr-sheet__panel" role="dialog" aria-label="센서 연결"><h3>센서 연결</h3><p>연결할 센서를 선택하면 Bluetooth 검색이 시작됩니다.</p>' +
+      types.map(t => `<button type="button" class="tr-sheet__item${cd[t[0]] ? ' is-on' : ''}" data-type="${t[0]}"><img src="assets/img/${t[2]}" alt="" width="22" height="22"><span>${t[1]}</span><b>${cd[t[0]] ? '연결됨' : '연결하기'}</b></button>`).join('') +
+      '<button type="button" class="tr-sheet__close">닫기</button></div>';
+  };
+  const close = () => { window.removeEventListener('stelvio-bluetooth-connected', render); el.remove(); trSyncSensorPill(); };
+  el.addEventListener('click', (e) => {
+    if (e.target === el || e.target.closest('.tr-sheet__close')) return close();
+    const it = e.target.closest('.tr-sheet__item');
+    if (!it) return;
+    close();
+    if (typeof window.connectBluetoothDevice === 'function') window.connectBluetoothDevice(it.dataset.type);
+  });
+  window.addEventListener('stelvio-bluetooth-connected', render);
+  render();
+  document.body.appendChild(el);
+};
+
 function toggleDeviceConnectionMode() {
   // ANT+ <-> Bluetooth 전환
   deviceConnectionMode = deviceConnectionMode === 'ant' ? 'bluetooth' : 'ant';
