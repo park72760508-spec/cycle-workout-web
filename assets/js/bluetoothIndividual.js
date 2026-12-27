@@ -407,6 +407,12 @@ let firebaseTargetPower = null;
 
 // 개인 훈련 대시보드 강도 조절 변수
 let individualIntensityAdjustment = 1.0; // 기본값: 1.0 (100%)
+// 오늘 적용 강도 = 목표값 조절(슬라이더) × 컨디션별 강도 보정(모달) — 목표 파워·Coach 달성도·순위 W/kg 가중이 모두 이 값을 쓴다
+function indivEffectiveAdj() {
+    const a = Number(individualIntensityAdjustment) > 0 ? Number(individualIntensityAdjustment) : 1;
+    const c = Number(window.trainingIntensityAdjustment);
+    return a * (c >= 0.5 && c <= 1.5 ? c : 1);
+}
 
 // 가민 스타일 부드러운 바늘 움직임을 위한 변수
 let currentPowerValue = 0; // window.liveData에서 받은 실제 파워값
@@ -654,7 +660,7 @@ function sendDataToFirebase() {
         segmentPower: segmentPower,
         targetPower: targetPower,
         // 2026-11-10 목표값 조절(강도 조절): Coach 가 '오늘 적용 FTP = 프로필 FTP × 조절값'으로 목표·달성도·순위 배점을 계산하도록 함께 전송
-        intensityAdj: Math.round((Number(individualIntensityAdjustment) > 0 ? Number(individualIntensityAdjustment) : 1) * 1000) / 1000,
+        intensityAdj: Math.round(indivEffectiveAdj() * 1000) / 1000,
         lastUpdate: now
     };
 
@@ -2784,10 +2790,10 @@ function updateTargetPower() {
     const __ftpKnownTP = Number(userFTP) > 0;
     if (!(__segKnownTP && __ftpKnownTP) && firebaseTargetPower !== null && !isNaN(firebaseTargetPower) && firebaseTargetPower > 0) {
         // 강도 조절 비율 적용 (개인 훈련 대시보드 슬라이드 바)
-        const adjustedTargetPower = Math.round(firebaseTargetPower * individualIntensityAdjustment);
+        const adjustedTargetPower = Math.round(firebaseTargetPower * indivEffectiveAdj());
         if (__stelvioBtIndivVerboseLog()) {
             console.log('[updateTargetPower] Firebase targetPower 값 사용:', firebaseTargetPower, 'W');
-            console.log('[updateTargetPower] 강도 조절 적용:', individualIntensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
+            console.log('[updateTargetPower] 강도 조절 적용:', indivEffectiveAdj(), '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
         }
         
         // TARGET 라벨 업데이트 로직 (Firebase 값 사용 시)
@@ -2824,8 +2830,8 @@ function updateTargetPower() {
             const baseMaxPower = Math.round(ftp * (maxPercent / 100));
             const baseMinPower = Math.round(ftp * (minPercent / 100));
             // 강도 조절 비율 적용
-            window.currentSegmentMaxPower = Math.round(baseMaxPower * individualIntensityAdjustment);
-            window.currentSegmentMinPower = Math.round(baseMinPower * individualIntensityAdjustment);
+            window.currentSegmentMaxPower = Math.round(baseMaxPower * indivEffectiveAdj());
+            window.currentSegmentMinPower = Math.round(baseMinPower * indivEffectiveAdj());
         } else {
             window.currentSegmentMaxPower = null;
             window.currentSegmentMinPower = null;
@@ -3097,17 +3103,17 @@ function updateTargetPower() {
     }
     
     // 강도 조절 비율 적용 (개인 훈련 대시보드 슬라이드 바)
-    const adjustedTargetPower = Math.round(targetPower * individualIntensityAdjustment);
+    const adjustedTargetPower = Math.round(targetPower * indivEffectiveAdj());
     
     // ftp_pctz 타입인 경우 상한값에도 강도 조절 비율 적용
     if (targetType === 'ftp_pctz' && window.currentSegmentMaxPower) {
-        window.currentSegmentMaxPower = Math.round(window.currentSegmentMaxPower * individualIntensityAdjustment);
-        window.currentSegmentMinPower = Math.round((window.currentSegmentMinPower || 0) * individualIntensityAdjustment); // 목표(중간값)와 별개로 하한 유지
+        window.currentSegmentMaxPower = Math.round(window.currentSegmentMaxPower * indivEffectiveAdj());
+        window.currentSegmentMinPower = Math.round((window.currentSegmentMinPower || 0) * indivEffectiveAdj()); // 목표(중간값)와 별개로 하한 유지
     }
     
     if (__stelvioBtIndivVerboseLog()) {
         console.log('[updateTargetPower] 최종 계산된 목표 파워:', targetPower, 'W');
-        console.log('[updateTargetPower] 강도 조절 적용:', individualIntensityAdjustment, '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
+        console.log('[updateTargetPower] 강도 조절 적용:', indivEffectiveAdj(), '→ 조절된 목표 파워:', adjustedTargetPower, 'W');
         console.log('[updateTargetPower] 계산 상세: FTP =', ftp, ', target_type =', targetType, ', target_value =', targetValue);
     }
     
@@ -3290,7 +3296,7 @@ function updateSpeedometerTargetForSegment(segmentIndex) {
         }
         
         // 강도 조절 비율 적용
-        const intensityAdjustment = individualIntensityAdjustment || 1.0;
+        const intensityAdjustment = indivEffectiveAdj();
         
         // 세그먼트 타입에 따라 목표값 계산 및 표시
         if (targetType === 'cadence_rpm') {
