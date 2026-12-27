@@ -12808,48 +12808,25 @@ function showWorkoutRecommendationModal() {
   if (modal) {
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
-    document.getElementById('workoutRecommendationContent').innerHTML = `
-      <div class="ai-loading-container">
-        <stelvio-progress est="25"></stelvio-progress>
-        <div class="ai-loading-text">
-          <div class="ai-title">AI 퍼포먼스 분석 중...</div>
-          <div class="ai-status">
-            <span class="ai-status-item active">훈련 목적 분석 중</span>
-            <span class="ai-status-item">몸상태 데이터 처리 중</span>
-            <span class="ai-status-item">훈련 이력 패턴 분석 중</span>
-            <span class="ai-status-item">최적 카테고리 선정 중</span>
-            <span class="ai-status-item">워크아웃 프로그램 작성 중</span>
-          </div>
-        </div>
-      </div>
-    `;
-    
-    // AI 상태 텍스트 순환 애니메이션
+    var gemSteps = ['데이터 분석', '카테고리 선정', '워크아웃 작성'];
+    var gemMsgs = [['훈련 목적 분석 중', 0], ['몸상태 데이터 처리 중', 0], ['훈련 이력 패턴 분석 중', 0], ['최적 카테고리 선정 중', 1], ['워크아웃 프로그램 작성 중', 2]];
+    const gemContent = document.getElementById('workoutRecommendationContent');
+    gemContent.innerHTML = '<div class="hv2-reco"><stelvio-progress est="25"></stelvio-progress><div class="hv2-reco__msg" data-claude-status></div>' +
+      '<ol class="hv2-reco__steps">' + gemSteps.map(function (n) { return '<li><i></i><span>' + n + '</span></li>'; }).join('') + '</ol></div>';
+    // 진행 문구·단계 갱신(1.5초 간격, 마지막 단계에서 멈춤). 내용이 다른 화면으로 바뀌면 스스로 정리
     let statusIndex = 0;
-    const statusItems = document.querySelectorAll('#workoutRecommendationContent .ai-status-item');
-    if (statusItems.length > 0) {
-      const statusInterval = setInterval(() => {
-        statusItems.forEach((item, index) => {
-          item.classList.remove('active');
-          if (index === statusIndex) {
-            item.classList.add('active');
-          }
-        });
-        statusIndex = (statusIndex + 1) % statusItems.length;
-      }, 1500);
-      
-      // 모달이 닫히면 인터벌 정리
-      const cleanup = () => {
-        clearInterval(statusInterval);
-        modal.removeEventListener('click', cleanup);
-      };
-      
-      // 모달 닫기 버튼 클릭 시 정리
-      const closeBtn = modal.querySelector('.modal-close');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', cleanup);
-      }
-    }
+    const msgEl = gemContent.querySelector('[data-claude-status]');
+    const stepEls = gemContent.querySelectorAll('.hv2-reco__steps li');
+    const paint = () => {
+      const cur = gemMsgs[statusIndex];
+      msgEl.textContent = cur[0] + '...';
+      stepEls.forEach((li, i) => { li.className = i < cur[1] ? 'is-done' : i === cur[1] ? 'is-on' : ''; });
+    };
+    paint();
+    const statusInterval = setInterval(() => {
+      if (!msgEl.isConnected) { clearInterval(statusInterval); return; }
+      if (statusIndex < gemMsgs.length - 1) { statusIndex++; paint(); }
+    }, 1500);
   }
 }
 
@@ -14567,62 +14544,9 @@ ${hasBasis ? `고정: 표시 카테고리 ${promptCategoryLabel}, 필터 Zone "$
           // 재시도 전 대기 (exponential backoff)
           if (attempt > 1) {
             const waitTime = Math.min(1000 * Math.pow(2, attempt - 2), 10000); // 최대 10초
-            contentDiv.innerHTML = `
-              <div class="ai-loading-container">
-                <div class="ai-brain-animation">
-                  <div class="ai-neural-network">
-                    <div class="neural-node node-1"></div>
-                    <div class="neural-node node-2"></div>
-                    <div class="neural-node node-3"></div>
-                    <div class="neural-node node-4"></div>
-                    <div class="neural-node node-5"></div>
-                    <div class="neural-node node-6"></div>
-                    <div class="neural-connection conn-1"></div>
-                    <div class="neural-connection conn-2"></div>
-                    <div class="neural-connection conn-3"></div>
-                    <div class="neural-connection conn-4"></div>
-                    <div class="neural-connection conn-5"></div>
-                    <div class="neural-connection conn-6"></div>
-                  </div>
-                  <div class="ai-particles">
-                    <div class="particle particle-1"></div>
-                    <div class="particle particle-2"></div>
-                    <div class="particle particle-3"></div>
-                    <div class="particle particle-4"></div>
-                    <div class="particle particle-5"></div>
-                    <div class="particle particle-6"></div>
-                  </div>
-                </div>
-                <div class="ai-loading-text">
-                  <div class="ai-title">🔄 AI 분석 엔진 재시도 중</div>
-                  <div class="ai-status" id="retryStatusContainer">
-                    <span class="ai-status-item active">서버 연결 대기 중 (${attempt}/${maxRetries})</span>
-                    <span class="ai-status-item">${Math.ceil(waitTime / 1000)}초 후 재시도합니다...</span>
-                    <span class="ai-status-item">분석을 계속 진행합니다</span>
-                  </div>
-                </div>
-              </div>
-            `;
-            
-            // 재시도 중에도 상태 텍스트 순환 애니메이션
-            let retryStatusIndex = 0;
-            const retryStatusItems = contentDiv.querySelectorAll('#retryStatusContainer .ai-status-item');
-            if (retryStatusItems.length > 0) {
-              const retryStatusInterval = setInterval(() => {
-                retryStatusItems.forEach((item, index) => {
-                  item.classList.remove('active');
-                  if (index === retryStatusIndex) {
-                    item.classList.add('active');
-                  }
-                });
-                retryStatusIndex = (retryStatusIndex + 1) % retryStatusItems.length;
-              }, 1000);
-              
-              // waitTime 후 인터벌 정리
-              setTimeout(() => {
-                clearInterval(retryStatusInterval);
-              }, waitTime);
-            }
+            contentDiv.innerHTML = '<div class="hv2-reco"><stelvio-progress est="' + Math.max(1, Math.ceil(waitTime / 1000)) + '"></stelvio-progress>' +
+              '<div class="hv2-reco__msg">서버 연결 대기 중 (' + attempt + '/' + maxRetries + ')</div>' +
+              '<div class="hv2-reco__sub">' + Math.ceil(waitTime / 1000) + '초 후 재시도합니다. 분석을 계속 진행합니다.</div></div>';
             await new Promise(resolve => setTimeout(resolve, waitTime));
           }
           

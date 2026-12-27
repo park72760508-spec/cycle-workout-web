@@ -610,3 +610,5 @@ body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { disp
 #workoutRecommendationModal:has(.workout-recommendation-container) .stat-item > div:last-child { font-size: 15px !important; line-height: 1.3; word-break: keep-all; }
 #workoutRecommendationModal:has(.workout-recommendation-container) .coach-comment-block { margin-bottom: 10px !important; }
 #workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-graph--schedule-detail .segmented-workout-graph { background: #f4f7fb !important; }
+
+#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .hv2-reco__sub { font-size: 13px; color: #56687f; line-height: 1.5; margin-top: -10px; }
