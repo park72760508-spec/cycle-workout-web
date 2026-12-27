@@ -4265,15 +4265,14 @@ async function appendNewWorkoutToList(workoutId) {
 
 /**
  * 카테고리 ID로 워크아웃 목록 필터 (loadWorkouts·카테고리 카드 진입 공통).
- * '기타'=입문자 전용: title에 (Lite) 포함, Zone 매핑 카테고리는 Zone 기준, 그 외 author 기준
+ * '기타'=어느 유형에도 안 맞는 워크아웃(getWorkoutCategoryId), Zone 매핑 카테고리는 Zone 기준, 그 외 author 기준
  */
 function filterWorkoutsByCategoryId(list, categoryId) {
   if (!Array.isArray(list)) return [];
   if (!categoryId || categoryId === 'all') return list;
   if (categoryId === '기타') {
-    return list.filter(function (w) {
-      return String(w.title || w.name || '').indexOf('(Lite)') !== -1;
-    });
+    // 어느 유형(Recovery~VO2 Max)에도 안 맞는 워크아웃 — 카테고리 카드 개수와 같은 기준
+    return list.filter(function (w) { return getWorkoutCategoryId(w) === '기타'; });
   }
   var zoneForFilter = workoutCategoryIdToZoneTag(categoryId);
   if (zoneForFilter) {

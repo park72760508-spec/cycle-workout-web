@@ -10008,7 +10008,7 @@
 <script src="assets/js/workoutSummaryParser.js?v=20261127sum2"></script>
 <script src="assets/js/workoutDataSummarizer.js?v=20261127ds1"></script>
 <script src="assets/js/freeRide.js?v=20261205free"></script>
-<script src="assets/js/workoutManager.js?v=20261221d"></script>
+<script src="assets/js/workoutManager.js?v=20261227a"></script>
 <!-- 친구 초대 이벤트(추천인 코드·카카오 공유·가입 추천 기록) -->
 <script type="module" src="assets/js/referral/stelvioReferral.js?v=20261225mkt2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -10032,6 +10032,7 @@
         { id: 'Tempo', label: 'Tempo', icon: 'assets/img/tempo.png', color: 'var(--zone-3)' },
         { id: 'Threshold', label: 'Threshold', icon: 'assets/img/threshold.png', color: 'var(--zone-4)' },
         { id: 'VO2 Max', label: 'VO2 Max', icon: 'assets/img/vo2max.png', color: 'var(--zone-5)' },
+        { id: '기타', label: '기타', icon: 'assets/img/etc.png', color: 'var(--zone-1)' },
         { id: 'my-training', label: '나의 훈련 목록', icon: 'assets/img/etc.png', color: 'var(--zone-1)' },
         /* 클럽 관리자(방장·관리자·부관리자)에게만 표시 — 그룹세션 클럽 전용 워크아웃 */
         { id: '클럽', label: '클럽 전용', icon: 'assets/img/club.svg', color: 'var(--zone-1)' }
@@ -10276,12 +10277,6 @@
       function getCategoryWorkoutCount(workouts, categoryId) {
         if (!workouts || !Array.isArray(workouts)) return 0;
         if (categoryId === 'all') return workouts.length;
-        if (categoryId === '기타') {
-          return workouts.filter(function(w) {
-            var t = String(w.title || w.name || '');
-            return t.indexOf('(Lite)') !== -1;
-          }).length;
-        }
         return workouts.filter(function(w) {
           if (typeof getWorkoutCategoryId !== 'function') return false;
           return getWorkoutCategoryId(w) === categoryId;
@@ -10336,7 +10331,7 @@
         if (!grid) return;
         var cats = WORKOUT_CATEGORIES;
         var byId = function(id) { return cats.find(function(x) { return x.id === id; }); };
-        var catsOrdered = [byId('all'), byId('ai-recommendation'), byId('Active Recovery'), byId('Endurance'), byId('Sweet Spot'), byId('Tempo'), byId('Threshold'), byId('VO2 Max'), byId('my-training')].filter(Boolean);
+        var catsOrdered = [byId('all'), byId('ai-recommendation'), byId('Active Recovery'), byId('Endurance'), byId('Sweet Spot'), byId('Tempo'), byId('Threshold'), byId('VO2 Max'), byId('기타'), byId('my-training')].filter(Boolean);
         if (Array.isArray(workoutManagedClubs) && workoutManagedClubs.length > 0) catsOrdered.push(byId('클럽'));
         window.__workoutCategoryLastWorkouts = workouts;
         var renderRow = function(arr) {
