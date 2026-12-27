@@ -496,7 +496,7 @@
       React.createElement(
         'div',
         {
-          className: 'sticky top-0 z-10 bg-gray-50 -mx-4 px-4 pb-3 -mt-1 flex gap-2 overflow-x-auto scrollbar-hide items-center',
+          className: 'relative bg-gray-50 -mx-4 px-4 pb-3 -mt-1 flex gap-2 overflow-x-auto scrollbar-hide items-center',
           style: { scrollbarWidth: 'none', msOverflowStyle: 'none' }
         },
         TABS.map(function(tab, i) {
