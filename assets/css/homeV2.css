@@ -550,12 +550,12 @@ body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { disp
 /* ===== AI 워크아웃 추천 진행 팝업(Gemini·Claude 공용) — 홈 2 컨셉. 결과 화면은 기존 그대로 =====
    색: 잉크 #10233d · 파랑 #1f6bff · 연파랑 #eaf1ff · 선 #dbe4ef · 보조글 #56687f */
 @keyframes hv2-reco-pulse { 0% { box-shadow: 0 0 0 0 rgba(31, 107, 255, .35); } 100% { box-shadow: 0 0 0 9px rgba(31, 107, 255, 0); } }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap).training-result-modal { background: rgba(16, 35, 61, .5); padding: 12px; box-sizing: border-box; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; animation: none; }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .training-result-background { display: none; }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .ai-workout-recommendation-content { background: #fff; border: 0; border-radius: 24px; box-shadow: 0 12px 32px rgba(16, 35, 61, .22); backdrop-filter: none; -webkit-backdrop-filter: none; max-width: 400px; width: 100%; padding: 24px 20px 22px; color: #10233d; animation: hv2-pop .18s ease-out; }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .result-header { text-align: left; margin: 0 0 18px; padding-right: 52px; }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .result-title { font-size: 18px; font-weight: 900; color: #10233d; text-shadow: none; margin: 0; letter-spacing: -.01em; }
-#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .ai-recommendation-close { top: 14px !important; right: 14px !important; width: 44px !important; height: 44px !important; background: #f4f7fb !important; border: 0 !important; color: #56687f !important; transform: none; }
+#workoutRecommendationModal.training-result-modal { background: rgba(16, 35, 61, .5) !important; padding: 12px; box-sizing: border-box; font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif; animation: none !important; }
+#workoutRecommendationModal .training-result-background { display: none !important; }
+#workoutRecommendationModal .ai-workout-recommendation-content { background: #fff; border: 0; border-radius: 24px; box-shadow: 0 12px 32px rgba(16, 35, 61, .22); backdrop-filter: none; -webkit-backdrop-filter: none; max-width: 520px !important; width: 100% !important; max-height: 88dvh !important; padding: 24px 18px 22px; border-radius: 24px !important; color: #10233d; animation: hv2-pop .18s ease-out; }
+#workoutRecommendationModal .result-header { text-align: left; margin: 0 0 18px; padding-right: 52px; }
+#workoutRecommendationModal .result-title { font-size: 18px; font-weight: 900; color: #10233d; text-shadow: none; margin: 0; letter-spacing: -.01em; }
+#workoutRecommendationModal .ai-recommendation-close { top: 14px !important; right: 14px !important; width: 44px !important; height: 44px !important; background: #f4f7fb !important; border: 0 !important; color: #56687f !important; transform: none; }
 #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) #workoutRecommendationContent { min-height: 0 !important; }
 /* Claude: 진행률 링 + 한 줄 상태 + 3단계 */
 #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .hv2-reco { padding: 4px 0 0; text-align: center; }
@@ -582,3 +582,31 @@ body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { disp
 #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .loading-text { color: #10233d !important; font-size: 15px; font-weight: 700; text-shadow: none; }
 #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .spinner, #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .ai-workout-spinner { border-color: #dbe7fb; border-top-color: #1f6bff; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { #workoutRecommendationModal .ai-workout-recommendation-content, #workoutRecommendationModal .hv2-reco__steps li.is-on i { animation: none !important; } }
+
+/* 로딩 화면은 폭을 좁게 */
+#workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .ai-workout-recommendation-content { max-width: 400px !important; }
+
+/* ===== Gemini 추천 결과 — 홈 2 컨셉(녹색 네온 → 흰 카드·파랑 포인트). 기존 인라인 색은 !important 로 덮어 씀 ===== */
+#workoutRecommendationModal:has(.workout-recommendation-container) .coach-comment-block, #workoutRecommendationModal:has(.workout-recommendation-container) .category-info { background: #f4f7fb !important; border: 0 !important; border-radius: 16px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .category-reason, #workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-reason { color: #10233d !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .stat-item { background: #f4f7fb !important; border-radius: 16px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .stat-item > div:first-child { color: #56687f !important; font-weight: 700; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .stat-item > div:last-child { color: #1f6bff !important; font-weight: 900 !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) #aiRecommendCategoryBlock { background: #eaf1ff !important; border: 0 !important; border-radius: 16px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) #aiRecommendCategoryBlock span:first-child { color: #56687f !important; font-size: 1em !important; font-weight: 700; }
+#workoutRecommendationModal:has(.workout-recommendation-container) #aiRecommendCategoryBlock span:nth-child(2) { color: #1f6bff !important; font-size: 1.25em !important; font-weight: 900 !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) #aiRecommendCategoryBlock div { color: #56687f !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-item { background: #fff !important; border: 1px solid #dbe4ef !important; border-radius: 20px !important; box-shadow: none !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .workout-title { color: #10233d !important; text-shadow: none !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .workout-category { background: #eaf1ff !important; color: #1f6bff !important; font-weight: 700; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .workout-duration, #workoutRecommendationModal:has(.workout-recommendation-container) .workout-expected-tss { background: #f4f7fb !important; color: #56687f !important; font-weight: 700; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-reason-wrapper { background: #f4f7fb !important; border-radius: 14px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .workout-description { color: #56687f !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-graph--schedule-detail { background: #f4f7fb !important; border-radius: 14px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-action .result-close-btn { background: #1f6bff !important; color: #fff !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; text-shadow: none !important; min-height: 48px; max-width: none !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-action .result-close-btn:active { transform: scale(.98); }
+#workoutRecommendationModal:has(.workout-recommendation-container) .dashboard-stats { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; padding: 0 !important; background: none !important; backdrop-filter: none !important; margin-bottom: 12px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .stat-item { display: block !important; padding: 12px 6px !important; text-align: center; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .stat-item > div:last-child { font-size: 15px !important; line-height: 1.3; word-break: keep-all; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .coach-comment-block { margin-bottom: 10px !important; }
+#workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-graph--schedule-detail .segmented-workout-graph { background: #f4f7fb !important; }

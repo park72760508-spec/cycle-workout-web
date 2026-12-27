@@ -613,25 +613,26 @@
       var lb = content.querySelector('[data-claude-list]'); if (lb) lb.onclick = openSavedList;
       return;
     }
-    var html = '<div style="padding:4px 2px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><span style="background:#1f6bff;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Claude</span>' +
-      '<b style="font-size:17px;color:#111827;">추천 카테고리: ' + esc(day.category) + '</b></div>' +
-      '<div style="font-size:14px;color:#374151;line-height:1.5;margin-bottom:6px;">' + esc(day.comment) + '</div>' +
-      '<div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">' + esc(day.label) + '</div>' +
-      '<div style="font-size:12px;color:#1f6bff;background:#eaf1ff;border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">' +
+    var html = '<div style="padding:2px 0;font-family:inherit;">' +
+      '<div style="background:#eaf1ff;border-radius:16px;padding:14px 16px;margin-bottom:10px;">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:#1f6bff;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Claude</span><span style="font-size:13px;color:#56687f;font-weight:700;">오늘의 추천 카테고리</span></div>' +
+      '<div style="font-size:20px;font-weight:900;color:#1f6bff;margin-bottom:8px;">' + esc(day.category) + '</div>' +
+      '<div style="font-size:14px;color:#10233d;line-height:1.55;">' + esc(day.comment) + '</div></div>' +
+      '<div style="font-size:12px;color:#56687f;margin:0 2px 10px;line-height:1.5;">' + esc(day.label) + '</div>' +
+      '<div style="font-size:13px;color:#10233d;background:#f4f7fb;border-radius:14px;padding:10px 12px;margin-bottom:14px;line-height:1.5;">' +
       (cached ? '오늘(' + esc(day.date) + ') 이미 생성된 워크아웃입니다. Claude 추천은 하루 1회이며, 다시 열어도 토큰이 사용되지 않습니다.' : '오늘 추천 3개가 <b>나의 훈련 목록</b>에 저장되었습니다. 다음에도 사용할 수 있어요.') +
-      ' <a href="javascript:void(0)" data-claude-list style="color:#1f6bff;font-weight:700;text-decoration:underline;">나의 훈련 목록 ›</a></div>';
+      ' <a href="javascript:void(0)" data-claude-list style="color:#1f6bff;font-weight:700;text-decoration:underline;white-space:nowrap;">나의 훈련 목록 ›</a></div>';
     day.workouts.forEach(function (wk, idx) {
-      var col = COLORS[idx] || '#6b7280', total = wk.seconds || 1;
-      html += '<div data-claude-pick="' + idx + '" style="border:2px solid ' + col + ';border-radius:12px;padding:14px;margin-bottom:12px;cursor:pointer;background:#fff;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-        '<div style="display:flex;align-items:center;gap:8px;min-width:0;"><div style="width:30px;height:30px;border-radius:50%;background:' + col + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;">' + (idx + 1) + '</div>' +
-        '<div style="min-width:0;"><div style="font-size:16px;font-weight:700;color:#111827;word-break:keep-all;">' + esc(wk.name) + '</div><div style="font-size:12px;color:#6b7280;">' + esc(wk.category) + '</div></div></div>' +
-        '<div style="font-size:12px;color:#374151;text-align:right;flex:none;">' + Math.round(total / 60) + '분<br>예상 TSS ' + wk.tss + '</div></div>' +
-        (wk.why ? '<div style="font-size:13px;color:#6b7280;margin-bottom:8px;">' + esc(wk.why) + '</div>' : '') +
-        '<div style="display:flex;align-items:flex-end;gap:1px;height:56px;background:#f9fafb;border-radius:8px;padding:6px;margin-bottom:8px;">' + barsHtml(wk) + '</div>' +
-        '<div style="font-size:12px;font-family:ui-monospace,Menlo,monospace;color:#374151;background:#f3f4f6;border-radius:8px;padding:8px;line-height:1.5;word-break:break-word;">' + esc(wk.flow) + '</div>' +
-        '<div style="margin-top:8px;text-align:right;font-size:12px;color:' + col + ';font-weight:700;">선택하면 훈련 준비 화면으로 이동 ›</div></div>';
+      var total = wk.seconds || 1;
+      html += '<div data-claude-pick="' + idx + '" style="border:1px solid #dbe4ef;border-radius:20px;padding:16px;margin-bottom:12px;cursor:pointer;background:#fff;">' +
+        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;min-width:0;"><div style="width:32px;height:32px;border-radius:50%;background:#1f6bff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none;">' + (idx + 1) + '</div>' +
+        '<div style="min-width:0;"><div style="font-size:16px;font-weight:900;color:#10233d;word-break:keep-all;line-height:1.35;">' + esc(wk.name) + '</div><div style="font-size:12px;color:#56687f;margin-top:2px;">' + esc(wk.category) + '</div></div></div>' +
+        '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none;"><span style="background:#f4f7fb;color:#10233d;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">' + Math.round(total / 60) + '분</span><span style="background:#eaf1ff;color:#1f6bff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">TSS ' + wk.tss + '</span></div></div>' +
+        (wk.why ? '<div style="font-size:13px;color:#56687f;line-height:1.55;margin-bottom:10px;">' + esc(wk.why) + '</div>' : '') +
+        '<div style="display:flex;align-items:flex-end;gap:1px;height:56px;background:#f4f7fb;border-radius:14px;padding:8px;margin-bottom:10px;">' + barsHtml(wk) + '</div>' +
+        '<div style="font-size:12px;font-family:ui-monospace,Menlo,monospace;color:#56687f;background:#f4f7fb;border-radius:12px;padding:8px 10px;line-height:1.5;word-break:break-word;">' + esc(wk.flow) + '</div>' +
+        '<div style="margin-top:12px;background:#1f6bff;color:#fff;border-radius:14px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;">이 워크아웃으로 훈련 준비 ›</div></div>';
     });
     html += '</div>';
     content.innerHTML = html;
@@ -893,7 +894,7 @@
     if (!getKey()) { openSettingsForClaudeKey(); return; }
     runRecommendation(opts); // 오늘 생성분이 있으면 runRecommendation 이 그 결과를 보여준다
   };
-  w.__claudeReco = { loadToday: loadToday, saveDay: saveDay, blocksToSegments: blocksToSegments, calcTSS: calcTSS, calcIF: calcIF, summarizeLogs: summarizeLogs, validate: validate, gradeFor: gradeFor, buildPrompt: buildPrompt, GRADES: GRADES,
+  w.__claudeReco = { showDay: showDay, loadToday: loadToday, saveDay: saveDay, blocksToSegments: blocksToSegments, calcTSS: calcTSS, calcIF: calcIF, summarizeLogs: summarizeLogs, validate: validate, gradeFor: gradeFor, buildPrompt: buildPrompt, GRADES: GRADES,
     // 클럽 미션 AI 생성(clubMissionAi.js)이 재사용
     getKey: getKey, keyReady: keyReady, callClaude: callClaude, fetchLogs30: fetchLogs30, MODEL: MODEL, TOOL: TOOL, totalSec: totalSec, ymd: ymd };
 })(window);
