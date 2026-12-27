@@ -464,17 +464,23 @@
     w.__claudeRecoBusy = true;
     var modal = $('workoutRecommendationModal'), content = $('workoutRecommendationContent');
     if (modal) { modal.style.display = 'flex'; modal.classList.remove('hidden'); }
-    function status(msg) {
+    var STEPS = ['훈련 기록 분석', '워크아웃 설계', '검증·저장'];
+    function status(msg, step) { // step: 0~2 (현재 단계)
       if (!content) return;
-      var t = content.querySelector('[data-claude-status]'); // 다시 그리면 진행률이 0 부터 시작하므로 문구만 바꾼다
-      if (t) { t.textContent = msg; return; }
-      content.innerHTML = '<div style="padding:24px 0;text-align:center;"><stelvio-progress est="90"></stelvio-progress><div data-claude-status style="margin-top:12px;font-size:14px;color:#374151;">' + esc(msg) + '</div></div>';
+      var t = content.querySelector('[data-claude-status]'); // 다시 그리면 진행률이 0 부터 시작하므로 문구·단계만 바꾼다
+      if (!t) {
+        content.innerHTML = '<div class="hv2-reco"><stelvio-progress est="90"></stelvio-progress><div class="hv2-reco__msg" data-claude-status></div>' +
+          '<ol class="hv2-reco__steps">' + STEPS.map(function (n) { return '<li><i></i><span>' + n + '</span></li>'; }).join('') + '</ol></div>';
+        t = content.querySelector('[data-claude-status]');
+      }
+      t.textContent = msg;
+      Array.prototype.forEach.call(content.querySelectorAll('.hv2-reco__steps li'), function (li, i) { li.className = i < step ? 'is-done' : i === step ? 'is-on' : ''; });
     }
     try {
       // 하루 1회: 다른 기기·직전 클릭으로 이미 생성됐다면 토큰을 쓰지 않고 그 결과를 보여줌
       var already = await loadToday(user);
       if (already) { showDay(already, true); return; }
-      status('최근 30일 훈련 기록을 분석 중입니다...');
+      status('최근 30일 훈련 기록을 분석 중입니다...', 0);
       var ftp = Math.round(Number(user.ftp) || 0) || 200;
       var weight = Number(user.weight) || 0;
       var wkg = weight > 0 ? ftp / weight : 0;
@@ -491,7 +497,7 @@
       var pr = buildPrompt(ctx);
       var messages = [{ role: 'user', content: pr.user }], result = null, lastErr = '';
       for (var attempt = 0; attempt < 2 && !result; attempt++) {
-        status('Claude가 맞춤 워크아웃을 설계 중입니다...' + (attempt ? ' (보정 중)' : ''));
+        status('Claude가 맞춤 워크아웃을 설계 중입니다...' + (attempt ? ' (보정 중)' : ''), 1);
         var res = await callClaude(key, { model: WORKOUT_MODEL, max_tokens: 16000, output_config: { effort: 'medium' }, system: pr.sys, tools: [TOOL], tool_choice: { type: 'auto' }, messages: messages }, 240000);
         var tu = (res.content || []).filter(function (c) { return c.type === 'tool_use' && c.name === 'submit_workouts'; })[0];
         if (!tu || !tu.input) { lastErr = res.stop_reason === 'max_tokens' ? '응답이 길어 잘렸습니다.' : '응답 형식이 올바르지 않습니다.'; continue; }
@@ -505,6 +511,7 @@
         date: ymd(new Date()), category: result.category, comment: result.comment, workouts: result.workouts,
         label: ctx.goal.label + ' · 컨디션 ' + ctx.cond.id + ' · ' + ctx.time.label + (ctx.grade ? ' · ' + ctx.grade.name + ' (' + ctx.wkg.toFixed(2) + ' W/kg)' : '')
       };
+      status('추천 결과를 저장하고 있습니다...', 2);
       day = await saveDay(user, day); // 서버 저장(실패해도 이 기기에는 저장) — 다른 기기에서 먼저 만든 게 있으면 그걸 반환
       showDay(day, false);
     } catch (e) {
