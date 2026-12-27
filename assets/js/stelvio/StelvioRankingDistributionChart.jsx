@@ -20,9 +20,9 @@
 
   var BRONZE = '#b87333';
   var BRONZE_MUTED = 'rgba(184, 115, 51, 0.35)';
-  var ACCENT_START = '#6366f1';
-  var ACCENT_END = '#8b5cf6';
-  var REF_LINE = '#7c3aed';
+  var ACCENT_START = '#1f6bff';
+  var ACCENT_END = '#6aa3ff';
+  var REF_LINE = '#1f6bff';
 
   var STELVIO_DURATION_LABELS = {
     tss: 'TSS',

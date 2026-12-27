@@ -2634,22 +2634,27 @@ html.open-riding-glass-nav-ios-phone #openRidingRoomScreen .open-riding-group-fo
   box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.1), 0 2px 12px rgba(234, 88, 12, 0.12);
 }
 
-/* 맞춤 필터: 평지 개인 평속(FTP 투입) — 최대 능력치 핵심 강조(보라 톤, 위와 동일 패턴) */
+/* 맞춤 필터: 평지 개인 평속(FTP 투입) — 최대 능력치 핵심 강조(홈 2 파랑 톤) */
 #openRidingRoomScreen .open-riding-filter-ftp-solo-highlight {
-  border-color: rgba(109, 40, 217, 0.48) !important;
-  background: linear-gradient(
-    135deg,
-    rgba(245, 243, 255, 0.98) 0%,
-    rgba(237, 233, 254, 0.55) 45%,
-    rgba(221, 214, 254, 0.88) 100%
-  ) !important;
-  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.14), 0 2px 12px rgba(91, 33, 182, 0.12);
+  border-color: #1f6bff !important;
+  background: #eaf1ff !important;
+  box-shadow: none;
 }
 
-/* 맞춤 필터: 관심 레벨 체크박스 — 체크 시 채움 보라(violet-600) */
+/* 맞춤 필터: 관심 레벨 체크박스 — 체크 시 홈 2 파랑 */
 #openRidingRoomScreen .open-riding-filter-level-checkbox {
-  accent-color: #7c3aed;
+  accent-color: #1f6bff;
+  --tw-ring-color: rgba(31, 107, 255, .35);
 }
+
+/* 맞춤 필터 능력 패널: 보라(violet)·인디고 톤 → 홈 2 톤 */
+#openRidingRoomScreen .open-riding-filter-ability-panel { background: #f4f7fb !important; border-color: #dbe4ef !important; }
+#openRidingRoomScreen .open-riding-filter-ability-panel .border-violet-100,
+#openRidingRoomScreen .open-riding-filter-ability-panel .border-violet-100\/80 { border-color: #dbe4ef !important; }
+#openRidingRoomScreen .open-riding-filter-ability-panel .text-violet-900,
+#openRidingRoomScreen .open-riding-filter-ability-panel .text-violet-950 { color: #10233d !important; }
+#openRidingRoomScreen .open-riding-filter-ability-panel .text-violet-800,
+#openRidingRoomScreen .open-riding-filter-ability-panel .text-indigo-700 { color: #1f6bff !important; }
 
 /* 라이딩 상세 레벨: 60분 피크 기준 참가·주의·불가 */
 #openRidingRoomScreen .open-riding-level-participation-hint {
