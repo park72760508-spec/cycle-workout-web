@@ -41600,3 +41600,9 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 #stelvioRankingScreen.rk-hdr-off .rk-hdr, #runningRankingScreen.rk-hdr-off .rk-hdr { transform: translateY(calc(-100% - 100px)); opacity: 0; pointer-events: none; }
 #stelvioRankingScreen.rk-hdr-off .stelvio-ranking-sticky, #runningRankingScreen.rk-hdr-off .stelvio-ranking-sticky { transform: translateY(calc(-100% - var(--rk-hdr-h) - 24px)); }
 @media (prefers-reduced-motion: reduce) { #stelvioRankingScreen .rk-hdr, #runningRankingScreen .rk-hdr, #stelvioRankingScreen .stelvio-ranking-sticky, #runningRankingScreen .stelvio-ranking-sticky { transition: none; } }
+
+/* 랭킹보드 상단 여백 제거: 최소 20px 패딩을 없애고 기기 안전영역(노치)만 남김, 제목 아래 간격도 축소 */
+#stelvioRankingScreen.screen.active, #runningRankingScreen.screen.active { padding-top: var(--stv-sat, env(safe-area-inset-top, 0px)) !important; }
+#stelvioRankingScreen .rk-hdr, #runningRankingScreen .rk-hdr { top: var(--stv-sat, env(safe-area-inset-top, 0px)); }
+#stelvioRankingScreen .rk-hdr .header, #runningRankingScreen .rk-hdr .header { margin-bottom: 4px; padding-top: 4px; }
+#stelvioRankingScreen .rk-hdr .header h1, #runningRankingScreen .rk-hdr .header h1 { margin-bottom: 0; }
