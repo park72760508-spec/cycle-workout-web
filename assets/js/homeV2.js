@@ -336,7 +336,7 @@
       '<button type="button" role="tab" data-hv="sport" data-s="CYCLE" aria-selected="' + !run + '"><span>CYCLE</span></button>' +
       '<button type="button" role="tab" data-hv="sport" data-s="RUN" aria-selected="' + run + '"><span>RUN</span></button></div>' +
       '<button type="button" class="hv2__event" data-hv="event" aria-label="이벤트 안내 보기"><i aria-hidden="true"></i>이벤트</button></div>' +
-      '<button type="button" class="hv2__avatar" data-hv="' + (li ? 'profile' : 'login') + '" aria-label="' + (li ? '내 프로필' : '로그인') + '"><img src="' + esc(avatarUrl()) + '" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"></button></header>' +
+      '<button type="button" class="hv2__avatar" data-hv="' + (li ? 'avatar' : 'login') + '" aria-label="' + (li ? '내 랭킹 정보' : '로그인') + '"><img src="' + esc(avatarUrl()) + '" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'assets/img/profile-placeholder.svg\'"></button></header>' +
       (li ? '' : '<div class="hv2__login"><button type="button" data-hv="login">로그인</button></div>') +
       '<section class="hv2__card hv2wx" id="hv2Weather" aria-label="오늘의 날씨"></section>' +
       '<section class="hv2__week" aria-label="이번 주"><h2>이번 주 ' + (run ? '러닝 거리' : '라이딩 TSS') + '</h2>' + statCard + '</section>' +
@@ -447,6 +447,14 @@
     plan: function () { call('showScreen', 'aiScheduleScreen'); setTimeout(function () { call('loadAIScheduleScreen'); }, 200); },
     subscribe: function () { call('openSubscribeOverlay'); },
     profile: function () { call('showScreen', 'profileScreen'); },
+    // 아바타: 랭킹보드 아바타를 눌렀을 때 뜨는 랭킹 정보 팝업(내 정보). 팝업 함수가 없으면 예전처럼 프로필 화면
+    avatar: function () {
+      var u = window.currentUser || {};
+      var bd = document.getElementById('stelvioRankAvatarZoomBackdrop');
+      if (bd && bd.parentElement !== document.body) document.body.appendChild(bd); // 랭킹 화면(숨김) 안에 있어 홈에서는 안 보임 → body 로 이동
+      if (typeof window.stelvioOpenRankAvatarZoom === 'function' && u.id) window.stelvioOpenRankAvatarZoom(avatarUrl(), { userId: String(u.id), overlayName: u.name || '', ageCategory: '' });
+      else call('showScreen', 'profileScreen');
+    },
     access: function () { call('showScreen', 'accessStatsScreen'); },
     settings: function () { call('openSettingsModal'); },
     top10: function () { call('fetchAndShowWeeklyTop10Modal', true); },
