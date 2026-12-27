@@ -41586,3 +41586,17 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 /* 상단 고정 해제: 제목 헤더가 스크롤 본문 맨 위에 들어감 → 본문 좌우·상단 패딩만큼 상쇄 */
 .open-riding-app-body > .open-riding-inner-header { margin: 0 -0.25rem 0.5rem; }
 .open-riding-app-body.pt-2 > .open-riding-inner-header { margin-top: -0.5rem; }
+
+/* ===== 랭킹보드(사이클·런) 카카오톡식 헤더: 제목·Garmin 안내·탭·필터가 아래로 스크롤하면 사라지고 위로 스크롤하면 나타남(assets/js/rankingHeaderAutoHide.js) ===== */
+#stelvioRankingScreen, #runningRankingScreen { --rk-hdr-h: 84px; }
+#stelvioRankingScreen .rk-hdr, #runningRankingScreen .rk-hdr {
+  position: absolute; z-index: 30; background: #fff;
+  top: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
+  left: max(4px, env(safe-area-inset-left, 0px)); right: max(4px, env(safe-area-inset-right, 0px));
+  transition: transform .25s ease, opacity .2s ease;
+}
+#stelvioRankingScreen .stelvio-ranking-screen-scroll, #runningRankingScreen .stelvio-ranking-screen-scroll { padding-top: var(--rk-hdr-h); }
+#stelvioRankingScreen .stelvio-ranking-sticky, #runningRankingScreen .stelvio-ranking-sticky { position: sticky; top: 0; transition: transform .25s ease; }
+#stelvioRankingScreen.rk-hdr-off .rk-hdr, #runningRankingScreen.rk-hdr-off .rk-hdr { transform: translateY(calc(-100% - 100px)); opacity: 0; pointer-events: none; }
+#stelvioRankingScreen.rk-hdr-off .stelvio-ranking-sticky, #runningRankingScreen.rk-hdr-off .stelvio-ranking-sticky { transform: translateY(calc(-100% - var(--rk-hdr-h) - 24px)); }
+@media (prefers-reduced-motion: reduce) { #stelvioRankingScreen .rk-hdr, #runningRankingScreen .rk-hdr, #stelvioRankingScreen .stelvio-ranking-sticky, #runningRankingScreen .stelvio-ranking-sticky { transition: none; } }
