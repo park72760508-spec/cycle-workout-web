@@ -19799,220 +19799,6 @@ function OpenRidingRoomApp(props) {
   /* 스크롤/.open-riding-app-body 터치: style.css — html/body overflow 미적용, 스크롤 래퍼에 pointer-events 미무력화 */
   return (
     <div className="open-riding-app-root relative z-0">
-      <div className="open-riding-inner-header">
-        <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center w-full min-w-0 flex-1 gap-x-1">
-          {view === 'groupDetail' && detailGroupId ? (
-            <button
-              type="button"
-              className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
-              onClick={function () {
-                setDetailGroupId(null);
-                setView('groups');
-              }}
-              aria-label="클럽 관리로 뒤로"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          ) : view === 'detail' && detailRideId ? (
-            <button
-              type="button"
-              className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
-              onClick={function () {
-                setDetailRideId(null);
-                /* 클럽/크루 상세의 모임 캘린더에서 들어온 세부 내용이면(onSelectGroupRide가
-                   detailGroupId를 지우지 않고 유지) 원래 있던 그 클럽/크루 상세로 돌아간다 —
-                   메인 캘린더에서 들어온 경우(onSelectRide가 detailGroupId를 null로 지움)에는
-                   기존처럼 라이딩 모임 화면으로 돌아간다(2026-08). */
-                if (detailGroupId) {
-                  setView('groupDetail');
-                  return;
-                }
-                setView('main');
-              }}
-              aria-label={detailGroupId ? moimCopy.groupDetailBackAria : '라이딩 모임으로 뒤로'}
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          ) : view === 'edit' && detailRideId ? (
-            <button
-              type="button"
-              className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
-              onClick={function () {
-                setView('detail');
-              }}
-              aria-label="세부 내용으로 뒤로"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          ) : view === 'create' || view === 'copy' ? (
-            <button
-              type="button"
-              className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
-              onClick={function () {
-                if (view === 'copy') {
-                  setCopyFromRideId(null);
-                  setView('detail');
-                  return;
-                }
-                setGroupInviteSeed(null);
-                setCreateFromGroupId('');
-                if (detailGroupId) {
-                  setView('groupDetail');
-                  return;
-                }
-                setView('main');
-              }}
-              aria-label={
-                view === 'copy'
-                  ? '세부 내용으로 뒤로'
-                  : detailGroupId && groupInviteSeed
-                    ? moimCopy.groupDetailBackAria
-                    : '라이딩 모임으로 뒤로'
-              }
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          ) : (
-            /* 라이딩 모임·러닝 크루 메인 / 클럽·크루 리스트 / 친구 관리 / 맞춤 필터: 이 화면으로 오기 전 화면으로 */
-            <button
-              type="button"
-              className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
-              onClick={function () {
-                if (typeof window.stelvioScreenBack === 'function') window.stelvioScreenBack();
-              }}
-              aria-label="뒤로 가기"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          )}
-          <h1 className="open-riding-screen-title m-0 min-w-0 px-0.5 text-center truncate" title={headerTitle}>
-            {headerTitle}
-          </h1>
-          {view === 'groupDetail' && groupDetailHeaderActions ? (
-            /* justify-end라 삭제 아이콘은 우측 끝에 그대로 고정되고, gap을 늘리면 수정 아이콘만
-               좌측으로 밀려난다. 아이콘 확대(17px→22px)가 좁은 뷰포트에서 육안으로 잘 구분되지
-               않는다는 피드백이 있어 28px로 더 키우고, width/height 속성만으로는 혹시 모를 외부
-               CSS(가능성은 낮지만) 간섭을 완전히 배제하기 위해 style로도 명시적으로 고정했다
-               (2026-08). 상단 헤더는 grid-cols-[2.25rem_1fr_2.25rem] 고정 폭(우측 칸 36px)이지만
-               그리드 셀이 overflow를 clip하지 않아 초과분은 시각적으로 그대로 유지된다. */
-            <div className="shrink-0 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                className="p-0 m-0 border-0 bg-transparent inline-flex items-center justify-center disabled:opacity-50"
-                disabled={!!groupDetailHeaderActions.busy}
-                onClick={groupDetailHeaderActions.onEdit}
-                aria-label={moimCopy.groupDetailTitle + ' 수정'}
-                title="수정"
-              >
-                <img
-                  src="assets/img/edit2.png"
-                  alt=""
-                  width={23}
-                  height={23}
-                  style={{ width: '23px', height: '23px', minWidth: '23px', minHeight: '23px', maxWidth: 'none' }}
-                  className="block object-contain"
-                  decoding="async"
-                />
-              </button>
-              <button
-                type="button"
-                className="p-0 m-0 border-0 bg-transparent inline-flex items-center justify-center disabled:opacity-50"
-                disabled={!!groupDetailHeaderActions.busy || !groupDetailHeaderActions.canDelete}
-                onClick={groupDetailHeaderActions.onDelete}
-                aria-label="그룹 삭제"
-                title="그룹 삭제"
-              >
-                <img
-                  src="assets/img/delete2.png"
-                  alt=""
-                  width={23}
-                  height={23}
-                  style={{ width: '23px', height: '23px', minWidth: '23px', minHeight: '23px', maxWidth: 'none' }}
-                  className="block object-contain"
-                  decoding="async"
-                />
-              </button>
-            </div>
-          ) : (view === 'main' || view === 'groups') && firestore && effectiveUserId ? (
-            /* 생성(+) — 예전 좌하단 플로팅 버튼을 제목과 같은 수평선 우측으로 이동.
-               main: 라이딩 모임·러닝 크루 생성 / groups: 클럽·크루 생성 */
-            <button
-              type="button"
-              className="open-riding-action-btn open-riding-header-create-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-full border-0 text-white box-border justify-self-end"
-              style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)'
-              }}
-              title={view === 'groups' ? (clubCategory === 'RUN' ? '크루 생성' : '클럽 생성') : clubCategory === 'RUN' ? '러닝 모임 생성' : '라이딩 생성'}
-              aria-label={view === 'groups' ? (clubCategory === 'RUN' ? '크루 생성' : '클럽 생성') : clubCategory === 'RUN' ? '러닝 모임 생성' : '라이딩 생성'}
-              onClick={function () {
-                if (view === 'groups') {
-                  setView('groupCreate');
-                  return;
-                }
-                setDetailGroupId(null);
-                setView('create');
-              }}
-            >
-              <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" d="M12 4v16m8-8H4" />
-              </svg>
-            </button>
-          ) : (
-            <span className="shrink-0 inline-block w-9 h-9" aria-hidden="true" />
-          )}
-        </div>
-      </div>
       {/* 스크롤 전용 본문: pseudo는 pointer-events:none. 메인·필터는 글래스 하단 네비만큼 하단 여백(style.css) */}
       <div
         className={
@@ -20028,6 +19814,221 @@ function OpenRidingRoomApp(props) {
             : 'pb-[calc(1rem+env(safe-area-inset-bottom,0px))]')
         }
       >
+        {/* 상단 고정 해제: 제목 헤더를 스크롤 본문 맨 위로 이동 */}
+        <div className="open-riding-inner-header">
+          <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center w-full min-w-0 flex-1 gap-x-1">
+            {view === 'groupDetail' && detailGroupId ? (
+              <button
+                type="button"
+                className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
+                onClick={function () {
+                  setDetailGroupId(null);
+                  setView('groups');
+                }}
+                aria-label="클럽 관리로 뒤로"
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : view === 'detail' && detailRideId ? (
+              <button
+                type="button"
+                className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
+                onClick={function () {
+                  setDetailRideId(null);
+                  /* 클럽/크루 상세의 모임 캘린더에서 들어온 세부 내용이면(onSelectGroupRide가
+                     detailGroupId를 지우지 않고 유지) 원래 있던 그 클럽/크루 상세로 돌아간다 —
+                     메인 캘린더에서 들어온 경우(onSelectRide가 detailGroupId를 null로 지움)에는
+                     기존처럼 라이딩 모임 화면으로 돌아간다(2026-08). */
+                  if (detailGroupId) {
+                    setView('groupDetail');
+                    return;
+                  }
+                  setView('main');
+                }}
+                aria-label={detailGroupId ? moimCopy.groupDetailBackAria : '라이딩 모임으로 뒤로'}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : view === 'edit' && detailRideId ? (
+              <button
+                type="button"
+                className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
+                onClick={function () {
+                  setView('detail');
+                }}
+                aria-label="세부 내용으로 뒤로"
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : view === 'create' || view === 'copy' ? (
+              <button
+                type="button"
+                className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
+                onClick={function () {
+                  if (view === 'copy') {
+                    setCopyFromRideId(null);
+                    setView('detail');
+                    return;
+                  }
+                  setGroupInviteSeed(null);
+                  setCreateFromGroupId('');
+                  if (detailGroupId) {
+                    setView('groupDetail');
+                    return;
+                  }
+                  setView('main');
+                }}
+                aria-label={
+                  view === 'copy'
+                    ? '세부 내용으로 뒤로'
+                    : detailGroupId && groupInviteSeed
+                      ? moimCopy.groupDetailBackAria
+                      : '라이딩 모임으로 뒤로'
+                }
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : (
+              /* 라이딩 모임·러닝 크루 메인 / 클럽·크루 리스트 / 친구 관리 / 맞춤 필터: 이 화면으로 오기 전 화면으로 */
+              <button
+                type="button"
+                className="open-riding-action-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100/90 -ml-0.5"
+                onClick={function () {
+                  if (typeof window.stelvioScreenBack === 'function') window.stelvioScreenBack();
+                }}
+                aria-label="뒤로 가기"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            )}
+            <h1 className="open-riding-screen-title m-0 min-w-0 px-0.5 text-center truncate" title={headerTitle}>
+              {headerTitle}
+            </h1>
+            {view === 'groupDetail' && groupDetailHeaderActions ? (
+              /* justify-end라 삭제 아이콘은 우측 끝에 그대로 고정되고, gap을 늘리면 수정 아이콘만
+                 좌측으로 밀려난다. 아이콘 확대(17px→22px)가 좁은 뷰포트에서 육안으로 잘 구분되지
+                 않는다는 피드백이 있어 28px로 더 키우고, width/height 속성만으로는 혹시 모를 외부
+                 CSS(가능성은 낮지만) 간섭을 완전히 배제하기 위해 style로도 명시적으로 고정했다
+                 (2026-08). 상단 헤더는 grid-cols-[2.25rem_1fr_2.25rem] 고정 폭(우측 칸 36px)이지만
+                 그리드 셀이 overflow를 clip하지 않아 초과분은 시각적으로 그대로 유지된다. */
+              <div className="shrink-0 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  className="p-0 m-0 border-0 bg-transparent inline-flex items-center justify-center disabled:opacity-50"
+                  disabled={!!groupDetailHeaderActions.busy}
+                  onClick={groupDetailHeaderActions.onEdit}
+                  aria-label={moimCopy.groupDetailTitle + ' 수정'}
+                  title="수정"
+                >
+                  <img
+                    src="assets/img/edit2.png"
+                    alt=""
+                    width={23}
+                    height={23}
+                    style={{ width: '23px', height: '23px', minWidth: '23px', minHeight: '23px', maxWidth: 'none' }}
+                    className="block object-contain"
+                    decoding="async"
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="p-0 m-0 border-0 bg-transparent inline-flex items-center justify-center disabled:opacity-50"
+                  disabled={!!groupDetailHeaderActions.busy || !groupDetailHeaderActions.canDelete}
+                  onClick={groupDetailHeaderActions.onDelete}
+                  aria-label="그룹 삭제"
+                  title="그룹 삭제"
+                >
+                  <img
+                    src="assets/img/delete2.png"
+                    alt=""
+                    width={23}
+                    height={23}
+                    style={{ width: '23px', height: '23px', minWidth: '23px', minHeight: '23px', maxWidth: 'none' }}
+                    className="block object-contain"
+                    decoding="async"
+                  />
+                </button>
+              </div>
+            ) : (view === 'main' || view === 'groups') && firestore && effectiveUserId ? (
+              /* 생성(+) — 예전 좌하단 플로팅 버튼을 제목과 같은 수평선 우측으로 이동.
+                 main: 라이딩 모임·러닝 크루 생성 / groups: 클럽·크루 생성 */
+              <button
+                type="button"
+                className="open-riding-action-btn open-riding-header-create-btn shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-full border-0 text-white box-border justify-self-end"
+                style={{
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)'
+                }}
+                title={view === 'groups' ? (clubCategory === 'RUN' ? '크루 생성' : '클럽 생성') : clubCategory === 'RUN' ? '러닝 모임 생성' : '라이딩 생성'}
+                aria-label={view === 'groups' ? (clubCategory === 'RUN' ? '크루 생성' : '클럽 생성') : clubCategory === 'RUN' ? '러닝 모임 생성' : '라이딩 생성'}
+                onClick={function () {
+                  if (view === 'groups') {
+                    setView('groupCreate');
+                    return;
+                  }
+                  setDetailGroupId(null);
+                  setView('create');
+                }}
+              >
+                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            ) : (
+              <span className="shrink-0 inline-block w-9 h-9" aria-hidden="true" />
+            )}
+          </div>
+        </div>
         {inner}
       </div>
       {firestore &&

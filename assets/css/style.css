@@ -41581,3 +41581,7 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 .launch-notice-slide--mkt .launch-notice-goal__bar i { background: linear-gradient(90deg, #1f6bff, #3aa8ff); }
 .launch-notice-slide--mkt .launch-notice-goal__btn:not(:disabled) { background: #1f6bff; box-shadow: 0 3px 10px rgba(31, 107, 255, 0.3); }
 .launch-notice-slide--mkt .launch-notice-feature:has(.launch-notice-goal.is-done) { border-color: rgba(31, 107, 255, 0.35); background: #eef4fd; }
+
+/* 상단 고정 해제: 제목 헤더가 스크롤 본문 맨 위에 들어감 → 본문 좌우·상단 패딩만큼 상쇄 */
+.open-riding-app-body > .open-riding-inner-header { margin: 0 -0.25rem 0.5rem; }
+.open-riding-app-body.pt-2 > .open-riding-inner-header { margin-top: -0.5rem; }
