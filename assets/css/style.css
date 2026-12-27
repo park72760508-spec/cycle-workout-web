@@ -41610,3 +41610,14 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 #stelvioRankingScreen .rk-hdr, #runningRankingScreen .rk-hdr { top: var(--stv-sat, env(safe-area-inset-top, 0px)); }
 #stelvioRankingScreen .rk-hdr .header, #runningRankingScreen .rk-hdr .header { margin-bottom: 4px; padding-top: 4px; }
 #stelvioRankingScreen .rk-hdr .header h1, #runningRankingScreen .rk-hdr .header h1 { margin-bottom: 0; }
+
+/* 중고랜드 카카오톡식 헤더(marketHeaderAutoHide.js) — 스크롤 영역 위에 겹쳐 놓고 스크롤에 맞춰 밀어 올린다 */
+.market-screen .mk-hdr {
+  position: absolute;
+  top: max(8px, var(--stv-sat, env(safe-area-inset-top, 0px)));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 5;
+  background: #f6f8fa;
+  will-change: transform;
+}
