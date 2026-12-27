@@ -11911,8 +11911,7 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
   display: flex;
   align-items: center;
   justify-content: center;
-  position: sticky;
-  top: 0;
+  position: relative; /* 상단 고정 해제 */
   z-index: 100;
   flex-shrink: 0;
   padding: max(12px, var(--stv-sat, env(safe-area-inset-top, 0px))) 48px 12px;
@@ -11928,6 +11927,7 @@ body:has(#openRidingRoomScreen.active) .global-back-to-top-btn.global-back-to-to
   bottom: 100%;
   height: max(20px, var(--stv-sat, env(safe-area-inset-top, 0px)));
   background: var(--bg-main);
+  display: none; /* 상단 고정 해제로 가림막 불필요 */
   pointer-events: none;
 }
 
@@ -27051,8 +27051,7 @@ line[id^="needle-"] {
 @media (max-width: 480px) {
   #trainingRoomScreen .dashboard-header {
     padding: 12px 16px;
-    position: sticky;
-    top: 0;
+    position: relative; /* 상단 고정 해제 */
   }
 
   #trainingRoomScreen .dashboard-header h1 {
@@ -29411,8 +29410,7 @@ html.global-hub-nav-over-subscribe #outdoorRideScreen.active {
   background: #fff;
   border-bottom: 1px solid #e5e7eb;
   box-sizing: border-box;
-  position: sticky;
-  top: 0;
+  position: relative; /* 상단 고정 해제 */
   z-index: 10;
 }
 #affiliateScreen .open-riding-inner-header > span[aria-hidden='true'] {
