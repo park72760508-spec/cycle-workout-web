@@ -47,6 +47,9 @@ let trainingRoomList = [];
 let authenticatedTrainingRooms = new Set();
 // 디바이스 연결 방식: 'ant' 또는 'bluetooth' (기본값: 'bluetooth')
 let deviceConnectionMode = 'bluetooth';
+// 그룹훈련 디바이스 연결은 항상 Bluetooth 고정(ANT+ 토글 제거) — 예전에 저장된 ANT+ 선택값도 무시
+window.deviceConnectionMode = 'bluetooth';
+try { sessionStorage.setItem('deviceConnectionMode', 'bluetooth'); } catch (e) {}
 
 // sessionStorage에서 인증 상태 복원
 function restoreAuthenticatedRooms() {
@@ -1699,26 +1702,13 @@ async function selectTrainingRoom(roomId) {
       switchContainer.addEventListener('touchend', switchContainerTouchEndHandler, { passive: true });
       switchContainer._switchContainerTouchEndHandler = switchContainerTouchEndHandler;
       switchContainer.innerHTML = `
-        <label style="font-size: 14px; color: #666; font-weight: 500;">디바이스 연결 방식</label>
-        <div class="device-connection-switch" id="deviceConnectionSwitchScreen" style="position: relative; width: 200px; height: 50px; background: #e0e0e0; border-radius: 25px; cursor: pointer; transition: background 0.3s ease;">
-          <!-- Bluetooth 옵션 (왼쪽) -->
-          <div class="switch-option switch-option-left" data-mode="bluetooth" style="position: absolute; left: 0; top: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 25px 0 0 25px; transition: all 0.3s ease; z-index: 2;">
-            <img src="assets/img/wifi.png" alt="Bluetooth" style="width: 32px; height: 32px; object-fit: contain;" />
-          </div>
-          <!-- ANT+ 옵션 (오른쪽) -->
-          <div class="switch-option switch-option-right" data-mode="ant" style="position: absolute; right: 0; top: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 0 25px 25px 0; transition: all 0.3s ease; z-index: 2;">
-            <img src="assets/img/antlogo.png" alt="ANT+" style="width: 32px; height: 32px; object-fit: contain;" />
-          </div>
-          <!-- 슬라이더 (움직이는 부분) -->
-          <div class="switch-slider" id="switchSliderScreen" style="position: absolute; left: 50%; top: 0; width: 50%; height: 100%; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border-radius: 25px; transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3); z-index: 3;"></div>
+        <div class="tr-bt-pill" role="status" aria-label="디바이스 연결 방식: Bluetooth (고정)">
+          <span class="tr-bt-pill__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></span>
+          <span class="tr-bt-pill__text"><b>Bluetooth 연결</b><small>디바이스 연결 방식</small></span>
+          <i class="tr-bt-pill__on">ON</i>
         </div>
       `;
       contentDiv.appendChild(switchContainer);
-      
-      // 스위치 초기화 (일반 화면용)
-      setTimeout(() => {
-        initializeDeviceConnectionSwitchForScreen();
-      }, 100);
       
       const buttonsDiv = document.createElement('div');
       buttonsDiv.className = 'training-room-action-buttons';
@@ -1742,21 +1732,21 @@ async function selectTrainingRoom(roomId) {
       buttonsDiv._buttonTouchHandler = buttonTouchHandler;
       
       buttonsDiv.innerHTML = `
-        <button class="btn btn-primary btn-default-style btn-with-icon training-room-btn-player ${!canAccessPlayer ? 'disabled' : ''}" 
+        <button class="btn tr-hv2-btn tr-hv2-btn--primary training-room-btn-player ${!canAccessPlayer ? 'disabled' : ''}" 
                 data-room-id="${room.id}" 
                 onclick="event.stopPropagation(); if (typeof openPlayerList === 'function') { openPlayerList(); }"
                 ${!canAccessPlayer ? 'disabled' : ''}
                 style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;">
-          <img src="assets/img/personals.png" alt="Player" class="btn-icon-image" style="width: 21px; height: 21px; margin-right: 6px; vertical-align: middle;" />
-          Player
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M12 3v8M5 11l1.5 9h11L19 11"/><circle cx="12" cy="5.5" r="2.5"/></svg>
+          훈련장 입장
         </button>
-        <button class="btn btn-success btn-default-style btn-with-icon training-room-btn-coach ${!canAccessCoach ? 'disabled' : ''}" 
+        <button class="btn tr-hv2-btn tr-hv2-btn--soft training-room-btn-coach ${!canAccessCoach ? 'disabled' : ''}" 
                 data-room-id="${room.id}" 
                 onclick="event.stopPropagation(); if (typeof openCoachMode === 'function') { openCoachMode(); }"
                 ${!canAccessCoach ? 'disabled' : ''}
                 style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;">
-          <img src="assets/img/personal.png" alt="Coach" class="btn-icon-image" style="width: 21px; height: 21px; margin-right: 6px; vertical-align: middle;" />
-          Coach
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>
+          코치룸
         </button>
       `;
       contentDiv.appendChild(buttonsDiv);

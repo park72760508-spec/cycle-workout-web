@@ -41621,3 +41621,28 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
   background: #f6f8fa;
   will-change: transform;
 }
+
+/* Live Training Rooms — Bluetooth 고정 표시 + 홈 2 스타일 입장 버튼 */
+.tr-bt-pill {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box;
+  padding: 10px 14px; border-radius: 16px; background: #eaf1ff; border: 1px solid #cfe0ff; color: #10233d;
+}
+.tr-bt-pill__icon {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #1f6bff; color: #fff; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(31, 107, 255, .16);
+}
+.tr-bt-pill__text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; text-align: left; }
+.tr-bt-pill__text b { font-size: 14px; font-weight: 700; }
+.tr-bt-pill__text small { font-size: 11px; color: #56687f; }
+.tr-bt-pill__on {
+  font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #1f6bff;
+  background: #fff; border-radius: 999px; padding: 3px 9px;
+}
+.training-room-action-buttons .tr-hv2-btn {
+  gap: 8px; border-radius: 16px; font-weight: 700; font-size: 15px; min-height: 48px; border: 1px solid transparent;
+  transition: transform .12s ease, background .15s ease;
+}
+.training-room-action-buttons .tr-hv2-btn:active { transform: scale(.97); }
+.training-room-action-buttons .tr-hv2-btn--primary { background: #1f6bff; color: #fff; box-shadow: 0 6px 14px rgba(31, 107, 255, .28); }
+.training-room-action-buttons .tr-hv2-btn--soft { background: #eaf1ff; color: #1f6bff; border-color: #cfe0ff; }
+.training-room-action-buttons .tr-hv2-btn svg { flex-shrink: 0; }
