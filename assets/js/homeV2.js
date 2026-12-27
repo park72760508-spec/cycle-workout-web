@@ -453,7 +453,16 @@
       var bd = document.getElementById('stelvioRankAvatarZoomBackdrop');
       if (bd && bd.parentElement !== document.body) document.body.appendChild(bd); // 랭킹 화면(숨김) 안에 있어 홈에서는 안 보임 → body 로 이동
       if (typeof window.stelvioOpenRankAvatarZoom === 'function' && u.id) window.stelvioOpenRankAvatarZoom(avatarUrl(), { userId: String(u.id), overlayName: u.name || '', ageCategory: '' });
-      else call('showScreen', 'profileScreen');
+      else { call('showScreen', 'profileScreen'); return; }
+      // 레벨(20분 W/kg) 조회가 처음엔 느리거나 실패할 수 있어, 팝업이 열려 있고 레벨이 비어 있으면 두 번 더 시도
+      [3500, 8000].forEach(function (ms) {
+        setTimeout(function () {
+          var b = document.getElementById('stelvioRankAvatarZoomBackdrop'), slot = document.getElementById('stelvioRankAvatarZoomLevel');
+          if (b && !b.classList.contains('hidden') && slot && slot.classList.contains('hidden') && window.stelvioLevel) {
+            window.stelvioLevel.fillCyclePopup('stelvioRankAvatarZoomLevel', String(u.id), function () { return b.classList.contains('hidden'); });
+          }
+        }, ms);
+      });
     },
     access: function () { call('showScreen', 'accessStatsScreen'); },
     settings: function () { call('openSettingsModal'); },
