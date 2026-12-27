@@ -407,11 +407,13 @@ let firebaseTargetPower = null;
 
 // 개인 훈련 대시보드 강도 조절 변수
 let individualIntensityAdjustment = 1.0; // 기본값: 1.0 (100%)
-// 오늘 적용 강도 = 목표값 조절(슬라이더) × 컨디션별 강도 보정(모달) — 목표 파워·Coach 달성도·순위 W/kg 가중이 모두 이 값을 쓴다
+// 오늘 적용 강도: 훈련 화면에서 목표값 조절(슬라이더)을 직접 바꿨으면 그 값, 아니면 컨디션별 강도 보정(모달) 값,
+// 둘 다 없으면 저장된 슬라이더 값. 목표 파워·Coach 달성도·순위 W/kg 가중이 모두 이 값을 쓴다(곱하지 않음).
 function indivEffectiveAdj() {
     const a = Number(individualIntensityAdjustment) > 0 ? Number(individualIntensityAdjustment) : 1;
     const c = Number(window.trainingIntensityAdjustment);
-    return a * (c >= 0.5 && c <= 1.5 ? c : 1);
+    if (window.__indivAdjTouched || !(c >= 0.5 && c <= 1.5) || c === 1) return a;
+    return c;
 }
 
 // 가민 스타일 부드러운 바늘 움직임을 위한 변수
@@ -5090,6 +5092,7 @@ function initializeIndividualIntensitySlider() {
     newSlider.addEventListener('input', function(e) {
         const value = parseInt(e.target.value, 10);
         if (!isNaN(value)) {
+            window.__indivAdjTouched = true;
             // 실시간으로 목표 파워와 표시 값 업데이트
             updateIndividualIntensityAdjustment(value);
         }
@@ -5099,6 +5102,7 @@ function initializeIndividualIntensitySlider() {
     newSlider.addEventListener('change', function(e) {
         const value = parseInt(e.target.value, 10);
         if (!isNaN(value)) {
+            window.__indivAdjTouched = true;
             updateIndividualIntensityAdjustment(value);
             // 로컬 스토리지에 저장
             localStorage.setItem('individualIntensityAdjustment', String(individualIntensityAdjustment));

@@ -12424,6 +12424,7 @@ function selectRPECondition(adjustment, conditionName) {
   
   // 전역 변수에 강도 보정값 저장
   window.trainingIntensityAdjustment = adjustment;
+  window.__indivAdjTouched = false; // 새 컨디션 선택 → 그룹훈련 목표값 조절보다 컨디션 값을 다시 적용
   
   // 로컬 스토리지에 저장 (세션 유지)
   try {
