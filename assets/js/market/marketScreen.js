@@ -4932,6 +4932,9 @@
           '<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:12px 0;">무료 플랜 키는 <b>21일마다 만료</b>됩니다. ' +
             '<a href="https://console.tracker.delivery" target="_blank" rel="noopener" style="color:#7c3aed;">console.tracker.delivery</a>에서 새 키를 발급받아 아래에 붙여넣고 저장하세요. ' +
             '<code>DELIVERY_TRACKER_CLIENT_ID=…</code> 두 줄을 그대로 붙여넣어도 됩니다. 만료돼도 배송조회는 기존 서비스로 자동 처리되어 거래·정산은 멈추지 않습니다.</p>' +
+          '<div style="font-size:12px;color:#374151;line-height:1.7;margin:0 0 12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">' +
+            '<b>API 키 생성 절차</b><br>프로젝트 선택 &gt; Credentials &gt; Create credentials' +
+          '</div>' +
           '<label style="font-size:13px;font-weight:600;">Client ID<input id="marketEnvTrackerId" type="text" autocomplete="off" spellcheck="false" style="' + inputStyle + '" placeholder="Client ID"></label>' +
           '<label style="display:block;margin-top:10px;font-size:13px;font-weight:600;">Client Secret<input id="marketEnvTrackerSecret" type="password" autocomplete="new-password" spellcheck="false" style="' + inputStyle + '" placeholder="Client Secret"></label>' +
           '<button type="button" id="marketEnvTrackerSave" style="display:block;width:100%;margin-top:14px;padding:13px 0;border:none;border-radius:10px;background:#ea580c;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">검증 후 저장</button>' +
