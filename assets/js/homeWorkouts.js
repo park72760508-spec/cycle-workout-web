@@ -10,7 +10,8 @@
     { k: 'tmp', n: 'Tempo', cat: 'Tempo' },
     { k: 'thr', n: 'Threshold', cat: 'Threshold' },
     { k: 'vo2', n: 'VO2 Max', cat: 'VO2 Max' },
-    { k: 'ou', n: 'Over-Under' }
+    { k: 'ou', n: 'Over-Under' },
+    { k: 'etc', n: '기타', cat: '기타' } // 위 유형에 안 맞는 공개 워크아웃도 빠지지 않게(합계 = 공개 목록 수)
   ];
   var SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var L = SVG + '<path d="M15 6l-6 6 6 6"/></svg>', R = SVG + '<path d="M9 6l6 6-6 6"/></svg>';
@@ -36,9 +37,28 @@
     LOADING = window.apiGetWorkouts().then(function (r) {
       var items = r && r.success && (r.items || r.data) || [];
       if (typeof window.normalizeWorkoutData === 'function') items = items.map(window.normalizeWorkoutData);
-      DATA = group(items); LOADING = null; return DATA;
+      DATA = group(items); LOADING = null;
+      if (r && r.fromCache) refreshFromServer(items.length);
+      return DATA;
     }, function () { LOADING = null; return null; });
     return LOADING;
+  }
+  /* 캐시로 먼저 그린 뒤 서버 최신 목록을 확인해, 다른 기기·다른 회원이 공개한 워크아웃도 홈 2 에 반영(60초에 1번) */
+  var lastSync = 0;
+  function refreshFromServer(cachedCount) {
+    if (Date.now() - lastSync < 60000) return;
+    lastSync = Date.now();
+    window.apiGetWorkouts(true).then(function (r) {
+      var items = r && r.success && (r.items || r.data) || [];
+      if (!items.length) return;
+      if (typeof window.normalizeWorkoutData === 'function') items = items.map(window.normalizeWorkoutData);
+      var ids = function (a) { return a.map(function (w) { return w && w.id; }).sort().join(','); };
+      var prev = DATA ? Object.keys(DATA).reduce(function (a, k) { return a.concat(DATA[k]); }, []) : [];
+      var next = group(items), nextAll = Object.keys(next).reduce(function (a, k) { return a.concat(next[k]); }, []);
+      if (ids(prev) === ids(nextAll)) return; // 달라진 게 없으면 다시 그리지 않음
+      DATA = next;
+      var el = document.getElementById('hv2Workouts'); if (el && el.isConnected) render(el);
+    }, function () {});
   }
 
   /* 나의 훈련 목록(Claude 워크아웃)과 같은 막대 그래프: claudeWorkoutRecommend.js 의 barsHtml 재사용 */
