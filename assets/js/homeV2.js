@@ -52,6 +52,7 @@
     if (c.groups) l.push({ k: 'club', t: '클럽 가입 승인 요청', n: c.groups });
     if (mk.deals) l.push({ k: 'ndeal', t: '중고랜드 구매·거래 요청', n: mk.deals });
     if (mk.alerts) l.push({ k: 'nalert', t: '중고랜드 키워드 알림', n: mk.alerts });
+    if (mk.tracker) l.push({ k: 'ntrk', t: '중고랜드 배송조회 키 갱신 필요', n: mk.tracker });
     return l;
   }
   function bellHtml() {
@@ -477,6 +478,7 @@
       el.classList.remove('is-closing'); clearTimeout(sheetTimer); el.classList.add('is-open');
     },
     ndeal: function () { call('navigateToMarketMyPage'); },
+    ntrk: function () { call('navigateToMarketEnv'); },
     nalert: function () { call('marketAlertKeywordSettingsGoBack'); },
     plaza: function () { rise('communityHubScreen'); call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     news: function (b) { var id = Number(b.dataset.id); if (id && typeof window.openCommunityThread === 'function') window.openCommunityThread(id, sport === 'RUN' ? 'run' : 'cycle'); else call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },

@@ -5592,9 +5592,20 @@
     return loadMarketService().then(function (s) {
       return Promise.all([
         s.getMyActiveDealItemIds().catch(function () { return new Set(); }),
-        s.getMyMarketAlertMatches().catch(function () { return []; })
+        s.getMyMarketAlertMatches().catch(function () { return []; }),
+        // 관리자만: 배송조회 키 만료 3일 전(만료·인증 실패 포함)이면 D-day를 알린다. 미등록은 알리지 않음.
+        marketIsAdminUser() ? s.getDeliveryTrackerStatus().catch(function () { return null; }) : null
       ]);
-    }).then(function (r) { return { deals: r[0].size || 0, alerts: (r[1] || []).length }; });
+    }).then(function (r) {
+      var st = r[2], tracker = null;
+      if (st && st.configured) {
+        var d = st.expires_at ? Math.ceil((new Date(st.expires_at).getTime() - Date.now()) / 86400000) : null;
+        if (st.last_verify_ok === false) tracker = '인증 실패';
+        else if (d != null && d <= 0) tracker = '만료';
+        else if (d != null && d <= 3) tracker = 'D-' + d;
+      }
+      return { deals: r[0].size || 0, alerts: (r[1] || []).length, tracker: tracker };
+    });
   };
 
   window.marketAlertKeywordSettingsScreenInit = function () {
@@ -5625,7 +5636,8 @@
 
   window.marketMyPageScreenInit = function () {
     syncMarketBottomNav('mypage');
-    myPageState.tab = 'selling';
+    myPageState.tab = (window.__marketOpenTab === 'env' && marketIsAdminUser()) ? 'env' : 'selling';
+    window.__marketOpenTab = null;
     wireMarketSettlementDatePickerChrome();
     loadMarketService()
       .then(function (s) { return s.getMySupabaseUserId(); })
@@ -5635,6 +5647,12 @@
         renderMyPageTabs();
         loadMyPageContent();
       });
+  };
+
+  /** 홈 2 알림 → 마이페이지 '환경' 탭(배송조회 키 수동 갱신) */
+  window.navigateToMarketEnv = function () {
+    window.__marketOpenTab = 'env';
+    window.navigateToMarketMyPage();
   };
 
   window.navigateToMarketMyPage = function () {
