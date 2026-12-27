@@ -32517,6 +32517,7 @@ html.market-glass-nav-ios-phone .market-detail-floating-bar {
   transition: transform 0.25s ease;
 }
 .market-detail-slider__img {
+  cursor: zoom-in;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -32524,6 +32525,7 @@ html.market-glass-nav-ios-phone .market-detail-floating-bar {
 }
 /* 예약중/판매완료 — 사진을 옅은 흑백톤으로 낮춰 비활성 느낌을 준다 */
 .market-detail-slider--dimmed .market-detail-slider__img {
+  cursor: zoom-in;
   filter: grayscale(0.55) brightness(0.85);
 }
 /* 상태 배지를 사진 정중앙에 반투명하게 겹쳐 사진과 이질감 없이 어우러지도록 표시 */

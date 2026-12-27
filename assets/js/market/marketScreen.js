@@ -3634,6 +3634,81 @@
       .finally(function () { marketRatingSaving = false; });
   }
 
+  /** 상품 상세 사진 확대 팝업 — 핀치/휠/더블탭 확대, 드래그 이동, 좌우 버튼·방향키로 사진 넘김. */
+  function openMarketPhotoViewer(urls, startIdx) {
+    if (!urls || !urls.length) return;
+    var old = document.getElementById('marketPhotoViewer');
+    if (old) old.remove();
+    var idx = startIdx || 0, scale = 1, tx = 0, ty = 0;
+    var pts = {}, pinch0 = 0, scale0 = 1, lastTap = 0, moved = false;
+    var el = document.createElement('div');
+    el.id = 'marketPhotoViewer';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2000000;background:rgba(0,0,0,.92);touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none;';
+    var btn = 'position:absolute;z-index:2;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:44px;cursor:pointer;';
+    el.innerHTML =
+      '<img id="mpvImg" alt="" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;" />' +
+      '<button type="button" id="mpvClose" aria-label="닫기" style="' + btn + 'top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;">✕</button>' +
+      (urls.length > 1
+        ? '<button type="button" id="mpvPrev" aria-label="이전 사진" style="' + btn + 'top:50%;left:8px;margin-top:-22px;">‹</button>' +
+          '<button type="button" id="mpvNext" aria-label="다음 사진" style="' + btn + 'top:50%;right:8px;margin-top:-22px;">›</button>'
+        : '') +
+      '<div id="mpvCount" style="position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);text-align:center;color:#fff;font:600 14px Pretendard,system-ui,sans-serif;"></div>';
+    document.body.appendChild(el);
+    var img = el.querySelector('#mpvImg');
+    function apply() {
+      if (scale <= 1) { scale = 1; tx = 0; ty = 0; }
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+    }
+    function show(i) {
+      idx = (i + urls.length) % urls.length; scale = 1; tx = 0; ty = 0;
+      img.src = urls[idx]; apply();
+      el.querySelector('#mpvCount').textContent = urls.length > 1 ? (idx + 1) + ' / ' + urls.length : '';
+    }
+    function close() { document.removeEventListener('keydown', onKey); el.remove(); }
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft' && urls.length > 1) show(idx - 1);
+      else if (e.key === 'ArrowRight' && urls.length > 1) show(idx + 1);
+    }
+    document.addEventListener('keydown', onKey);
+    el.querySelector('#mpvClose').onclick = close;
+    var pv = el.querySelector('#mpvPrev'), nx = el.querySelector('#mpvNext');
+    if (pv) pv.onclick = function (e) { e.stopPropagation(); show(idx - 1); };
+    if (nx) nx.onclick = function (e) { e.stopPropagation(); show(idx + 1); };
+    function dist() { var k = Object.keys(pts); return Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.tagName === 'BUTTON') return;
+      el.setPointerCapture(e.pointerId);
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      moved = false;
+      if (Object.keys(pts).length === 2) { pinch0 = dist(); scale0 = scale; }
+    });
+    el.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var n = Object.keys(pts).length;
+      if (n === 2) {
+        p.x = e.clientX; p.y = e.clientY;
+        scale = Math.min(6, Math.max(1, scale0 * dist() / (pinch0 || 1))); moved = true; apply();
+      } else if (n === 1 && scale > 1) {
+        tx += e.clientX - p.x; ty += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved = true; apply();
+      } else { p.x = e.clientX; p.y = e.clientY; }
+    });
+    function up(e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      delete pts[e.pointerId];
+      if (moved || Object.keys(pts).length) return;
+      var now = Date.now();
+      if (now - lastTap < 300) { scale = scale > 1 ? 1 : 2.5; apply(); lastTap = 0; } else lastTap = now;
+    }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      scale = Math.min(6, Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); apply();
+    }, { passive: false });
+    show(idx);
+  }
+
   function wireMarketDetailSlider() {
     var track = document.getElementById('marketDetailSliderTrack');
     var slider = document.getElementById('marketDetailSlider');
@@ -3642,6 +3717,11 @@
     slider.addEventListener('touchstart', function (e) {
       startX = e.touches[0].clientX;
     }, { passive: true });
+    slider.addEventListener('click', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('market-detail-slider__img')) {
+        openMarketPhotoViewer(Array.prototype.map.call(track.querySelectorAll('.market-detail-slider__img'), function (im) { return im.getAttribute('src'); }), detailState.sliderIndex || 0);
+      }
+    });
     slider.addEventListener('touchend', function (e) {
       if (startX == null) return;
       var dx = e.changedTouches[0].clientX - startX;
