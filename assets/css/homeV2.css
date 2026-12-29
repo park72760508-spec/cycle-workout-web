@@ -32,6 +32,7 @@
 .hv2__big small { font-size: 17px; font-weight: 700; margin-left: 2px; }
 .hv2__cmp { margin: 4px 0 0; font-size: 13px; color: #d4e3f6; }
 .hv2__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #284b78; }
+.hv2__stats > div { text-align: center; }
 .hv2__stats span { display: block; font-size: 12px; color: #a9c4e6; }
 .hv2__stats b { display: block; font-size: 18px; font-weight: 700; margin-top: 2px; }
 .hv2__bar { height: 8px; border-radius: 4px; background: #24456f; margin-top: 12px; overflow: hidden; }
