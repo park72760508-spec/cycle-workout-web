@@ -307,6 +307,7 @@ function mapStravaActivityToSchema(activity, userId, ftpAtTime, weightKg) {
   const maxWatts = Number(activity.max_watts) || null;
   const weightedWatts = Number(activity.weighted_average_watts) || null; // Normalized Power
   const kilojoules = Number(activity.kilojoules) || null;
+  const calories = Number(activity.calories) > 0 ? Number(activity.calories) : null;
   const elevationGain = Number(activity.total_elevation_gain) || null;
   const rpe = Number(activity.perceived_exertion) || null;
 
@@ -376,6 +377,7 @@ function mapStravaActivityToSchema(activity, userId, ftpAtTime, weightKg) {
     max_watts: maxWatts,
     weighted_watts: weightedWatts,
     kilojoules: kilojoules,
+    calories: calories,
     elevation_gain: elevationGain,
     avg_speed_kmh: avgSpeedKmh,
     left_right_balance: pedaling.left_right_balance,

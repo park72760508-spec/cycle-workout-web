@@ -2273,6 +2273,7 @@ async function processStravaActivity(db, ownerId, objectId, options = {}) {
     max_watts: maxWattsFromStream ?? mapped.max_watts,
     weighted_watts: mapped.weighted_watts,
     kilojoules: mapped.kilojoules,
+    calories: mapped.calories ?? null,
     elevation_gain: mapped.elevation_gain,
     avg_speed_kmh: mapped.avg_speed_kmh ?? null,
     left_right_balance: mapped.left_right_balance ?? null,
@@ -2498,6 +2499,7 @@ function mapStravaActivityToLogSchema(activity, userId, ftpAtTime, weightKg) {
   const maxWatts = activity.max_watts != null ? Number(activity.max_watts) : null;
   const weightedWatts = activity.weighted_average_watts != null ? Number(activity.weighted_average_watts) : null;
   const kilojoules = activity.kilojoules != null ? Number(activity.kilojoules) : null;
+  const calories = Number(activity.calories) > 0 ? Number(activity.calories) : null;
   const elevationGain = activity.total_elevation_gain != null ? Number(activity.total_elevation_gain) : null;
   const rpe = activity.perceived_exertion != null ? Number(activity.perceived_exertion) : null;
   const ftp = Number(ftpAtTime) || 0;
@@ -2533,6 +2535,7 @@ function mapStravaActivityToLogSchema(activity, userId, ftpAtTime, weightKg) {
     max_watts: maxWatts,
     weighted_watts: weightedWatts,
     kilojoules: kilojoules,
+    calories: calories,
     elevation_gain: elevationGain,
     avg_speed_kmh: avgSpeedKmh,
     left_right_balance: pedaling.left_right_balance,
@@ -3402,6 +3405,7 @@ async function processOneUserStravaSync(db, userId, userData, { afterUnix, befor
       max_watts: maxWattsFromStream ?? mapped.max_watts,
       weighted_watts: mapped.weighted_watts,
       kilojoules: mapped.kilojoules,
+      calories: mapped.calories ?? null,
       elevation_gain: mapped.elevation_gain,
       avg_speed_kmh: mapped.avg_speed_kmh ?? null,
       left_right_balance: mapped.left_right_balance ?? null,
@@ -4620,6 +4624,7 @@ exports.manualStravaSyncWithMmp = onRequest(
           max_watts: maxWattsFromStream ?? mapped.max_watts,
           weighted_watts: mapped.weighted_watts,
           kilojoules: mapped.kilojoules,
+          calories: mapped.calories ?? null,
           elevation_gain: mapped.elevation_gain,
           avg_speed_kmh: mapped.avg_speed_kmh ?? null,
           left_right_balance: mapped.left_right_balance ?? null,

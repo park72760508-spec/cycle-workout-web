@@ -457,6 +457,7 @@ function mapTrainingLogToRideRow(firebaseUid, logDocId, log, uidConfig) {
     tss: num(log.tss) ?? 0,
     intensity_factor: num(log.if),
     kilojoules: num(log.kilojoules),
+    ...(Number(log.calories) > 0 ? { calories: num(log.calories) } : {}),
     earned_points: int(log.earned_points, 0),
     avg_hr: int(log.avg_hr, 0) || null,
     max_hr: int(log.max_hr, 0) || null,

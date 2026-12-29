@@ -162,6 +162,8 @@ function toStravaShape(item) {
     weighted_average_watts: p.np,
     max_watts: p.max,
     kilojoules: p.kj,
+    // 총 소모 칼로리 = 활동 + 기초대사
+    calories: (Number(s.activeKilocalories) || 0) + (Number(s.bmrKilocalories) || 0) || null,
     map: item.polyline ? { summary_polyline: item.polyline } : null,
   };
   if (run) {

@@ -120,12 +120,13 @@
       rows.forEach(function (x) { var k = String(x.ride_date) + (isRunRow(x) ? 'R' : 'C'); best[k] = Math.max(best[k] || 0, srcRank(x) + 1); });
       rows = rows.filter(function (x) { return srcRank(x) + 1 === best[String(x.ride_date) + (isRunRow(x) ? 'R' : 'C')]; });
       function sum(isRun, thisWeek) {
-        var o = { km: 0, sec: 0, tss: 0, n: 0 };
+        var o = { km: 0, sec: 0, tss: 0, n: 0, kcal: 0 };
         rows.forEach(function (x) {
           var run = /run/i.test(x.activity_type || '') && !/virtual/i.test(x.activity_type || '') ? true : /virtualrun|trailrun/i.test(x.activity_type || '');
           if (run !== isRun) return;
           if ((String(x.ride_date) >= m0) !== thisWeek) return;
           o.n++; o.km += Number(x.distance_km) || 0; o.sec += Number(x.duration_sec) || 0; o.tss += Number(x.tss) || 0;
+          o.kcal += Number(x.calories) || Number(x.kilojoules) || 0; // 칼로리 미수집 기록은 일량(kJ≈kcal)으로 대체
         });
         return o;
       }
@@ -243,8 +244,9 @@
       var cmp = pv > 0 ? '지난주보다 ' + fmt(Math.abs(diff)) + unit + ' ' + (diff >= 0 ? '더 했어요' : '덜 했어요') : (cv > 0 ? '지난주 기록이 없어 비교할 수 없어요' : (prv.n ? '이번 주는 아직 기록이 없어요 · 지난주 ' + fmt(pv) + unit : '이번 주 첫 ' + (run ? '러닝' : '라이딩') + '을 시작해 보세요'));
       statCard = '<p class="hv2__big">' + fmt(cv) + '<small>' + unit + '</small></p><p class="hv2__cmp">' + esc(cmp) + '</p>' +
         (run ? '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' : goalBar(cv, pv, tssGoal())) +
-        '<div class="hv2__stats"><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
-        (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div></div>';
+        '<div class="hv2__stats"' + (run ? '' : ' style="grid-template-columns:repeat(4,minmax(0,1fr))"') + '><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
+        (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div>' +
+        (run ? '' : '<div><span>칼로리</span><b>' + (cur.kcal > 0 ? Math.round(cur.kcal).toLocaleString('ko-KR') + '<small style="font-size:11px;font-weight:600">kcal</small>' : '-') + '</b></div>') + '</div>';
     }
     var rankCard = '<section class="hv2__card" aria-labelledby="hvRank"><div class="hv2__row"><h2 id="hvRank">주간 TOP10</h2></div>';
     if (run || rank === false) rankCard += '<button type="button" class="hv2__rank" data-hv="top10"><div><b>내 순위 확인하기</b><span>이번 주 순위표를 볼 수 있어요</span></div></button>';
