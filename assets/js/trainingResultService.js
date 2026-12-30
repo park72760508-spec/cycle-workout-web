@@ -462,8 +462,7 @@ function computeSegmentAvgWattsFromSamples(samples, segments, sessionStart, mark
     if (Number.isNaN(ms)) continue;
     const sec = Math.floor((ms - t0) / 1000);
     if (sec < 0) continue;
-    // 같은 초에 샘플이 몰려도(백그라운드 탭·폰 타이머 지연 등) 덮어쓰지 않고 합산 — 덮어쓰면 빈 초가 0W 가 돼 구간 평균이 크게 낮아진다(2026-12-30)
-    perSec.set(sec, (perSec.get(sec) || 0) + (Number(smp.v) || 0));
+    perSec.set(sec, Number(smp.v) || 0);
   }
   const durs = segments.map((sg) => Math.max(0, Math.round(Number((sg && (sg.duration_sec || sg.duration)) || 0))));
   const markSec = {};
@@ -487,10 +486,16 @@ function computeSegmentAvgWattsFromSamples(samples, segments, sessionStart, mark
     const a = Math.round(starts[i]);
     const b = i + 1 < segments.length && markSec[i + 1] !== undefined ? Math.round(starts[i + 1]) : a + durs[i];
     if (b <= a || a > lastSample + 5) { result.push(null); continue; }
-    let sum = 0;
-    for (let s = a; s < b; s++) sum += perSec.get(s) || 0;
-    const avg = Math.round(sum / (b - a));
-    result.push(avg);
+    // 60초 이상 연속으로 샘플이 없는 구간은 코스팅이 아니라 센서·앱 끊김(2026-12-30: 19분 공백이 0W 로 평균을 깎음)으로 보고 평균에서 뺀다
+    let sum = 0, cnt = 0, run = 0;
+    for (let s = a; s < b; s++) {
+      if (perSec.has(s)) { sum += perSec.get(s); cnt++; run = 0; continue; }
+      let e = s; while (e < b && !perSec.has(e)) e++;
+      if (e - s < 60) { cnt += e - s; } // 짧은 공백은 0W(코스팅·정지)
+      s = e - 1;
+    }
+    if (cnt <= 0) { result.push(null); continue; }
+    result.push(Math.round(sum / cnt));
     hasAny = true;
   }
   return hasAny ? result : null;
