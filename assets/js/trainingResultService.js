@@ -462,7 +462,8 @@ function computeSegmentAvgWattsFromSamples(samples, segments, sessionStart, mark
     if (Number.isNaN(ms)) continue;
     const sec = Math.floor((ms - t0) / 1000);
     if (sec < 0) continue;
-    perSec.set(sec, Number(smp.v) || 0);
+    // 같은 초에 샘플이 몰려도(백그라운드 탭·폰 타이머 지연 등) 덮어쓰지 않고 합산 — 덮어쓰면 빈 초가 0W 가 돼 구간 평균이 크게 낮아진다(2026-12-30)
+    perSec.set(sec, (perSec.get(sec) || 0) + (Number(smp.v) || 0));
   }
   const durs = segments.map((sg) => Math.max(0, Math.round(Number((sg && (sg.duration_sec || sg.duration)) || 0))));
   const markSec = {};
