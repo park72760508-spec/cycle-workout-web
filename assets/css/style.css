@@ -41669,3 +41669,16 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 .tr-sheet__item b { font-size: 12px; color: #1f6bff; }
 .tr-sheet__item.is-on { background: #eaf1ff; border-color: #1f6bff; }
 .tr-sheet__close { width: 100%; padding: 13px; margin-top: 4px; border: 0; border-radius: 16px; background: #10233d; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* 라이딩 기록 > 상세 기록 시트: 홈2 색상톤(2026-12-31) — 제목·탭을 보라에서 홈2 남색/파랑으로 */
+#trainingJournalScreen .journal-bottom-sheet { border-color: #dbe4ef; box-shadow: 0 -12px 40px rgba(16, 35, 61, 0.18); }
+#trainingJournalScreen .journal-bottom-sheet-handle { background: #c5d3e6; }
+#trainingJournalScreen .journal-bottom-sheet-header { background: #f4f7fb; border-bottom: 1px solid #dbe4ef; }
+#trainingJournalScreen .journal-bottom-sheet-title { color: #10233d; font-weight: 800; }
+#trainingJournalScreen .journal-bottom-sheet-close { color: #56687f; }
+#trainingJournalScreen .journal-bottom-sheet-tabs { background: #fff; border-color: #dbe4ef; border-radius: 16px; box-shadow: none; }
+#trainingJournalScreen .journal-bottom-sheet-tab { color: #56687f; border-radius: 12px; }
+#trainingJournalScreen .journal-bottom-sheet-tab svg { color: #1f6bff; }
+#trainingJournalScreen .journal-bottom-sheet-tab.active { background: #1f6bff; color: #fff; }
+#trainingJournalScreen .journal-bottom-sheet-tab.active svg { color: #fff; }
+#trainingJournalScreen .journal-bottom-sheet-tab:focus-visible { outline-color: #1f6bff; }
