@@ -246,7 +246,7 @@
         (run ? '<div class="hv2__bar" role="img" aria-label="지난주의 ' + pct + '%"><i style="width:' + pct + '%"></i></div>' : goalBar(cv, pv, tssGoal())) +
         '<div class="hv2__stats"' + (run ? '' : ' style="grid-template-columns:repeat(4,minmax(0,1fr))"') + '><div><span>횟수</span><b>' + cur.n + '회</b></div><div><span>시간</span><b>' + (cur.sec ? hm(cur.sec) : '-') + '</b></div><div><span>' + (run ? '평균 페이스' : '거리') + '</span><b>' +
         (run ? (cur.km > 0 && cur.sec ? Math.floor(cur.sec / cur.km / 60) + "'" + String(Math.round(cur.sec / cur.km % 60)).padStart(2, '0') + '"' : '-') : (cur.km > 0 ? cur.km.toFixed(1) + 'km' : '-')) + '</b></div>' +
-        (run ? '' : '<div><span>칼로리</span><b>' + (cur.kcal > 0 ? Math.round(cur.kcal).toLocaleString('ko-KR') + '<small style="font-size:11px;font-weight:600">kcal</small>' : '-') + '</b></div>') + '</div>';
+        (run ? '' : '<div><span>칼로리</span><b>' + (cur.kcal > 0 ? Math.round(cur.kcal).toLocaleString('ko-KR') + '<small style="font-size:11px;font-weight:600">cal</small>' : '-') + '</b></div>') + '</div>';
     }
     var rankCard = '<section class="hv2__card" aria-labelledby="hvRank"><div class="hv2__row"><h2 id="hvRank">주간 TOP10</h2></div>';
     if (run || rank === false) rankCard += '<button type="button" class="hv2__rank" data-hv="top10"><div><b>내 순위 확인하기</b><span>이번 주 순위표를 볼 수 있어요</span></div></button>';
