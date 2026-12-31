@@ -204,7 +204,7 @@
       rank = !me || !me.rank ? 'none' : { rank: me.rank, tss: Number(me.totalTss) || 0, chg: Number(me.rankChange) || 0, prev: !!(d._isPrevWeek || d.prevWeekFallback) };
     }).catch(function () { rank = false; });
   }
-  function hm(sec) { var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'; }
+  function hm(sec) { var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; }
 
   function authUser() { try { return typeof resolveAuthBarAuthUser === 'function' ? resolveAuthBarAuthUser() : null; } catch (e) { return null; } }
   function loggedIn() { try { return typeof isAuthBarLoggedIn === 'function' && !!isAuthBarLoggedIn(authUser()); } catch (e) { return false; } }
