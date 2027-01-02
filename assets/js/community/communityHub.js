@@ -207,7 +207,7 @@
     }
     return '<div class="ch-rail">' + list.map(function (r, i) { return recCardHtml(r, i); }).join('') + '</div>';
   }
-  function recCardHtml(r, i, wide) {
+  function recCardHtml(r, i, wide, noNew) {
       var st = recStats(r), imgs = (r.images || []).slice(0, 4);
       return '<article class="ch-rec' + (wide ? ' ch-rec--wide' : '') + (imgs.length ? ' ch-rec--sl' : '') + '">' +
         (imgs.length ? '<div class="ch-rec__slides"><div class="ch-rec__s1">' : '') +
@@ -216,7 +216,7 @@
           (i >= 0 && i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
           '</div>' +
         '<div class="ch-rec__body"><div class="ch-rec__who">' + esc(r.owner_name) + '님 · ' + dayText(r.activity_date) + '</div>' +
-          '<strong class="ch-rec__title">' + esc(r.title) + newBadge(r) + '</strong>' +
+          '<strong class="ch-rec__title">' + esc(r.title) + (noNew ? '' : newBadge(r)) + '</strong>' +
           '<div class="ch-rec__stats' + (r.indoor ? ' ch-rec__stats--5' : '') + '">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
           (r.comment ? '<p class="ch-rec__cmt">' + esc(r.comment) + '</p>' : '') +
           '<div class="ch-rec__foot"><button type="button" class="ch-clap" data-act="clap" data-id="' + r.id + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (r.clap_count || 0) + '</span></button>' +
@@ -225,7 +225,7 @@
   }
 
 
-  window.stelvioReviewCardHtml = function (r) { return recCardHtml(r, -1, true); }; // 홈 2 새 소식 후기 펼침용
+  window.stelvioReviewCardHtml = function (r) { return recCardHtml(r, -1, true, true); }; // 홈 2 새 소식 후기 펼침용
 
   // 사진은 중고랜드와 같은 market-images 버킷의 "<내 uid>/community/" 폴더에 올린다(가로 800px JPEG로 줄임)
   function uploadPhotos(files, onProgress) {

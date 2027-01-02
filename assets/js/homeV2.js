@@ -331,7 +331,9 @@
       var kst = function (t) { var d = new Date(new Date(t).getTime() + 9 * 3600000); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }, isNew = !!r.created_at && kst(r.created_at) === kst(Date.now());
       return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="hv2__rt">' + esc(r.title || '') + '</span>' + (isNew ? '<em class="hv2__new">new</em>' : '') + (r.owner_name ? '<small class="hv2__who">' + esc(r.owner_name) + '</small>' : '') + '</button>' +
         (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
-          cmHtml(r.id) + '</div>' : '') + '</li>';
+          '<div class="hv2__rvact"><button type="button" class="hv2__clap" data-hv="revclap" data-id="' + esc(r.id) + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (Number(r.clap_count) || 0) + '</span></button></div>' +
+          cmHtml(r.id) +
+          '<div class="hv2__cmform"><input type="text" id="hv2Rc' + esc(r.id) + '" maxlength="300" placeholder="댓글을 남겨 보세요" autocomplete="off"><button type="button" data-hv="revsend" data-id="' + esc(r.id) + '">등록</button></div></div>' : '') + '</li>';
     }).join('');
     var rPages = Math.max(1, Math.ceil(newsRtotal / 5));
     var revPager = rPages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="revpg" data-d="-1"' + (newsRpg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (newsRpg + 1) + '</b> / ' + rPages + '</span><button type="button" data-hv="revpg" data-d="1"' + (newsRpg >= rPages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
@@ -504,6 +506,23 @@
     newsrev: function (b) {
       var id = Number(b.dataset.id); newsRopen = newsRopen === id ? 0 : id; render();
       if (newsRopen && newsRcm[id] === undefined) { newsRcm[id] = null; rpc('fn_community_post_comments', { p_post_id: id }).then(function (r) { newsRcm[id] = (r && r.success && r.comments) || []; if (newsRopen === id) render(); }).catch(function () { newsRcm[id] = []; }); }
+    },
+    revclap: function (b) {
+      var id = Number(b.dataset.id), r = (newsR || []).filter(function (x) { return Number(x.id) === id; })[0]; if (!r || b.disabled) return;
+      var on = !!r.clapped; r.clapped = !on; r.clap_count = Math.max(0, (Number(r.clap_count) || 0) + (on ? -1 : 1)); render(); // 낙관적 표시
+      rpc('fn_community_clap_toggle', { p_post_id: id }).then(function (x) {
+        if (!x || !x.success) throw new Error('x');
+        r.clapped = !!x.clapped; r.clap_count = Number(x.count) || 0; render();
+      }).catch(function () { r.clapped = on; r.clap_count = Math.max(0, (Number(r.clap_count) || 0) + (on ? 1 : -1)); render(); });
+    },
+    revsend: function (b) {
+      var id = Number(b.dataset.id), inp = $('hv2Rc' + id), v = inp && inp.value.trim(); if (!v || b.disabled) return;
+      b.disabled = true;
+      rpc('fn_community_post_comment_add', { p_post_id: id, p_body: v }).then(function (x) {
+        if (!x || !x.success) throw new Error((x && x.error) || 'x');
+        newsRcm[id] = undefined;
+        return rpc('fn_community_post_comments', { p_post_id: id }).then(function (r) { newsRcm[id] = (r && r.success && r.comments) || []; render(); });
+      }).catch(function (e) { b.disabled = false; window.alert(e && e.message && e.message !== 'x' ? e.message : '댓글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'); });
     },
     wxloc: function () { wxLocate(true); },
     courses: function () { call('openCommunityHub', 'route'); },
