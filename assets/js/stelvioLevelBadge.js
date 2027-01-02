@@ -205,6 +205,15 @@
       }
     },
     {
+      screen: 'rrMobileScreen',
+      wrap: 'rrm-dashboard-user-name-wrap',
+      name: 'rrm-dashboard-user-name',
+      who: function () {
+        var u = readCurrentUser();
+        return { id: u.id, fallback: profileWkg(u) };
+      }
+    },
+    {
       screen: 'bluetoothIndividualScreen',
       wrap: 'indiv-bluetooth-user-name-wrap',
       name: 'indiv-bluetooth-dashboard-user-name',
