@@ -359,7 +359,9 @@
           '<span class="ch-pick__txt"><strong>' + esc(x.title) + '</strong><small>' + dayText(x.activity_date) + (x.indoor
             ? ' · ' + hms(x.duration_sec) + (x.avg_watts > 0 ? ' · ' + x.avg_watts + 'W' : '') + (x.tss > 0 ? ' · TSS ' + Math.round(x.tss) : '')
             : ' · ' + num(x.distance_km, 1) + 'km' + (x.elevation_gain_m > 0 ? ' · ' + Math.round(x.elevation_gain_m) + 'm' : '')) + '</small></span>' +
-          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-title="' + esc(x.title) + '" data-pick="' + x.ref_id + '"' + (x.workout_id ? ' data-wid="' + esc(x.workout_id) + '"' : '') + '>올리기</button>') + '</div>';
+          (x.posted ? '<span class="ch-pick__done">올림</span>' : '<button type="button" class="ch-btn ch-btn--sm" data-t="' + x.ref_table + '" data-title="' + esc(x.title) + '" data-pick="' + x.ref_id + '"' + (x.workout_id ? ' data-wid="' + esc(x.workout_id) + '"' : '') + '>올리기</button>') +
+          // 인도어 기록: 후기 카드와 같은 워크아웃 그래프(주황 실제 파워선·달성도)
+          (x.indoor && x.workout_id ? (function () { var q = { id: 'p' + x.ref_id, workout_id: x.workout_id, ftp_at_time: x.ftp_at_time, segment_avg_watts: x.segment_avg_watts }; rgLoad(q); return '<div class="ch-rec__map ch-rec__map--indoor ch-pick__g">' + rgInner(q) + '</div>'; })() : '') + '</div>';
       }).join('');
     }
     rpc('fn_community_my_records', { p_limit: 20 }).then(function (r) {
