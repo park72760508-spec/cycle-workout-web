@@ -128,38 +128,61 @@
     }).catch(function () { return null; });
   }
 
-  // 인도어 후기 카드의 워크아웃 그래프·달성도: 구간 정의는 처음 한 번만 불러 캐시하고, 도착하면 화면에 떠 있는 같은 글 카드를 다시 그린다
-  var wgCache = {}, wgPend = {}, rgPosts = {};
+  // 인도어 후기 카드의 워크아웃 그래프·달성도: 워크아웃 > 나의 훈련 목록과 같은 renderSegmentedWorkoutGraph 로 그리고,
+  // 실제 구간 평균 파워(주황 계단선)를 겹쳐 달성도를 보여 준다. 구간 정의는 워크아웃마다 한 번만 불러와 캐시한다.
+  var wgCache = {}, wgPend = {}, rgPosts = {}, rgTimer = 0;
+  function segPct(sg) {
+    var pct = typeof window.getSegmentFtpPercent === 'function' ? window.getSegmentFtpPercent(sg) : Number(sg.target_value) || 0;
+    var to = Number(sg.ramp_to_value);
+    return sg.ramp && sg.ramp !== 'none' && to > 0 ? (pct + to) / 2 : pct;
+  }
   // 달성도 = 구간 길이 가중 평균 min(실제 평균 파워 / 목표 파워, 1) — 목표보다 높게 밟은 구간은 100% 로 본다
-  function achOf(g, actual, ftp) {
-    if (!Array.isArray(g) || !Array.isArray(actual) || !(ftp > 0)) return null;
+  function achOf(segs, actual, ftp) {
+    if (!Array.isArray(segs) || !Array.isArray(actual) || !(ftp > 0)) return null;
     var sw = 0, sd = 0;
-    g.forEach(function (q) {
-      var tgt = Number(q[1]) / 100 * ftp, aw = Number(actual[q[2]]);
-      if (!(tgt > 0) || !(aw >= 0) || actual[q[2]] == null) return;
-      sw += Math.min(aw / tgt, 1) * q[0]; sd += q[0];
+    segs.forEach(function (sg, i) {
+      var d = Number(sg.duration_sec != null ? sg.duration_sec : sg.duration) || 0, tgt = segPct(sg) / 100 * ftp, aw = Number(actual[i]);
+      if (!(d > 0) || !(tgt > 0) || actual[i] == null || !(aw >= 0)) return;
+      sw += Math.min(aw / tgt, 1) * d; sd += d;
     });
     return sd > 0 ? Math.round(sw / sd * 100) : null;
   }
   function rgInner(r) {
-    var g = r.workout_id && wgCache[r.workout_id] ? wgCache[r.workout_id] : (Array.isArray(r.graph) && r.graph.length ? r.graph.map(function (q, i) { return [q[0], q[1], i]; }) : null);
-    var ftp = Number(r.ftp_at_time) || 0, seg = Array.isArray(r.segment_avg_watts) ? r.segment_avg_watts : null;
-    var useActual = !!(g && r.workout_id && wgCache[r.workout_id] && seg && ftp);
-    var a = useActual ? achOf(g, seg, ftp) : null;
-    return graphSvg(g, useActual ? seg : null, ftp) + (a != null ? '<span class="ch-rec__ach" title="구간별 목표 파워 대비 실제 평균 파워">달성도 ' + a + '%</span>' : '');
+    if (r.workout_id && wgCache[r.workout_id] === undefined) return '<div class="ch-rg workout-card__graph" data-rgg="' + r.id + '"><div class="segmented-workout-graph-empty">그래프 불러오는 중…</div></div>';
+    if (r.workout_id && wgCache[r.workout_id]) return '<div class="ch-rg workout-card__graph" data-rgg="' + r.id + '"></div><span class="ch-rec__ach" data-rga="' + r.id + '" hidden></span>';
+    return graphSvg(r.graph);
   }
+  function rgPaint() {
+    rgTimer = 0;
+    [].forEach.call(document.querySelectorAll('[data-rgg]'), function (el) {
+      var p = rgPosts[el.getAttribute('data-rgg')], segs = p && wgCache[p.workout_id];
+      if (!segs || el.getAttribute('data-rgp') === '1' || typeof window.renderSegmentedWorkoutGraph !== 'function') return;
+      var ftp = Number(p.ftp_at_time) || 0, seg = Array.isArray(p.segment_avg_watts) ? p.segment_avg_watts : null;
+      window.renderSegmentedWorkoutGraph(el, segs, { maxHeight: 100, ftpLinePercent: 100 / 1.4, actualSegmentAvgWatts: seg, actualFtp: ftp > 0 ? ftp : null });
+      el.setAttribute('data-rgp', '1');
+      var a = achOf(segs, seg, ftp), b = el.parentNode.querySelector('[data-rga]');
+      if (b && a != null) { b.textContent = '달성도 ' + a + '%'; b.hidden = false; }
+    });
+  }
+  function rgSoon() { if (!rgTimer) rgTimer = setTimeout(rgPaint, 30); }
   function rgLoad(r) {
     var wid = r.workout_id;
+    rgPosts[r.id] = r;
+    rgSoon();
     if (!wid || wgCache[wid] !== undefined || wgPend[wid]) return;
+    var u = window.journalWorkoutGraphUtils;
+    if (!u || !u.loadWorkoutSegmentsForJournal) return;
     wgPend[wid] = 1;
-    workoutGraph(wid).then(function (g) {
-      wgCache[wid] = g || false; delete wgPend[wid];
-      if (!g) return;
-      [].forEach.call(document.querySelectorAll('[data-rg]'), function (el) {
-        var p = rgPosts[el.getAttribute('data-rg')];
-        if (p && p.workout_id === wid) el.innerHTML = rgInner(p);
+    Promise.race([u.loadWorkoutSegmentsForJournal(wid), new Promise(function (x) { setTimeout(function () { x(null); }, 6000); })]).then(function (res) {
+      var segs = res && res.segments;
+      wgCache[wid] = Array.isArray(segs) && segs.length ? segs : false; delete wgPend[wid];
+      // 불러오는 중 표시를 실제 카드/그래프 자리로 교체(같은 워크아웃의 모든 카드)
+      [].forEach.call(document.querySelectorAll('[data-rgg]'), function (el) {
+        var p = rgPosts[el.getAttribute('data-rgg')];
+        if (p && p.workout_id === wid && el.parentNode) el.parentNode.innerHTML = rgInner(p);
       });
-    });
+      rgSoon();
+    }).catch(function () { wgCache[wid] = false; delete wgPend[wid]; });
   }
 
   function recStats(r) {
@@ -184,7 +207,7 @@
       var st = recStats(r), imgs = (r.images || []).slice(0, 4);
       return '<article class="ch-rec' + (wide ? ' ch-rec--wide' : '') + (imgs.length ? ' ch-rec--sl' : '') + '">' +
         (imgs.length ? '<div class="ch-rec__slides"><div class="ch-rec__s1">' : '') +
-        '<div class="ch-rec__media"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '"' + (r.indoor ? ' data-rg="' + r.id + '"' : '') + '>' + (r.indoor ? (rgPosts[r.id] = r, rgLoad(r), rgInner(r)) : routeSvg(r.polyline, r.sport)) + '</div>' +
+        '<div class="ch-rec__media"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '"'+ '>' + (r.indoor ? (rgLoad(r), rgInner(r)) : routeSvg(r.polyline, r.sport)) + '</div>' +
           '<span class="ch-rec__sport">' + (r.indoor ? 'INDOOR' : r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
           (i >= 0 && i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
           '</div>' +
@@ -1908,7 +1931,7 @@
   }
   function revCardHtml(r, i) {
     var imgs = r.images || [], kind = r.indoor ? 'indoor' : r.sport;
-    var art = imgs.length ? '<img src="' + esc(imgs[0]) + '" alt="" loading="lazy" />' : '<div class="ch-rec__map ch-rec__map--' + kind + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) + '</div>';
+    var art = imgs.length ? '<img src="' + esc(imgs[0]) + '" alt="" loading="lazy" />' : '<div class="ch-rec__map ch-rec__map--' + kind + '">' + (r.indoor ? (rgLoad(r), rgInner(r)) : routeSvg(r.polyline, r.sport)) + '</div>';
     var st = recStats(r).slice(0, 2).map(function (x) { return x[0] + (x[1] || ''); }).join(' · ');
     return '<button type="button" class="ch-rv" data-act="rev-open" data-i="' + i + '"><span class="ch-rv__art">' + art + '</span>' +
       '<strong>' + esc(r.title) + '</strong><small>' + esc(r.owner_name) + ' · ' + dayText(r.activity_date) + '</small>' +
