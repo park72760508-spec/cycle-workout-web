@@ -183,12 +183,14 @@
     });
     loadRev(sp, 0);
   }
+  // 오늘 0시(한국 시간)의 epoch ms — 후기 목록은 오늘 올라온 기록만 보여 준다
+  function todayStart() { var k = new Date(Date.now() + 9 * 3600000); return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 9 * 3600000; }
   // 후기는 1페이지에 5개씩 — 페이지 이동은 서버 offset 으로 가져온다
   function loadRev(sp, pg) {
     var ok = function () { return newsSp === sp; };
-    rpc('fn_community_review_list', { p_sport: sp, p_limit: 5, p_offset: pg * 5 })
+    rpc('fn_community_review_list', { p_sport: sp, p_limit: 5, p_offset: pg * 5, p_today: true })
       .then(function (r) { if (!r || !r.success) throw new Error('x'); if (ok()) newsRtotal = Number(r.total) || 0; return r.items || []; })
-      .catch(function () { return rpc('fn_community_feed', { p_sport: sp, p_days: 60, p_limit: 5 }).then(function (r) { if (ok()) newsRtotal = 0; return ((r && r.items) || []).slice(0, 5); }); })
+      .catch(function () { return rpc('fn_community_feed', { p_sport: sp, p_days: 60, p_limit: 5 }).then(function (r) { if (ok()) newsRtotal = 0; return ((r && r.items) || []).filter(function (x) { return x.created_at && new Date(x.created_at).getTime() >= todayStart(); }).slice(0, 5); }); })
       .catch(function () { return []; })
       .then(function (l) { if (!ok()) return; newsR = l; newsRpg = pg; newsRopen = 0; render(); });
   }
