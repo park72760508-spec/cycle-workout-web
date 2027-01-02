@@ -39,7 +39,7 @@
   var PGS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', PG_L = PGS + '<path d="M15 6l-6 6 6 6"/></svg>', PG_R = PGS + '<path d="M9 6l6 6-6 6"/></svg>';
   var mkItems = {}, mkReq = {};
   var dealsOpen = false, dealCat = '', dealPg = 0;
-  var week = null, poll = null, news = null, newsQ = null, newsR = null, newsRopen = 0, newsRcm = {}, newsSp = '', loaded = false, rank = null, deals = null;
+  var week = null, poll = null, news = null, newsQ = null, newsR = null, newsRpg = 0, newsRtotal = 0, newsRopen = 0, newsRcm = {}, newsSp = '', loaded = false, rank = null, deals = null;
 
   // 알림 종: 모임 초대·친구 요청·클럽 가입 승인(앱 배지 집계) + 중고랜드 거래·키워드 알림
   var mk = { deals: 0, alerts: 0 }, mkAt = 0;
@@ -174,18 +174,23 @@
   // 라운지 새 소식: 자유·Q&A 최신 5개 + 후기 5개(종목별). 종목을 바꾸면 다시 불러온다
   function loadNews() {
     var sp = sport === 'RUN' ? 'run' : 'cycle';
-    newsSp = sp; news = newsQ = newsR = null; newsRopen = 0; newsRcm = {};
+    newsSp = sp; news = newsQ = newsR = null; newsRopen = 0; newsRcm = {}; newsRpg = 0; newsRtotal = 0;
     var ok = function () { return newsSp === sp; };
     ['talk', 'qna'].forEach(function (ty) {
       rpc('fn_community_thread_list', { p_type: ty, p_board: sp, p_sub: null, p_limit: 5, p_offset: 0 })
         .then(function (r) { return (r && r.items) || []; }).catch(function () { return []; })
         .then(function (l) { if (!ok()) return; if (ty === 'talk') news = l; else newsQ = l; render(); });
     });
-    rpc('fn_community_review_list', { p_sport: sp, p_limit: 5, p_offset: 0 })
-      .then(function (r) { if (!r || !r.success) throw new Error('x'); return r.items || []; })
-      .catch(function () { return rpc('fn_community_feed', { p_sport: sp, p_days: 60, p_limit: 5 }).then(function (r) { return ((r && r.items) || []).slice(0, 5); }); })
+    loadRev(sp, 0);
+  }
+  // 후기는 1페이지에 5개씩 — 페이지 이동은 서버 offset 으로 가져온다
+  function loadRev(sp, pg) {
+    var ok = function () { return newsSp === sp; };
+    rpc('fn_community_review_list', { p_sport: sp, p_limit: 5, p_offset: pg * 5 })
+      .then(function (r) { if (!r || !r.success) throw new Error('x'); if (ok()) newsRtotal = Number(r.total) || 0; return r.items || []; })
+      .catch(function () { return rpc('fn_community_feed', { p_sport: sp, p_days: 60, p_limit: 5 }).then(function (r) { if (ok()) newsRtotal = 0; return ((r && r.items) || []).slice(0, 5); }); })
       .catch(function () { return []; })
-      .then(function (l) { if (!ok()) return; newsR = l; render(); });
+      .then(function (l) { if (!ok()) return; newsR = l; newsRpg = pg; newsRopen = 0; render(); });
   }
   // 내 주간 순위: 기존 TOP10 모달과 같은 캐시/API(getWeeklyRanking)를 그대로 사용 — 새 서버 호출을 만들지 않는다
   function loadRank() {
@@ -326,10 +331,12 @@
         (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
           cmHtml(r.id) + '</div>' : '') + '</li>';
     }).join('');
+    var rPages = Math.max(1, Math.ceil(newsRtotal / 5));
+    var revPager = rPages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="revpg" data-d="-1"' + (newsRpg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (newsRpg + 1) + '</b> / ' + rPages + '</span><button type="button" data-hv="revpg" data-d="1"' + (newsRpg >= rPages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2></div>' +
       boardRow('자유', 'morefree', news, '아직 새 글이 없어요.', threadRows(news)) +
       boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) +
-      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows) + dealRow + marketRow + '</section>';
+      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows).replace(/<\/div>$/, revPager + '</div>') + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
@@ -487,6 +494,10 @@
     news: function (b) { var id = Number(b.dataset.id); if (id && typeof window.openCommunityThread === 'function') window.openCommunityThread(id, sport === 'RUN' ? 'run' : 'cycle'); else call('openCommunityHub', sport === 'RUN' ? 'run' : 'cycle'); },
     morefree: function () { call('openCommunityHub', 'free', sport === 'RUN' ? 'run' : 'cycle'); },
     moreqna: function () { call('openCommunityHub', 'qna', sport === 'RUN' ? 'run' : 'cycle'); },
+    revpg: function (b) {
+      var pg = Math.max(0, Math.min(Math.max(1, Math.ceil(newsRtotal / 5)) - 1, newsRpg + Number(b.dataset.d || 0)));
+      if (pg !== newsRpg) loadRev(newsSp, pg);
+    },
     morerev: function () { call('openCommunityHub', 'review', sport === 'RUN' ? 'run' : 'cycle'); },
     newsrev: function (b) {
       var id = Number(b.dataset.id); newsRopen = newsRopen === id ? 0 : id; render();
