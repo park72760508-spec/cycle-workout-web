@@ -331,9 +331,9 @@
       var kst = function (t) { var d = new Date(new Date(t).getTime() + 9 * 3600000); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }, isNew = !!r.created_at && kst(r.created_at) === kst(Date.now());
       return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="hv2__rt">' + esc(r.title || '') + '</span>' + (isNew ? '<em class="hv2__new">new</em>' : '') + (r.owner_name ? '<small class="hv2__who">' + esc(r.owner_name) + '</small>' : '') + '</button>' +
         (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
-          '<div class="hv2__rvact"><button type="button" class="hv2__clap" data-hv="revclap" data-id="' + esc(r.id) + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (Number(r.clap_count) || 0) + '</span></button>' +
-          '<input type="text" id="hv2Rc' + esc(r.id) + '" maxlength="300" placeholder="댓글을 남겨 보세요" aria-label="댓글" autocomplete="off"><button type="button" class="hv2__cmsend" data-hv="revsend" data-id="' + esc(r.id) + '">등록</button></div>' +
-          cmHtml(r.id) + '</div>' : '') + '</li>';
+          '<div class="hv2__rvact"><button type="button" class="hv2__clap" data-hv="revclap" data-id="' + esc(r.id) + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (Number(r.clap_count) || 0) + '</span></button></div>' +
+          cmHtml(r.id) +
+          '<div class="hv2__cmform"><input id="hv2Rc' + esc(r.id) + '" class="hv2__cminput" maxlength="300" placeholder="댓글 쓰기" autocomplete="off"><button type="button" class="hv2__cmsend" data-hv="revsend" data-id="' + esc(r.id) + '">등록</button></div></div>' : '') + '</li>';
     }).join('');
     var rPages = Math.max(1, Math.ceil(newsRtotal / 5));
     var revPager = rPages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="revpg" data-d="-1"' + (newsRpg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (newsRpg + 1) + '</b> / ' + rPages + '</span><button type="button" data-hv="revpg" data-d="1"' + (newsRpg >= rPages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
