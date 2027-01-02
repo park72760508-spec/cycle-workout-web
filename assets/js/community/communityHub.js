@@ -67,12 +67,64 @@
     var xy = pts.map(function (q) { return [ox + (q[1] - minLo) * cosLat * sc, oy + (maxLa - q[0]) * sc]; });
     var d = 'M' + xy.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L');
     var a = xy[0], z = xy[xy.length - 1];
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    return '<svg data-kp="' + esc(poly) + '" data-kc="' + color + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" r="6" fill="#16b079" stroke="#fff" stroke-width="2.5"/>' +
       '<circle cx="' + z[0].toFixed(1) + '" cy="' + z[1].toFixed(1) + '" r="6" fill="#ff5a4f" stroke="#fff" stroke-width="2.5"/></svg>';
   }
+  // 카드의 경로 SVG 를 카카오맵 위 경로로 바꾼다(화면에 보일 때만, 실패하면 SVG 그대로)
+  var kmP = null;
+  function kmLoad() {
+    if (window.kakao && window.kakao.maps && window.kakao.maps.Map) return Promise.resolve(window.kakao);
+    if (kmP) return kmP;
+    var key = window.STELVIO_KAKAO_JS_KEY;
+    if (!key) return Promise.reject(new Error('no key'));
+    kmP = new Promise(function (ok, no) {
+      var sc = document.createElement('script'), t = setTimeout(function () { no(new Error('timeout')); }, 10000);
+      sc.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(key) + '&libraries=services&autoload=false';
+      sc.onload = function () { try { window.kakao.maps.load(function () { clearTimeout(t); ok(window.kakao); }); } catch (e) { no(e); } };
+      sc.onerror = function () { no(new Error('load')); };
+      document.head.appendChild(sc);
+    }).catch(function (e) { kmP = null; throw e; });
+    return kmP;
+  }
+  function kmDraw(svg) {
+    var box = svg.parentNode;
+    if (!box || svg.getAttribute('data-kd')) return;
+    svg.setAttribute('data-kd', '1');
+    kmLoad().then(function (kakao) {
+      var K = kakao.maps, pts = decodePoly(svg.getAttribute('data-kp') || '');
+      if (pts.length < 2 || !svg.isConnected) return;
+      if (pts.length > 400) { var st = (pts.length - 1) / 399; pts = Array.apply(null, { length: 400 }).map(function (_, n) { return pts[Math.round(n * st)]; }); }
+      var el = document.createElement('div');
+      el.className = 'ch-km'; box.appendChild(el);
+      var path = pts.map(function (q) { return new K.LatLng(q[0], q[1]); });
+      var map = new K.Map(el, { center: path[0], level: 6, draggable: false, scrollwheel: false, disableDoubleClick: true, disableDoubleClickZoom: true });
+      var b = new K.LatLngBounds(); path.forEach(function (q) { b.extend(q); });
+      map.setBounds(b, 22, 22, 22, 22);
+      new K.Polyline({ map: map, path: path, strokeWeight: 9, strokeColor: '#ffffff', strokeOpacity: 0.95 });
+      new K.Polyline({ map: map, path: path, strokeWeight: 5, strokeColor: svg.getAttribute('data-kc') || '#2f6bff', strokeOpacity: 1 });
+      [[path[0], '#16b079'], [path[path.length - 1], '#ff5a4f']].forEach(function (d) {
+        new K.CustomOverlay({ map: map, position: d[0], yAnchor: 0.5, xAnchor: 0.5,
+          content: '<i style="display:block;width:12px;height:12px;border-radius:50%;background:' + d[1] + ';border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)"></i>' });
+      });
+      svg.style.display = 'none';
+    }).catch(function () { svg.removeAttribute('data-kd'); svg.setAttribute('data-kd', 'x'); });
+  }
+  var kmIO = window.IntersectionObserver ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { kmIO.unobserve(e.target); kmDraw(e.target); } });
+  }, { rootMargin: '120px' }) : null;
+  var kmT = 0;
+  function kmScan() {
+    kmT = 0;
+    [].forEach.call(document.querySelectorAll('svg[data-kp]:not([data-kd]):not([data-kq])'), function (v) {
+      v.setAttribute('data-kq', '1');
+      if (kmIO) kmIO.observe(v); else kmDraw(v);
+    });
+  }
+  new MutationObserver(function () { if (!kmT) kmT = setTimeout(kmScan, 120); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+
   function paceText(kmh) {
     kmh = Number(kmh); if (!(kmh > 0)) return '-';
     var sec = Math.round(3600 / kmh);
