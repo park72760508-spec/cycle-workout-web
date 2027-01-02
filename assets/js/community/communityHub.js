@@ -96,13 +96,19 @@
     kmLoad().then(function (kakao) {
       var K = kakao.maps, pts = decodePoly(svg.getAttribute('data-kp') || '');
       if (pts.length < 2 || !svg.isConnected) return;
+      // Zwift·MyWhoosh 같은 가상 코스는 좌표가 한국 밖이라 카카오맵에 타일이 없다 → 경로 그림 유지
+      var mla = 0, mlo = 0; pts.forEach(function (q) { mla += q[0]; mlo += q[1]; }); mla /= pts.length; mlo /= pts.length;
+      if (mla < 32.5 || mla > 39 || mlo < 123.5 || mlo > 132.5) { svg.setAttribute('data-kd', 'x'); return; }
       if (pts.length > 400) { var st = (pts.length - 1) / 399; pts = Array.apply(null, { length: 400 }).map(function (_, n) { return pts[Math.round(n * st)]; }); }
       var el = document.createElement('div');
       el.className = 'ch-km'; box.appendChild(el);
       var path = pts.map(function (q) { return new K.LatLng(q[0], q[1]); });
       var map = new K.Map(el, { center: path[0], level: 6, draggable: false, scrollwheel: false, disableDoubleClick: true, disableDoubleClickZoom: true });
       var b = new K.LatLngBounds(); path.forEach(function (q) { b.extend(q); });
-      map.setBounds(b, 22, 22, 22, 22);
+      var fit = function () { map.relayout(); map.setBounds(b, 22, 22, 22, 22); };
+      fit();
+      if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (el.clientWidth > 0) fit(); }); ro.observe(el); }
+      else setTimeout(fit, 300);
       new K.Polyline({ map: map, path: path, strokeWeight: 9, strokeColor: '#ffffff', strokeOpacity: 0.95 });
       new K.Polyline({ map: map, path: path, strokeWeight: 5, strokeColor: svg.getAttribute('data-kc') || '#2f6bff', strokeOpacity: 1 });
       [[path[0], '#16b079'], [path[path.length - 1], '#ff5a4f']].forEach(function (d) {
