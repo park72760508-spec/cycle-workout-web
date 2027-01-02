@@ -55,6 +55,7 @@
   }
 
   window.stelvioRaceMonths = {
+    reload: function () { CACHE = {}; }, // 다음에 그릴 때 대회 일정을 서버에서 다시 받는다
     mount: function (el, key, getSport, opts) {
       if (!el) return;
       opts = opts || {};

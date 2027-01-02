@@ -547,11 +547,21 @@
       var b = e.target.closest('[data-hv]'); if (!b) return;
       var k = b.dataset.hv;
       if (k === 'tab-start' || k === 'tab-me') { openSheet(k === 'tab-start' ? 'start' : 'me'); return; }
-      if (k === 'tab-home') { if (document.querySelector('.screen.hv2-pane.active')) { window.showScreen('sportCategoryScreen'); return; } var sc = $('homeV2Body'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (k === 'tab-home') { if (document.querySelector('.screen.hv2-pane.active')) { window.showScreen('sportCategoryScreen'); return; } refreshHome(); var sc = $('homeV2Body'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       closeSheet(k === 'close');
       if (actions[k]) actions[k](b);
     });
     $('homeV2Sheet').addEventListener('click', function (e) { if (e.target === this) closeSheet(true); });
+  }
+
+  // 하단 내비 '홈' 을 누르면 주간 TOP10·종합순위·후기·워크아웃·대회·코스·할인·중고랜드 등 화면 항목을 모두 새로 불러온다
+  function refreshHome() {
+    gcAt = 0; gcRunAt = 0; mkItems = {}; mkReq = {};
+    if (window.stelvioRaceMonths && window.stelvioRaceMonths.reload) window.stelvioRaceMonths.reload();
+    if (window.stelvioHomeWorkouts && window.stelvioHomeWorkouts.reload) window.stelvioHomeWorkouts.reload();
+    loadWeek().then(render);
+    rank = null; loadRank().then(render); loadGc().then(render); loadGcRun().then(render);
+    loadSide(); loadMarketNoti(); render();
   }
 
   function onShow() {
