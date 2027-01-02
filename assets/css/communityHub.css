@@ -896,3 +896,6 @@ html.global-hub-glass-nav-ios-phone .ch-fabmenu { bottom: calc(132px + env(safe-
 
 /* 할인 정보: 품목 탭·상품 리스트가 화면 끝까지 삐져나오지 않고 섹션 여백 안에서만 스크롤 */
 .ch-rail--in, .ch-dcats--in { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding: 0; }
+
+/* 인도어 후기 카드: 워크아웃 달성도 배지(그래프 오른쪽 위) */
+.ch-rec__ach { position: absolute; right: 10px; top: 10px; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #10233d; color: #fff; }

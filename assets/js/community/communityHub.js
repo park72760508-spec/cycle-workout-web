@@ -91,17 +91,24 @@
     return h + ':' + ('0' + m).slice(-2);
   }
   // 워크아웃 그래프: [[초, FTP%], ...] → 구간 막대(강도별 색)
-  function graphSvg(g) {
+  function graphSvg(g, actual, ftp) {
     if (!Array.isArray(g) || !g.length) return '<div class="ch-rec__nomap ch-rec__nomap--cycle"></div>';
     var tot = g.reduce(function (a, q) { return a + (Number(q[0]) || 0); }, 0) || 1;
-    var W = 268, H = 150, top = 24, base = H - 8, x = 6, bw = W - 12, out = '';
+    var W = 268, H = 150, top = 24, base = H - 8, x = 6, bw = W - 12, out = '', over = '';
     g.forEach(function (q) {
       var w = (Number(q[0]) || 0) / tot * bw, pct = Math.max(0, Number(q[1]) || 0);
       var h = Math.min(pct, 150) / 150 * (base - top);
       var c = pct < 56 ? '#9db8d8' : pct < 76 ? '#3f86ff' : pct < 91 ? '#16b079' : pct < 106 ? '#f2b21b' : pct < 121 ? '#ff8a3d' : '#ff4f5e';
       out += '<rect x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(w - .6, .6).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + c + '"/>';
+      // 실제 구간 평균 파워(있으면): 목표 막대 위에 진한 선으로 겹쳐 그림
+      var aw = actual && ftp > 0 ? Number(actual[q[2]]) : 0;
+      if (aw > 0) {
+        var ay = base - Math.min(aw / ftp * 100, 150) / 150 * (base - top);
+        over += '<rect x="' + (x + 1).toFixed(1) + '" y="' + (ay - 1.5).toFixed(1) + '" width="' + Math.max(w - 2.2, .6).toFixed(1) + '" height="3" rx="1.5" fill="#10233d"/>';
+      }
       x += w;
     });
+    out += over;
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>';
   }
   // 인도어 구간 정의 → [[초, FTP%]]. 못 구하면 null(그래프 없이 올라감)
@@ -110,15 +117,49 @@
     if (!wid || !u || !u.loadWorkoutSegmentsForJournal) return Promise.resolve(null);
     return Promise.race([u.loadWorkoutSegmentsForJournal(wid), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).then(function (res) {
       var segs = (res && res.segments) || [], g = [];
-      segs.forEach(function (sg) {
+      segs.forEach(function (sg, gi) {
         var d = Number(sg.duration_sec != null ? sg.duration_sec : sg.duration) || 0;
         var pct = typeof window.getSegmentFtpPercent === 'function' ? window.getSegmentFtpPercent(sg) : Number(sg.target_value) || 0;
         var to = Number(sg.ramp_to_value);
         if (sg.ramp && sg.ramp !== 'none' && to > 0) pct = (pct + to) / 2; // shortcut: 램프는 평균 높이로 표시, 필요하면 사다리꼴로
-        if (d > 0) g.push([Math.round(d), Math.round(pct)]);
+        if (d > 0) g.push([Math.round(d), Math.round(pct), gi]);
       });
       return g.length && g.length <= 120 ? g : null;
     }).catch(function () { return null; });
+  }
+
+  // 인도어 후기 카드의 워크아웃 그래프·달성도: 구간 정의는 처음 한 번만 불러 캐시하고, 도착하면 화면에 떠 있는 같은 글 카드를 다시 그린다
+  var wgCache = {}, wgPend = {}, rgPosts = {};
+  // 달성도 = 구간 길이 가중 평균 min(실제 평균 파워 / 목표 파워, 1) — 목표보다 높게 밟은 구간은 100% 로 본다
+  function achOf(g, actual, ftp) {
+    if (!Array.isArray(g) || !Array.isArray(actual) || !(ftp > 0)) return null;
+    var sw = 0, sd = 0;
+    g.forEach(function (q) {
+      var tgt = Number(q[1]) / 100 * ftp, aw = Number(actual[q[2]]);
+      if (!(tgt > 0) || !(aw >= 0) || actual[q[2]] == null) return;
+      sw += Math.min(aw / tgt, 1) * q[0]; sd += q[0];
+    });
+    return sd > 0 ? Math.round(sw / sd * 100) : null;
+  }
+  function rgInner(r) {
+    var g = r.workout_id && wgCache[r.workout_id] ? wgCache[r.workout_id] : (Array.isArray(r.graph) && r.graph.length ? r.graph.map(function (q, i) { return [q[0], q[1], i]; }) : null);
+    var ftp = Number(r.ftp_at_time) || 0, seg = Array.isArray(r.segment_avg_watts) ? r.segment_avg_watts : null;
+    var useActual = !!(g && r.workout_id && wgCache[r.workout_id] && seg && ftp);
+    var a = useActual ? achOf(g, seg, ftp) : null;
+    return graphSvg(g, useActual ? seg : null, ftp) + (a != null ? '<span class="ch-rec__ach" title="구간별 목표 파워 대비 실제 평균 파워">달성도 ' + a + '%</span>' : '');
+  }
+  function rgLoad(r) {
+    var wid = r.workout_id;
+    if (!wid || wgCache[wid] !== undefined || wgPend[wid]) return;
+    wgPend[wid] = 1;
+    workoutGraph(wid).then(function (g) {
+      wgCache[wid] = g || false; delete wgPend[wid];
+      if (!g) return;
+      [].forEach.call(document.querySelectorAll('[data-rg]'), function (el) {
+        var p = rgPosts[el.getAttribute('data-rg')];
+        if (p && p.workout_id === wid) el.innerHTML = rgInner(p);
+      });
+    });
   }
 
   function recStats(r) {
@@ -143,7 +184,7 @@
       var st = recStats(r), imgs = (r.images || []).slice(0, 4);
       return '<article class="ch-rec' + (wide ? ' ch-rec--wide' : '') + (imgs.length ? ' ch-rec--sl' : '') + '">' +
         (imgs.length ? '<div class="ch-rec__slides"><div class="ch-rec__s1">' : '') +
-        '<div class="ch-rec__media"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '">' + (r.indoor ? graphSvg(r.graph) : routeSvg(r.polyline, r.sport)) + '</div>' +
+        '<div class="ch-rec__media"><div class="ch-rec__map ch-rec__map--' + (r.indoor ? 'indoor' : r.sport) + '"' + (r.indoor ? ' data-rg="' + r.id + '"' : '') + '>' + (r.indoor ? (rgPosts[r.id] = r, rgLoad(r), rgInner(r)) : routeSvg(r.polyline, r.sport)) + '</div>' +
           '<span class="ch-rec__sport">' + (r.indoor ? 'INDOOR' : r.sport === 'run' ? 'RUN' : 'CYCLE') + '</span>' +
           (i >= 0 && i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
           '</div>' +
