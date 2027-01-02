@@ -338,9 +338,9 @@
     var rPages = Math.max(1, Math.ceil(newsRtotal / 5));
     var revPager = rPages < 2 ? '' : '<div class="hv2__dpager"><button type="button" data-hv="revpg" data-d="-1"' + (newsRpg === 0 ? ' disabled' : '') + ' aria-label="이전 페이지">' + PG_L + '</button><span><b>' + (newsRpg + 1) + '</b> / ' + rPages + '</span><button type="button" data-hv="revpg" data-d="1"' + (newsRpg >= rPages - 1 ? ' disabled' : '') + ' aria-label="다음 페이지">' + PG_R + '</button></div>';
     var newsCard = '<section class="hv2__card" aria-labelledby="hvNews"><div class="hv2__row"><h2 id="hvNews">라운지 새 소식</h2></div>' +
+      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows).replace(/<\/div>$/, revPager + '</div>') +
       boardRow('자유', 'morefree', news, '아직 새 글이 없어요.', threadRows(news)) +
-      boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) +
-      boardRow('후기', 'morerev', newsR, '아직 새 후기가 없어요.', revRows).replace(/<\/div>$/, revPager + '</div>') + dealRow + marketRow + '</section>';
+      boardRow('Q&A', 'moreqna', newsQ, '아직 새 질문이 없어요.', threadRows(newsQ)) + dealRow + marketRow + '</section>';
     root.className = 'hv2__scroll' + (run ? ' hv2__run' : '');
     var tc = $('hv2TabClub');
     if (tc) { tc.dataset.hv = run ? 'crew' : 'club'; tc.lastChild.textContent = run ? '크루' : '클럽'; }
