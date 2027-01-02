@@ -613,3 +613,6 @@ body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { disp
 #workoutRecommendationModal:has(.workout-recommendation-container) .recommendation-graph--schedule-detail .segmented-workout-graph { background: #f4f7fb !important; }
 
 #workoutRecommendationModal:has(#workoutRecommendationContent > .loading-spinner, #workoutRecommendationContent .hv2-reco, #workoutRecommendationContent .ai-workout-spinner-wrap) .hv2-reco__sub { font-size: 13px; color: #56687f; line-height: 1.5; margin-top: -10px; }
+
+/* 후기 목록: 오늘 올라온 글 제목 끝 new 배지 */
+.hv2__news em.hv2__new { margin-left: -4px; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.4; letter-spacing: .02em; text-transform: uppercase; color: #fff; background: #e5484d; }
