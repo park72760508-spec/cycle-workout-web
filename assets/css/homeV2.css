@@ -633,3 +633,12 @@ body:has(#competitionScreen.hv2-pane.active) #globalHubBottomGlassNavRoot { disp
 .hv2__cmsend { flex: 0 0 auto; padding: 8px 16px; border: 0; border-radius: 999px; background: #2f6bff; color: #fff; font-weight: 800; font-size: 13.5px; line-height: 1.3; cursor: pointer; }
 .hv2__run .hv2__cmsend { background: #ff6a2a; }
 .hv2__cmsend:disabled { opacity: .55; }
+
+/* 후기 펼침 안의 버튼은 위쪽 '.hv2__news li button'(전체 폭·투명·한 줄 목록용) 규칙을 받지 않도록 더 구체적인 선택자로 되돌림 */
+.hv2__news li .hv2__rev .hv2__cmform { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.hv2__news li .hv2__rev .hv2__cmform .hv2__cminput { flex: 1 1 auto; width: auto; min-width: 0; height: auto; min-height: 44px; padding: 12px 14px; border: 1px solid #e2e9f1; border-radius: 12px; background: #f8fafc; font-size: 14.5px; line-height: 1.4; box-sizing: border-box; }
+.hv2__news li .hv2__rev .hv2__cmform button.hv2__cmsend { flex: 0 0 auto; width: auto; min-width: 64px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: #2f6bff; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.3; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; text-align: center; }
+.hv2__run .hv2__news li .hv2__rev .hv2__cmform button.hv2__cmsend { background: #ff6a2a; }
+.hv2__news li .hv2__rev .hv2__rvact button.hv2__clap { width: auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #eef2f8; color: #10233d; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hv2__news li .hv2__rev .hv2__rvact button.hv2__clap[aria-pressed="true"] { background: #e6eefb; color: #1f5fd6; box-shadow: inset 0 0 0 1px #b9cdf3; }
+.hv2__news li .hv2__rev .hv2__cmform button.hv2__cmsend:disabled { opacity: .55; }
