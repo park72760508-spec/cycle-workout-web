@@ -327,7 +327,7 @@
       var open = Number(newsRopen) === Number(r.id);
       var d = [r.distance_km ? Number(r.distance_km).toFixed(1) + 'km' : '', r.duration_sec ? Math.floor(r.duration_sec / 60) + '분' : '', r.avg_speed_kmh ? Number(r.avg_speed_kmh).toFixed(1) + 'km/h' : ''].filter(Boolean).join(' · ');
       var kst = function (t) { var d = new Date(new Date(t).getTime() + 9 * 3600000); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }, isNew = !!r.created_at && kst(r.created_at) === kst(Date.now());
-      return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span>' + esc(r.title || '') + '</span>' + (isNew ? '<em class="hv2__new">new</em>' : '') + '</button>' +
+      return '<li><button type="button" data-hv="newsrev" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="hv2__rt">' + esc(r.title || '') + '</span>' + (isNew ? '<em class="hv2__new">new</em>' : '') + (r.owner_name ? '<small class="hv2__who">' + esc(r.owner_name) + '</small>' : '') + '</button>' +
         (open ? '<div class="hv2__rev">' + (typeof window.stelvioReviewCardHtml === 'function' ? window.stelvioReviewCardHtml(r) : '') +
           cmHtml(r.id) + '</div>' : '') + '</li>';
     }).join('');
