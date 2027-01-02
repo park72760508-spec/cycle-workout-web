@@ -185,6 +185,10 @@
     }).catch(function () { wgCache[wid] = false; delete wgPend[wid]; });
   }
 
+  // 오늘(한국 시간) 올라온 글이면 제목 끝 new 배지
+  function kstDay(t) { var d = new Date(new Date(t).getTime() + 9 * 3600000); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }
+  function newBadge(r) { return r && r.created_at && kstDay(r.created_at) === kstDay(Date.now()) ? '<em class="ch-new">new</em>' : ''; }
+
   function recStats(r) {
     if (r.indoor) return [[hms(r.duration_sec), '', '훈련시간'], [r.avg_watts > 0 ? r.avg_watts : '-', 'W', '평균파워'], [r.avg_hr > 0 ? r.avg_hr : '-', '', '평균심박'],
       [r.tss > 0 ? Math.round(r.tss) : '-', '', 'TSS'], [r.intensity_factor > 0 ? Number(r.intensity_factor).toFixed(2) : '-', '', 'IF']];
@@ -212,7 +216,7 @@
           (i >= 0 && i < 3 && r.clap_count > 0 ? '<span class="ch-rec__rank">' + (i + 1) + '</span>' : '') +
           '</div>' +
         '<div class="ch-rec__body"><div class="ch-rec__who">' + esc(r.owner_name) + '님 · ' + dayText(r.activity_date) + '</div>' +
-          '<strong class="ch-rec__title">' + esc(r.title) + '</strong>' +
+          '<strong class="ch-rec__title">' + esc(r.title) + newBadge(r) + '</strong>' +
           '<div class="ch-rec__stats' + (r.indoor ? ' ch-rec__stats--5' : '') + '">' + st.map(function (x) { return '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><i>' + x[2] + '</i></div>'; }).join('') + '</div>' +
           (r.comment ? '<p class="ch-rec__cmt">' + esc(r.comment) + '</p>' : '') +
           '<div class="ch-rec__foot"><button type="button" class="ch-clap" data-act="clap" data-id="' + r.id + '" aria-pressed="' + !!r.clapped + '"' + (r.is_mine ? ' disabled title="내 기록"' : '') + '>👏 <span>' + (r.clap_count || 0) + '</span></button>' +
@@ -1936,7 +1940,7 @@
     var art = imgs.length ? '<img src="' + esc(imgs[0]) + '" alt="" loading="lazy" />' : '<div class="ch-rec__map ch-rec__map--' + kind + '">' + (r.indoor ? (rgLoad(r), rgInner(r)) : routeSvg(r.polyline, r.sport)) + '</div>';
     var st = recStats(r).slice(0, 2).map(function (x) { return x[0] + (x[1] || ''); }).join(' · ');
     return '<button type="button" class="ch-rv" data-act="rev-open" data-i="' + i + '"><span class="ch-rv__art">' + art + '</span>' +
-      '<strong>' + esc(r.title) + '</strong><small>' + esc(r.owner_name) + ' · ' + dayText(r.activity_date) + '</small>' +
+      '<strong>' + esc(r.title) + newBadge(r) + '</strong><small>' + esc(r.owner_name) + ' · ' + dayText(r.activity_date) + '</small>' +
       '<span class="ch-rv__st">' + st + '</span><span class="ch-rv__cnt">👏 ' + (r.clap_count || 0) + ' · 💬 ' + (r.comment_count || 0) + '</span></button>';
   }
   function reviewHtml() {
